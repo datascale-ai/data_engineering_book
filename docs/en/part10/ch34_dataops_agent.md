@@ -149,8 +149,7 @@ Rollback plan generation:
 
 ### 34.2.2 Rollback Approval Workflow
 
-Rollback is high risk and requires approval.
-
+Rollback approval requirements depend on the risk level and scope of impact. A medium-risk single-table rollback requires a single approval from the data owner. A high-risk rollback involving multiple tables requires approval at multiple levels. See Table 34-4 for details.
 Figure 34-2 illustrates the corresponding workflow or structure.
 
 ![Rollback approval workflow](../../images/part10/Luo-Chap34-Fig02.svg)
