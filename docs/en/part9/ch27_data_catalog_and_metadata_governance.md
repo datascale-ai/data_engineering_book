@@ -190,7 +190,7 @@ This layered design ensures minimum viability while supporting high flexibility.
 
 Complete metadata is undeniably important, but the cost of maintaining it manually is too high and prone to errors. Production-grade data registries typically adopt mechanisms for automated collection and periodic validation.
 
-For **structural information**, automated extraction is possible by scanning database schemas, Parquet file headers, and JSON file samples; data profiling techniques can further automatically infer field types, value ranges, and potential constraints from samples (Abedjan, Golab and Naumann 2015). For **lineage information**, it can be automatically identified from the DAG of the data processing pipeline. For **quality metrics**, they can be automatically updated through periodic data quality check jobs. For **access records**, they can be automatically aggregated from audit logs.
+For **structural information**, schemas can be read from database system catalogs or from the metadata in Parquet file footers, and field structure can be inferred from JSON file samples. Data profiling techniques can further automatically infer field types, value ranges, and potential constraints from samples (Abedjan, Golab and Naumann 2015). For **lineage information**, it can be automatically identified from the DAG of the data processing pipeline. For **quality metrics**, they can be automatically updated through periodic data quality check jobs. For **access records**, they can be automatically aggregated from audit logs.
 
 The key is to establish a **metadata update strategy**:
 
