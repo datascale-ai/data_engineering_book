@@ -36,11 +36,11 @@ FineWeb 项目（Penedo et al. 2024）给出了一个量化答案：针对同样
 
 这一发现修正了早期"数据量足够大，质量不那么重要"的粗放思维。在算力资源有限的情况下，**把有限算力用在高质量数据上，通常优于把同等算力用在低质量数据上**。从这个视角来看，数据清洗工程投资的 ROI，是 LLM 研发链路中较高的环节之一。
 
-### 5.1.2 上游缺陷如何在训练阶段被指数放大
+### 5.1.2 上游缺陷如何在训练阶段累积
 
-上游数据管线的细微缺陷，经过训练过程的梯度累积，会在下游呈现出数量级的放大效应。几个典型的放大路径包括：
+上游数据管线的缺陷会随重复暴露和训练采样进入模型行为，但影响大小取决于模型规模、样本长度、训练次数、上下文和优化设置。几个典型路径包括：
 
-**重复内容的"记忆化"效应**：一段文本如果在训练集中出现 100 次以上，模型就会以极高的概率将这段文本"背诵"下来，并在接受相关触发词时逐字输出。这种行为本质上是对训练集的过拟合，既破坏了模型的泛化能力，也带来了严重的版权和隐私风险（模型可能原文背出用户的个人信息）。
+**重复内容的"记忆化"效应**：重复暴露通常会提高样本被记忆和提取的风险，但不存在跨模型通用的次数阈值或确定概率。风险应结合去重率、可提取性测试和目标模型实验评估；模型逐字复现受保护内容或个人信息时，还会带来版权和隐私风险。
 
 **PII 数据的"幻觉"激活**：训练数据中未被脱敏的个人信息（手机号、邮箱、身份证号），会被模型以统计关联的方式学习到。当用户问到某人的电话号码类问题时，模型可能生成看似合理但实际指向真实个人的信息，形成 PII 泄露风险。
 
@@ -135,7 +135,7 @@ class HeuristicQualityFilter:
 
 **Unicode 规范化**是最基础的一步。同一个汉字可能以 NFC（组合形式）或 NFD（分解形式）编码，导致字符级别的文本看起来一样，但实际字节序列不同，在精确去重时会被当作不同文档处理。推荐统一将所有文本归一化为 `unicodedata.normalize('NFC', text)`，这在 Python 中只需一行代码，但能消除大量来自不同操作系统和编辑器的编码差异。
 
-**全半角字符统一**是中文数据预处理的特有挑战。中文互联网语料中，全角字符（如"，。！""（）"）和半角字符（`,. ! "" ()`）混用极为普遍。对于大多数大模型训练场景，建议统一为半角标点——这与绝大多数高质量训练数据（学术论文、程序文档、英文维基）的标点习惯一致，避免模型在中文回复中混用全半角造成视觉混乱。
+**全半角与标点策略**应按语种和内容类型配置。中文正文通常保留全角标点及引号层级；代码、英文和结构化字段可采用各自规范。兼容字符可按明确映射处理，但不应把所有中文标点机械转换为半角。每次规范化都应记录规则版本并保留可回滚的原文。
 
 **多余空白字符清理**包括连续空格压缩为单空格、移除行首/行尾多余空格、将 Windows 风格换行（`\r\n`）统一为 Unix 风格（`\n`）、以及清除零宽度不可见字符（如 `\u200b`、`\ufeff` BOM 标记）。这些隐形字符来自不同平台的文本粘贴和格式转换，在模型 tokenization 阶段可能产生意外的 `<unk>` token，影响训练稳定性。
 
@@ -149,7 +149,7 @@ import unicodedata, re
 
 def normalize_text(text: str, to_simplified: bool = False) -> str:
     """
-    文本标准化：Unicode 归一化 + 标点统一 + 空白清理
+    文本标准化：Unicode 归一化 + 空白清理；标点策略由上游按语种配置
     to_simplified: 是否将繁体转为简体（需额外安装 opencc-python-reimplemented）
     """
     # 1. Unicode NFC 归一化
@@ -195,7 +195,7 @@ def normalize_text(text: str, to_simplified: bool = False) -> str:
 
 精确去重（Exact Deduplication）通过为每个文档计算一个固定长度的哈希指纹（通常用 SHA-256），相同哈希值的文档视为完全重复，只保留第一次出现的版本。这种方法实现简单、速度极快，可以在 O(n) 时间内完成，但**只能处理完全字符级相同的文档**，无法发现"略有差别"的近似重复（如同一篇文章在不同网站转载时加了不同的页眉页脚）。
 
-在分布式场景下，可以用 Ray Data 或 Spark 的 groupBy 算子高效实现：将文档哈希值作为分组键，每组只保留一个文档。在百亿文档的规模下，精确去重可以在 8-16 节点的 CPU 集群上以数小时内完成。
+在分布式场景下，可以用 Ray Data 或 Spark 的 groupBy 算子实现：将文档哈希值作为分组键，每组只保留一个文档。运行时间取决于文档数量与大小、哈希实现、网络洗牌、存储和集群规格，应在目标环境压测，不能用固定节点数和工期外推。
 
 ### 5.3.3 模糊去重：MinHash LSH 的三步原理与工程实现
 
@@ -220,10 +220,15 @@ class MinHashLSH:
     """MinHash LSH 模糊去重实现（适用于中文 5-gram）"""
 
     def __init__(self, num_hashes=128, num_bands=16, ngram=5, threshold=0.8):
+        if not 0 <= threshold <= 1:
+            raise ValueError("threshold must be between 0 and 1")
+        if num_bands <= 0 or num_hashes % num_bands != 0:
+            raise ValueError("num_hashes must be divisible by num_bands")
         self.num_hashes  = num_hashes
         self.num_bands   = num_bands
         self.rows        = num_hashes // num_bands
         self.ngram       = ngram
+        self.threshold   = threshold
         # 随机参数（线性哈希族）
         rng = np.random.default_rng(42)
         self.a = rng.integers(1, 2**31, num_hashes)
@@ -299,7 +304,7 @@ class MinHashLSH:
 
 个人可识别信息（Personally Identifiable Information，PII）是训练数据中隐藏最深、危害最滞后的一类缺陷。与噪声和重复不同，PII 的存在不会直接影响 Loss 指标或基准评测分数，但会在模型上线后形成严重的隐私泄露风险。
 
-中文训练语料中最常见的 PII 类型包括：手机号（11 位数字，以 1 开头）、身份证号（18 位，含出生日期和地区码）、电子邮件地址、家庭住址和邮政编码、姓名（高频人名与组织名）、账号密码和 API Token（在代码仓库、技术论坛中尤为常见）。其中，账号和 Token 类 PII 的危害最为直接——模型可能在生成代码示例时，将训练集中看到的真实 API Key 原文输出，导致即时的安全事故。
+中文训练语料中的个人信息候选包括手机号、身份证号、电子邮件地址、家庭住址和可识别自然人的姓名。密码、API Token、私钥和连接串属于凭证或秘密（secrets），不一定是 PII，但泄露后可能造成更直接的安全事故。工程上应把个人信息检测与秘密检测拆成两条管线，分别记录治理依据、处置动作和复核结果。
 
 ### 5.4.2 检测与脱敏方案
 
@@ -402,10 +407,10 @@ def detect_and_redact_pii(
             window = text[max(0, ent.start_char-40): ent.end_char+40]
             if _is_allowlisted(window):
                 continue
-            tag = f"[NER_{ent.label_}_REDACTED]"
+            # NER 只生成候选；LOC/ORG 及公开人物名称不能默认删除。
+            tag = f"[NER_{ent.label_}_CANDIDATE]"
             found.append(PiiMatch(ent.label_, ent.start_char, ent.end_char,
                                   ent.text, tag, "medium"))
-            text = text[:ent.start_char] + tag + text[ent.end_char:]
 
     if audit_log is not None and found:
         import hashlib
@@ -421,7 +426,7 @@ def detect_and_redact_pii(
 
 该示例只适合作为第一层召回规则，生产环境应叠加上下文校验、NER/Secrets 检测器和人工抽检。
 
-**命名实体识别（NER）模型**则覆盖规则难以枚举的 PII 类型，如真实人名、地址和机构名。推荐使用 spaCy (Honnibal et al. 2023) 的中文模型（`zh_core_web_trf`）或 HuggingFace 上开源的中文 NER 模型，对人名（PER）、地点（LOC）、机构（ORG）等命名实体进行识别，再根据上下文判断是否需要脱敏。
+**命名实体识别（named entity recognition，NER）模型**可召回规则难以枚举的人名和地址候选，但实体类别不等于个人信息类别。人名、地点（LOC）和机构（ORG）可能是公开知识或语义必要内容，必须结合主体是否可识别、公开性、上下文、处理依据和风险等级决定是否脱敏。代码清单5-4因此只把 NER 命中记为候选，不自动替换 LOC 或 ORG；秘密检测结果则进入独立的撤销、隔离和审计流程。
 
 ---
 
@@ -435,7 +440,7 @@ Benchmark Contamination（基准污染），是指训练数据中意外混入了
 
 ### 5.5.2 检测与隔离方案
 
-目前最常用的去污染方案是 **N-gram 重叠检测**：将所有评测集（MMLU (Hendrycks et al. 2021)、GSM8K (Cobbe et al. 2021)、HumanEval (Chen et al. 2021)、CEVAL 等）的题目和答案预先计算 N-gram 指纹集合，然后对训练数据中的每个文档进行扫描；当重叠率显著高于背景噪声或超过项目预先设定的污染风险阈值时，就将该文档移入隔离区（不是直接删除，而是先隔离，以便后续审查）。N 的取值和重叠阈值需要随评测集长度、语言、分词方式和误报成本校准，不能作为通用常数套用：
+目前常用的去污染方案是 **N-gram 重叠检测**：将各评测样本（MMLU、GSM8K、HumanEval、C-Eval 等）的题目和答案分别计算 N-gram 指纹，再扫描训练文档；当单条评测样本在文档中的包含率显著高于背景噪声或超过项目阈值时，将文档移入隔离区复核。N 值和阈值应随样本长度、语言、分词方式和误报成本校准，不能作为通用常数套用。
 
 代码清单5-5展示了评测集 N-gram 指纹构建与重叠率计算的示意实现。
 

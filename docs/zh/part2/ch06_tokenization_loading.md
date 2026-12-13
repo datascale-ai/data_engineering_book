@@ -103,25 +103,28 @@ from pathlib import Path
 
 enc = tiktoken.get_encoding("cl100k_base")   # GPT-4 的基础 BPE 词表
 
-def tokenize_document(doc: dict, max_length: int = 4096) -> dict | None:
+def tokenize_document(doc: dict, max_length: int = 4096) -> list[dict]:
     """
     对单条文档进行分词，并附加元数据。
-    返回 None 表示文档在分词后长度过短，不纳入训练集。
+    超长文档按 max_length 切块，并保留文档 ID 与 token 偏移。
     """
     token_ids = enc.encode(doc["text"], disallowed_special=())
     if len(token_ids) < 64:        # 过短文档过滤
-        return None
-    return {
-        "token_ids": token_ids,
-        "num_tokens": len(token_ids),
+        return []
+    return [{
+        "token_ids": token_ids[start:start + max_length],
+        "num_tokens": len(token_ids[start:start + max_length]),
+        "doc_id": doc["doc_id"],
+        "token_offset": start,
         "source": doc.get("source", "unknown"),
         "quality_tier": doc.get("quality_tier", "medium"),
-    }
+        "tokenizer_name": enc.name,
+    } for start in range(0, len(token_ids), max_length)]
 ```
 
 *代码清单6-2：离线批量分词示意代码*
 
-生产环境应补充分片校验、失败重试、词表版本记录和输出一致性检查。
+该示例只演示已有编码器的离线编码和切块，不代表目标模型可以直接采用 `cl100k_base`。生产环境必须固定并版本化模型自己的 tokenizer、特殊 token 契约、词表哈希与切块策略，并做 token 守恒和偏移检查。
 
 ### 6.2.2 词表设计与领域适配：不只是"够用就好"
 
@@ -133,9 +136,9 @@ def tokenize_document(doc: dict, max_length: int = 4096) -> dict | None:
 
 领域词表扩充的常见方案是：收集目标领域的大量专业文本，统计在基础词表下分词后"切割比例最高"（即最常以多 token 表示）的词汇，选取 Top-K 词汇加入词表，并对应扩展嵌入矩阵（新增 token 的嵌入向量通常以其子 token 嵌入的均值初始化，以减少训练初期的分布偏移）。一些中文 LLaMA 衍生项目采用过在原始词表基础上新增中文汉字和词汇的策略；是否能提升中文生成质量和推理效率，需要通过目标任务的消融实验确认。
 
-**跨语言词表平衡** 对多语言基座模型（如 BLOOM、mT5、Qwen）是另一个关键挑战。若词表直接在多语言语料上联合训练，高资源语言（英文）会因其高频率占据更多词表空间，低资源语言（如泰语、阿拉伯语）的词汇被严重压缩，出现所谓"词表诅咒"（Vocabulary Curse）——这些语言的文本在模型看来是一串几乎无意义的字节碎片，导致低资源语言的理解和生成能力远低于高资源语言。
+**跨语言词表平衡** 对多语言基座模型是另一个关键挑战。若词表直接在多语言语料上联合训练，高资源语言可能占据更多词表空间，使低资源语言序列变长。
 
-解决方案是在训练分词器时对不同语言的语料进行**上采样均衡**：将每种目标语言的训练文本采样到大致相同的 token 数量（或使用温度参数 T=3-5），确保每种语言都获得足够的词表"席位"；同时通过 SentencePiece 的 `character_coverage=0.9999` 参数，确保每种语言的基本字符集（哪怕频率很低）都被纳入词表。这是 mT5、BLOOM 等多语言模型词表设计中的常见工程实践。
+解决方案是在调用 SentencePiece 之前按目标权重生成多语言训练语料。可按语言数据量使用经验证的幂次平滑或配额采样，并通过字符覆盖率、序列长度和下游评测校准。SentencePiece 的 `input_sentence_size` 只限制或抽样输入句数，不接受“每行采样权重文件”。
 
 代码清单6-3展示了 SentencePiece 多语言词表训练的示意配置。
 
@@ -152,7 +155,7 @@ spm.SentencePieceTrainer.train(
     character_coverage=0.9999,   # 确保每种语言基本字符集全覆盖
     byte_fallback=True,           # Unicode 字符不在词表时退化为字节表示
     pad_id=0, unk_id=1, bos_id=2, eos_id=3,
-    # 对小语种上采样（权重文件中指定每行的采样权重）
+    # 输入文件已由上游采样器按语言权重生成；此参数只限制抽样句数
     input_sentence_size=20_000_000,
     shuffle_input_sentence=True,
 )
@@ -174,7 +177,7 @@ spm.SentencePieceTrainer.train(
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **JSONL (.jsonl)** | 文本行 | 慢（需 JSON 解析） | 不支持 | 否（需 .gz 组合）| 极好 | 数据交换、调试 |
 | **Parquet** | 列式二进制 | 快（列裁剪） | 支持（行组级） | 支持：Snappy/Zstd | 很好（Spark/pandas）| 批处理分析、第5章输出 |
-| **Apache Arrow / Feather** | 行式二进制 | 极快（零拷贝） | 支持 | 支持：LZ4/Zstd | 好（PyArrow）| CPU→GPU 中间层 |
+| **Apache Arrow / Feather** | 列式内存 / Arrow IPC 文件 | 极快（可零拷贝） | 支持（依赖索引与批次布局） | 支持：LZ4/Zstd | 好（PyArrow）| 进程间交换、列式批处理与本地缓存 |
 | **MDS（Mosaic）** | Shard二进制 | 极快 | Shard级 | 支持：Zstd | 好（Streaming Datasets）| 流式多节点训练的候选方案 |
 | **WebDataset (.tar)** | Tar打包 | 快（流式）| Shard级 | 支持：内部文件压缩 | 好（Torchvision）| 多模态训练 |
 | **Raw .bin（Token IDs）** | 二进制整型 | 极快（内存映射）| 支持（byte offset）| 否 | 需自实现 | 超大规模预训练 |
@@ -245,7 +248,7 @@ def greedy_pack_sequences(
 
 $$p_i = \frac{n_i^{1/T}}{\sum_j n_j^{1/T}}$$
 
-当 $T = 1$ 时，权重与数据量等比，大来源完全主导；当 $T \to \infty$ 时，所有来源权重趋于均匀。实践中常用 $T = 2$（mT5 (Xue et al. 2021) 的多语言采样设置），在上采样小来源的同时避免过度偏离原始数据分布。表6-2对比了常见采样与混采策略的收益和权衡。
+当 $T = 1$ 时，权重与数据量等比；当 $T \to \infty$ 时，各来源趋于均匀。mT5 使用幂次平滑 $p_i \propto n_i^\alpha$ 且 $\alpha=0.3$；按本章 $T=1/\alpha$ 的写法对应 $T\approx3.33$，不是 $T=2$。生产配方应直接记录 $\alpha$ 或明确换算关系。表6-2对比了常见策略。
 
 *表6-2：采样与混采策略收益*
 
@@ -253,7 +256,7 @@ $$p_i = \frac{n_i^{1/T}}{\sum_j n_j^{1/T}}$$
 | :--- | :--- | :--- | :--- | :--- |
 | **等比例采样** (T=1) | 按原始数据量等比 | 最接近真实数据分布 | 小来源被大来源淹没，代码/论文等稀少 | 通用语料预训练初期 |
 | **均匀采样** (T→∞) | 每个来源等概率 | 充分覆盖所有来源 | 模型偏向少数来源风格，通用能力下降 | 特定覆盖率实验 |
-| **温度采样** (T=2) | 对数据量做幂次平滑 | 平衡大小来源，增强多样性 | 需要调参 | 多语言、多领域混合（推荐）|
+| **温度/幂次采样** | 对数据量做幂次平滑 | 平衡大小来源，增强覆盖 | 需要调参 | 多语言、多领域混合 |
 | **固定比例混采** | 手动设定每源配比 | 完全可控，直接对应业务目标 | 需要人工设计，配比调错代价大 | 有明确业务目标的定制训练（推荐）|
 | **课程学习（Curriculum）** | 先用简单/通用数据，后引入复杂数据 | 收敛更稳，特定能力提升更高效 | 需设计难度度量，实现复杂 | 长期大规模训练 |
 

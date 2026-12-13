@@ -93,8 +93,8 @@ plugins:
             - 第一篇：总论与基础设施:
                 - 本篇目录: part1/index.md
                 - 第1章：大语言模型时代的数据革命: part1/ch01_data_change.md
-                - 第2章：LLM数据生命周期与质量评估框架: part1/ch02_quality_framework.md
-                - 第3章 AI原生数据栈与成本治理: part1/ch03_data_stack.md
+                - 第2章：LLM 数据生命周期与质量评估框架: part1/ch02_quality_framework.md
+                - 第3章：AI 原生数据栈与成本治理: part1/ch03_data_stack.md
             - 第二篇：文本预训练数据工程:
                 - 本篇目录: part2/index.md
                 - 第4章 数据源、采集与版权: part2/ch04_data_sources.md

@@ -4,7 +4,7 @@
 
 ## 摘要
 
-本章讨论图文对与交错图文数据工程的基本问题，重点回答视觉数据为什么不能沿用纯文本清洗范式。章节首先说明视觉噪声、语义错配、分辨率成本和图像表示带来的工程挑战，随后比较图文对、交错图文和文档截图三类样本范式。清洗部分从图像解码、分辨率与宽高比过滤、不适宜公开内容（not safe for work，NSFW）、水印和隐私拦截切入，进一步介绍基于对比式图文预训练（Contrastive Language-Image Pretraining，CLIP）和 Sigmoid Language-Image Pretraining（SigLIP）的图文语义匹配和多粒度重标注策略。后半章讨论 任意分辨率（any-resolution，AnyRes）动态切分、长宽比分组、图文混采和质量风险，并通过匿名化复合案例说明图库水印污染与二次清洗的必要性。读者应能够设计可追溯、可评估、成本可控的图文数据预处理流水线。
+本章讨论图文对与交错图文数据工程的基本问题，重点回答视觉数据为什么不能沿用纯文本清洗范式。章节首先说明视觉噪声、语义错配、分辨率成本和图像表示带来的工程挑战，随后比较图文对、交错图文和文档截图三类样本范式。清洗部分从图像解码、分辨率与宽高比过滤、不适宜公开内容（not safe for work，NSFW）、水印和隐私拦截切入，进一步介绍基于对比式图文预训练（Contrastive Language-Image Pretraining，CLIP）和用于语言-图像预训练的 Sigmoid 损失（Sigmoid Loss for Language Image Pre-Training，SigLIP）的图文语义匹配和多粒度重标注策略。后半章讨论任意分辨率（any-resolution，AnyRes）动态切分、长宽比分组、图文混采和质量风险，并通过匿名化复合案例说明图库水印污染与二次清洗的必要性。读者应能够设计可追溯、可评估、成本可控的图文数据预处理流水线。
 
 ## 关键词
 
@@ -32,7 +32,7 @@
 
 这些“视觉隐蔽噪声”无法通过传统的哈希指纹或文件 MD5 对比排除。在多模态数据流中，通常需要部署并长期运行数个预训练视觉判别器（如基于 ResNet-50 的二分类水印检测器、基于 LAION Aesthetics 的评估器）来进行密集推理。这意味着，图像清洗本身就会消耗可观的 GPU 计算资源。
 
-### 8.1.2 语义缺失与跨模态“多义错位”（WebTox）
+### 8.1.2 语义缺失与网页图文错配
 
 多模态的对齐学习，建立在一个前提之上：抓取到的（Image, Text）对彼此描述同一个事物。然而，互联网上海量“图片与替代文本（Alt-text）”并不天然对应。
 
@@ -63,13 +63,13 @@
 
 ## 8.2 图文样本的范式：从配对到交错
 
-大模型不同阶段的训练目标，决定了需要使用不同格式的数据。根据近年来的前沿结构（如 Flamingo (Alayrac et al. 2022), LLaVA (Liu et al. 2023), GPT-4V），典型的多模态文本主要包括三种范式：
+大模型不同阶段的训练目标，决定了需要使用不同格式的数据。根据近年来的代表性结构（如 Flamingo (Alayrac et al. 2022) 和 LLaVA (Liu et al. 2023)），典型的多模态文本主要包括三种范式：
 
 ### 8.2.1 图文对 (Image-Caption Pairs)
 这是最基础、最易规模化的范式。
 
 - **形式**：严格的一张图对应一段独立的强描绘文字 `{ "image": "dog.jpg", "text": "A golden retriever playing fetch in the park." }`。
-- **代表开源集**：LAION-5B (Schuhmann et al. 2022), COYO-700M。
+- **代表开源集**：LAION-5B (Schuhmann et al. 2022)。
 - **适用场景**：主要用于冷启动阶段的**多模态对比学习（Contrastive Pre-training）**，比如训练 CLIP 的前置模型，或者给新接入的 Vision Encoder 建立基础的视觉感知基线。
 - **主要局限**：难以单独教会模型推理，更多用于建立基础物体识别和跨模态检索能力。
 
@@ -86,8 +86,6 @@
 
   代码清单8-1展示了 DOM 交错节点提取的示意逻辑。
 
-*代码清单8-1：DOM 交错节点提取示例*
-
   ```python
   # 简化的 DOM 交错节点提取伪代码
   text_nodes, img_nodes = get_rendered_nodes(page)
@@ -103,6 +101,11 @@
               interleaved_sequence.append(f"<img_{node.id}>")
               save_to_image_db(node.url, node.id)
   ```
+
+  *代码清单8-1：DOM 交错节点提取示例*
+
+  生产环境还应增加 DOM 清洗、图片下载校验、`alt`/`title` 字段留存和失败样本隔离。
+
   一旦 DOM 结构提取错位，模型就会学习到错误的图文对应关系。
 
 ### 8.2.3 长文档理解与截图 Grounding (Document Grounded)
@@ -136,26 +139,24 @@
 如果使用标准 Python 生态下的 CPU `Pillow` 或 `OpenCV-Python` 库来执行 Resize 和 Normalize，在高并发多 GPU 节点上，密集的 CPU 图片缩放运算可能迅速填满物理核心。更严重的是，由于进程间通信（IPC）需要将庞大的非压缩 RGB 张量搬运到 GPU 显存中，PCIe 带宽也可能成为瓶颈，从而导致 GPU 算力无法充分利用，出现 GPU Starvation。是否达到瓶颈需要通过目标集群上的 profiler 和 DataLoader wait time 验证。
 
 **工程解法：基于 NVIDIA DALI 的端到端流水线**
-在大型企业的图文处理阵列中，通常会强制切入基于 **NVIDIA DALI（Data Loading Library）** (NVIDIA 2023) 的显存级加速流水线。
-其核心思想是**“尽早将比特推入 GPU，并在显存内解压缩”**：
-1. **CPU 仅搬运二进制**：CPU 读取未经解码的 JPEG 字节流（Byte Stream），并不执行解码。
-2. **NVJPEG 硬件解码**：字节流通过 PCIe 高带宽通道送入 GPU 后，调用 GPU 集成的专属 JPEG 硬件解码器（NVJPEG）在显存内部完成解压。
-3. **融合算子变换**：随后的裁剪（Crop）、调整尺寸（Resize）与方差均值归一化（Normalize）等操作全部被编译为一个 CUDA Graph，直接在张量上执行。
+在大型图文处理系统中，可以采用 **NVIDIA DALI（Data Loading Library）** (NVIDIA 2023) 构建流水化的数据加载与预处理路径。DALI 会根据图片格式、算子和硬件选择 CPU、混合或 GPU 执行路径；JPEG 解码可通过 nvJPEG 库利用受支持 GPU 的加速能力，但并非所有格式、GPU 和算子都在显存内完成。
 
-通过这种 GPU 端解码与融合预处理方式，图像解码、Resize 和 Normalize 可以被推入 GPU 侧流水线，减少 CPU 解码和主机到显存拷贝带来的等待。DALI 官方文档和示例强调的是端到端流水线吞吐优化，而不是给出所有硬件上通用的单张延迟数字；生产环境需在目标 GPU、图片格式、batch size、DALI 版本和对象存储读取方式下重新压测。
+典型流程包括：CPU 读取压缩字节流，解码器按配置完成解码，随后把裁剪（Crop）、调整尺寸（Resize）和归一化（Normalize）等算子组织成可流水执行的处理图。这个处理图不等同于把所有算子编译为一个 CUDA Graph，其收益取决于数据格式、算子放置、批大小和主机到设备的数据移动方式。
+
+因此，DALI 的价值在于减少 CPU 解码和数据搬运造成的等待并提高端到端吞吐，而不是保证所有硬件上的固定加速比。生产环境需在目标 GPU、图片格式、batch size、DALI 版本和对象存储读取方式下重新压测。
 
 ### 8.3.2 分辨率与宽高比控制（Aspect Ratio Filtering）
 在原始清洗期，提效最快的方法之一是制定尺寸过滤规则：
 
 - **拒绝像素孤岛**：对于短边极低或文件体积极小的图片直接抛弃或隔离复核。因为它们通常是 UI 小图标（如点赞按钮、小箭头），缺乏任何深层语义供大模型学习。具体阈值需按目标视觉编码器输入尺寸和数据源特点校准。
-- **识别极端长宽比图片**：由于互联网长图（如电商宣传页的全量拼接长图）的宽高比可能极端（例如宽 500、长 9000）。当把这样的图片强制 Resize 到固定正方形以供常规 ViT 编码器处理时，内容会被严重压缩并丢失轮廓特征。因此，通常需要设置宽高比阈值；任何落出阈值的图片应被标记并进入针对性的“动态切片”旁路（见 8.4 节）。
+- **识别极端长宽比图片**：由于互联网长图（如电商宣传页的全量拼接长图）的宽高比可能极端（例如宽 500、长 9000）。当把这样的图片强制 Resize 到固定正方形以供常规 ViT 编码器处理时，内容会被严重压缩并丢失轮廓特征。因此，通常需要设置宽高比阈值；任何落出阈值的图片应被标记并进入针对性的“动态切片”旁路（见 8.5.1 节）。
 
 ### 8.3.3 NSFW、面部隐私与水印靶向拦截
 图文工程相比纯文本工程受到更高伦理合规关注：多模态模型不应学习素人人脸隐私、敏感内容或版权水印模板。
 在这一阶段的流水线通常串联部署了三至四个小型的纯视觉或分类网络：
 1. **NSFW 分类器**：对概率打分超过阈值（如 0.4）的高风险图像执行删除或隔离复核。
 2. **水印鉴别器 (Watermark Detector)**：由于大量网络图片来自图库（Getty Images、Shutterstock），一旦模型吸收了带水印或模板宣传语的图文对，就可能在生成回答中复现水印字样或促销式文本，并带来版权和商用合规风险。因此，高风险水印样本应被过滤、隔离复核或降权处理。
-3. **模糊度判定阈值 (Blur/Aesthetic Score)**：利用类似 LAION 团队训练的 AES（Aesthetic Predictor）美学评分模型，剔除重度失焦、光照极度昏暗或充斥彩色噪点的低质量图片。
+3. **模糊度与感知质量判定**：利用清晰度检测器或经目标数据校准的感知质量模型，识别重度失焦、光照极度昏暗或充斥彩色噪点的低质量图片。美学偏好不应直接替代清晰度和任务可用性判断。
 
 **多模态敏感数据过滤 Checklist（工业界标准）：**
 
@@ -185,10 +186,10 @@
 
 > **[注意]**：CLIP/SigLIP 阈值没有跨模型通用性。若改用不同视觉编码器、不同文本编码器或不同语种数据，同一批样本的得分分布会有显著差异，阈值需在目标数据上重新校准，切勿直接复用。
 
-**2. 从 CLIP 到 SigLIP：摒弃全局 Softmax 的新方向**
-在大型企业数据管线中，传统的 CLIP 模型正逐渐被一种名叫 **SigLIP（Sigmoid Loss for Language Image Pre-Training）** (Zhai et al. 2023) 的新架构所取代。
-在传统 CLIP 训练时，模型计算的是整个 Batch 内图像和文本的全局 Softmax 概率。这会带来工程问题：如果分布式 Batch Size 很大，模型需要区分大量样本对的细微差异，可能对某些“难负样本（Hard Negatives）”过于敏感，进而使推理阶段的 CLIP Score 出现震荡。
-SigLIP 则将这个全局多分类问题转化为**逐对（Pairwise）的二分类 Sigmoid 预测问题**。这使得 SigLIP 对“部分匹配”或“复杂背景图文”拥有更高的容错空间和更稳定的 Score 分布。工程团队可以设定更一致的截断阈值，但仍需要在目标数据上校准。
+**2. CLIP 与 SigLIP 的训练目标差异**
+CLIP 在一个 batch 的图文相似度矩阵上使用对称的 softmax 对比目标；**SigLIP（Sigmoid Loss for Language Image Pre-Training）** (Zhai et al. 2023) 则对图文对使用逐对 sigmoid 损失，不依赖全局 softmax 归一化。两者在批量规模、分布式通信和得分校准上具有不同工程特性，但不能据此断言 SigLIP 会普遍取代 CLIP，或天然更适合部分匹配和复杂背景。
+
+无论采用哪一种模型，推理分数都依赖模型版本、文本模板、语种和数据域。工程团队应在人工标注验证集上绘制分数分布与 ROC/PR 曲线，再确定各自的截断阈值。
 
 代码清单8-2展示了基于 SigLIP/CLIP 的图文对齐度过滤示意实现。
 
@@ -203,24 +204,20 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 processor = AutoProcessor.from_pretrained("google/siglip-base-patch16-224")
 model = AutoModel.from_pretrained("google/siglip-base-patch16-224").to(device)
 
-def filter_by_semantic_score(image, text_caption, threshold=0.25):
+def filter_by_semantic_score(image, text_caption, threshold=0.5):
     inputs = processor(text=[text_caption], images=image, padding="max_length", return_tensors="pt").to(device)
     with torch.no_grad():
         outputs = model(**inputs)
-        # 提取融合后的特征并计算点积相似度
-        image_embeds = outputs.image_embeds / outputs.image_embeds.norm(p=2, dim=-1, keepdim=True)
-        text_embeds = outputs.text_embeds / outputs.text_embeds.norm(p=2, dim=-1, keepdim=True)
+        # 使用模型原生匹配 logit；sigmoid 后的值仅是该模型下的匹配分数
+        logit = outputs.logits_per_image[0, 0]
+        match_score = torch.sigmoid(logit).item()
         
-        # 获取受模型温度系数缩放的 Logit，转化为客观置信度
-        logits_per_image = image_embeds @ text_embeds.T * model.logit_scale.exp()
-        similarity = logits_per_image.item()
-        
-    return similarity >= threshold, similarity
+    return match_score >= threshold, match_score
 ```
 
 *代码清单8-2：SigLIP/CLIP 图文对齐度过滤示意代码*
 
-阈值为说明性配置，生产环境应按模型版本、数据域和人工抽检结果校准。
+阈值为说明性配置。SigLIP 的 raw logit、sigmoid 分数和 CLIP 的归一化余弦分数不是同一量纲，生产环境应分别按模型版本、数据域和人工抽检结果校准。
 
 ### 8.4.2 保留优质图像：多粒度合成重标注 (Synthetic Re-captioning)
 
@@ -253,7 +250,7 @@ def filter_by_semantic_score(image, text_caption, threshold=0.25):
 
 ### 8.5.1 图像 Token 占用与 AnyRes 动态切分
 
-在常见的纯文本打包中，1000 个文字可能只需要 300 个 Token。但在多模态训练中，图像会占用大量序列位置。以一张常规切分的 $336 \times 336$ 图片经过 ViT-L/14 处理为例，它会占用 576 个 Token 槽位。
+纯文本的 Token 数取决于语种、分词器和文本类型，不能用固定的字符比例估算。多模态训练中的图像同样会占用序列或特征位置；以一张 $336 \times 336$ 图片经过 patch size 为14的视觉编码器处理为例，若保留全部 patch，可产生 $24 \times 24=576$ 个 patch 表征，是否再包含额外标记或经过合并取决于具体模型。
 
 早期 VLM（如 CLIP 及其时代的诸多模型）通常对输入图像采取固定尺寸缩放（Resize）：许多管线会将横版风景图或纵向长文档压缩至 $224 \times 224$ 一类固定正方形输入，导致内容比例失真。为解决这一问题，现代数据工厂在预处理阶段常引入 **AnyRes（动态高分辨率保持）** 策略（见图8-3）：
 
@@ -264,9 +261,9 @@ def filter_by_semantic_score(image, text_caption, threshold=0.25):
 **AnyRes 原理与核心策略详解：**
 1. **基础补零（Zero-padding / Letterboxing）策略**：对于不想失去原始横纵比，且分辨率未溢出的图，在周围补全黑色或均值边框凑成正方块，使得模型能学到相对的无失真几何形状。
 2. **多重补丁切割（Multi-Patch Splitting / Grid Cropping）**：将一张 $336 \times 1008$ 的竖版图片，动态匹配到 $1 \times 3$ 的切割网格（Grid），切割成 3 张 $336 \times 336$ 的正方形子图（Local Sub-patches）。同时，为了不失去全图视野，还会外加一张经过大幅下采样（Down-sampled）的**全局缩略图（Global Context Patch）**。这意味着这 1 张原图将被输入为 4 份 576 Token 的矩阵块（合计消耗 2304 个 Token）。
-3. **坐标编码注入（Positional Embedding Injection）**：被切开的子图不能随便丢进模型。在 DataLoader 组装阶段，需要为每个子图块打上类似 `[<row_1>, <col_1>]` 的二维相对位置编码，让模型知道哪块图在左、哪块在右。
+3. **位置与顺序记录**：被切开的子图需要保留网格位置和拼接顺序。不同模型可能使用二维位置编码、行分隔 token、图块顺序元数据或其他机制；`[<row_1>, <col_1>]` 只是示意格式，不是 AnyRes 的统一接口。
 
-若不对这种交错图文做严格拼接控制，GPU 显存会被大量图像 Token 占用，文本逻辑学习效率下降。为此需要使用**基于长宽比分组（Aspect-Ratio Grouping）的 Sequence Packing** 技术：把形状相近的图文对放入同一个 4096 的 Sequence 窗口，并在图像和图像块之间插入特殊界限标识符 `<image>` 与 `</image>`，利用 Attention Mask 阻断跨文档计算污染，从而减少显存浪费。
+若不对这种交错图文做严格拼接控制，GPU 显存会被大量图像 Token 占用，文本逻辑学习效率下降。可以采用**基于长宽比分组（Aspect-Ratio Grouping）的 Sequence Packing**：把形状相近的图文对放入目标模型允许的序列窗口，并按模型接口插入图像边界标记，利用 Attention Mask 阻断跨文档信息泄漏，从而减少填充和显存浪费。窗口长度、边界标记和位置编码必须与具体模型实现一致。
 
 ### 8.5.2 三类数据配比调参 (Data Mixing)
 
@@ -282,7 +279,7 @@ def filter_by_semantic_score(image, text_caption, threshold=0.25):
 | 清洗阶段策略 | 算力代价 | 核心作用与收益 | 残留风险与副作用 |
 | :--- | :--- | :--- | :--- |
 | **基础分辨率切除** | 极低（I/O密集） | 剔除无意义色块，降低存储和后续解码开销 | 误伤具备历史意义但只留下低像素版本的纪实图 |
-| **DALI 硬件提速解码** | 中低（GPU密集） | 缓解 DataLoader 瓶颈，解码可获得数量级提速 | 业务侵入性高，遇到损坏 JPEG 格式可能引发底层库异常 |
+| **DALI 流水化解码与预处理** | 中低（资源类型取决于执行路径） | 在解码受限场景减少 DataLoader 等待并提高端到端吞吐 | 集成与调优成本较高，收益依赖硬件、格式、算子放置和读取路径 |
 | **NSFW / 水印检测** | 中等（CNN前向） | 严守商业落地合规红线，防范安全风险 | 漏杀难以杜绝对抗性微小水印，检测分类器需要持续演进 |
 | **SigLIP/CLIP 对齐** | 高（双塔特征） | 直接降低图文语义错乱，是认知质量基础 | 高分段可能趋向“语义平滑化”，误伤带有隐喻或讽刺意味的配图 |
 | **VLM 重标注合成** | 极高（LLM生成） | 为低信息原始描述补充细节 | 成本较高，且易混入前序模型的幻觉或重复句式 |
@@ -309,7 +306,7 @@ def filter_by_semantic_score(image, text_caption, threshold=0.25):
 
 ## 本章小结
 
-本章作为第三篇的起点，系统说明了多模态数据区别于纯文本的四类挑战，并逐级介绍了图文工程的三大结构范式。为了缓解图片压缩包对流水线吞吐的影响，本章讨论了基于 DALI 的 GPU 端解码与预处理模式。
+本章作为第三篇的起点，首先说明了视觉噪声、图文语义错配和分辨率成本三类前置挑战，并在后文进一步讨论图像表示与训练适配；随后介绍了图文工程的三大结构范式。为了缓解图片压缩包对流水线吞吐的影响，本章讨论了基于 DALI 的流水化解码与预处理模式。
 
 针对复杂的语义对齐问题，本章以图解形式说明了“CLIP Score 过滤”与“VLM 重标注”的组合流程（见图8-2）。最后，本章通过配比调参和匿名化复合案例，说明了企业级视觉语言模型训练中需要持续维护的质量边界。
 

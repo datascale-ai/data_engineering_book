@@ -20,7 +20,7 @@ Video data; audio data; ASR; WhisperX; shot-boundary detection; temporal alignme
 
 After the processing chain from natural-language text in Parts I and II to static image-text parsing in Chapters 8 and 9, this chapter enters **temporal video and audio data engineering**.
 
-In training based on image-text pairs or frame snapshots, a model can learn object categories, scenes, and static relationships. It still struggles to understand the motion trajectory, sound-image synchronization, and temporal causality contained in an apple "falling from a table, rolling under a bed, and making an impact sound." To train models such as Sora (Brooks et al. 2024) or Gemini 1.5 Pro (Gemini Team 2024), which can process long temporal input, one must build samples that express time, action, and sound association.
+In training based on image-text pairs or frame snapshots, a model can learn object categories, scenes, and static relationships. It still struggles to understand the motion trajectory, sound-image synchronization, and temporal causality contained in an apple "falling from a table, rolling under a bed, and making an impact sound." Long-video understanding models such as Gemini 1.5 Pro (Gemini Team 2024) need understanding and retrieval samples with temporal anchors; video-generation models such as Sora (Brooks et al. 2024) need video-text conditioning pairs and data that preserves motion, shot, and temporal consistency. Their training objectives and interfaces differ, but both require explicit representations of time, action, and sound association.
 
 That means the data-engineering problem expands from two-dimensional image-text data to time and audio dimensions. Cost, quality, and alignment difficulty all rise sharply.
 
@@ -65,7 +65,7 @@ Before training, very long videos, such as two-hour films, must be cut into clip
 
 1. **Shot-boundary detection**
 
-The visual pipeline needs a fast detection node, such as dual-threshold color-histogram comparison, with a high threshold for hard cuts and a low threshold for fades or dissolves, or lightweight optical-flow difference between adjacent frames. The goal is to capture hard and soft transitions caused by camera movement or editing. Only continuous frames within the same shot are suitable as one complete knowledge concept, or event grounding unit, for pretraining a visual model.
+The visual pipeline needs a fast detection node, such as dual-threshold color-histogram comparison, with a high threshold for hard cuts and a low threshold for fades or dissolves, or lightweight optical-flow difference between adjacent frames. The goal is to capture hard and soft transitions caused by camera movement or editing. Shot boundaries are candidate cut points, not event boundaries: one event may span several shots, and one long shot may contain several events. Final segmentation should also use ASR sentence boundaries, action changes, minimum and maximum duration constraints, and cross-shot semantic similarity so that causal chains are not cut apart.
 
 Figure 10-2 illustrates the corresponding workflow or structure.
 
@@ -91,17 +91,17 @@ Figure 10-3 illustrates the corresponding workflow or structure.
 
 *Figure 10-3: Large-scale ASR extraction and temporal calibration*
 
-#### B. Denoiser layer
+#### B. Source separation and speech enhancement
 
-Not every video has studio-grade isolation. Large amounts of field data contain strong wind noise or mechanical resonance. Demucs (Défossez et al. 2019) and deep-learning source-separation algorithms can separate background music, environmental noise, and vocals from reverberant spectra.
+Not every video has studio-grade isolation. Large amounts of field data contain strong wind noise or mechanical resonance. These tasks must be separated: Demucs (Défossez et al. 2019) primarily targets music source separation, commonly producing vocals, drums, bass, and other stems; speech denoising, dereverberation, and wind-noise suppression require speech-enhancement models; environmental-sound separation requires corresponding sound-event models. Evaluation should use task-appropriate metrics such as SI-SDR, PESQ/STOI, or DNSMOS rather than treating Demucs as the default repair for every low-SNR track.
 
 #### C. Speaker diarization: who is speaking?
 
 For podcasts or multi-person meeting videos, compressing all speech into a single string prevents the model from distinguishing who asks and who answers. Diarization splits a long audio stream into speaker segments such as `[Speaker A]: 01:23-01:30` and `[Speaker B]: 01:31-01:40`.
 
-#### D. LLM-driven subtitle correction
+#### D. LLM-assisted subtitle correction candidates
 
-Raw ASR often misrecognizes specialized vocabulary in code, medicine, finance, and other domains. Industrial pipelines commonly add an LLM correction step after WhisperX output. A strong LLM receives timestamped raw ASR and a prompt such as "repair typos and punctuation according to context, but never change the original timestamps." This can reduce final word error rate. Concrete gains depend on language, noise, domain vocabulary, and ASR model version, and must be evaluated on a small sample with human-transcribed gold labels.
+Raw ASR often misrecognizes specialized vocabulary in code, medicine, finance, and other domains. An LLM can propose contextual corrections, but without the audio it may also rewrite names, numbers, or colloquial speech, so a lower word error rate cannot be assumed. The pipeline should keep timestamps in immutable structured fields, retain the original ASR, candidate text, and edit diff, and report word error rate (WER), character error rate (CER), number/entity accuracy, and timestamp error on a human-transcribed gold set before accepting corrections.
 
 ### 10.2.3 Multi-Track Temporal Alignment: Binding Subtitles, Speech, and Frames
 
@@ -149,7 +149,7 @@ Table 10-1 summarizes the corresponding comparison and engineering consideration
 
 | Defect type and manifestation | Root cause | Detection and remediation | Severity |
 | :--- | :--- | :--- | :--- |
-| **Severe audio-video mismatch**: a silent forest view while the speech track explains an FPS game. | Incorrect secondary editing or audio track bleeding during automated encoding. | **Compute feature cosine scores with pretrained discriminators**: extract CLIP visual vectors from middle frames and semantic vectors from speech/audio. If cross-modal similarity is below the warning threshold, isolate the segment and discard that time-window label. | P0: must not enter the data lake |
+| **Severe audio-video mismatch**: a silent forest view while the speech track explains an FPS game. | Incorrect secondary editing or audio track bleeding during automated encoding. | Use a jointly trained audio-video model, or a text bridge that compares an image caption with ASR or an audio caption; do not directly compare a CLIP visual vector with an arbitrary audio-encoder vector. Detect synchronized sound sources separately from semantic relatedness, and calibrate thresholds by content type. | P0: must not enter the data lake |
 | **Flicker, black screen, or extreme mosaic** | Original bitrate is too low, or transmission loss is severe. | Calculate brightness-histogram range and sharpness score, such as Laplacian variance, over the segment. If long-term black screen or blur overflow is detected, block it, log the anomaly, and trace frame extraction and decoding operators. | P1: isolate for review |
 | **Background noise overwhelms speech** | Broken microphone or high-frequency mechanical noise that cannot be separated. | Use a small model on the full-band spectrogram for SNR estimation. Speech tracks below the floor threshold should be downweighted or removed; dialogue projects usually discard them. | P2: depends on use case |
 

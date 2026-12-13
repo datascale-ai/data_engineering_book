@@ -20,7 +20,7 @@
 
 在经历了从自然语言文本（第一、二篇）到静态图文解析（第8、9章）的处理链路后，本章进入**长序列时序数据工程（Temporal Video & Audio Data Engineering）**。
 
-在基于图文对或截帧的训练中，模型可以学习到物体类别、场景和静态关系，但很难理解一颗苹果“从桌子上掉落、滚入床底并发出撞击声”所包含的运动轨迹、声画同步和时间因果。要训练 Sora (Brooks et al. 2024)、Gemini 1.5 Pro (Gemini Team 2024) 这类能够处理长时序输入的模型，需要构建能够表达时间、动作和声音关联的数据样本。
+在基于图文对或截帧的训练中，模型可以学习到物体类别、场景和静态关系，但很难理解一颗苹果“从桌子上掉落、滚入床底并发出撞击声”所包含的运动轨迹、声画同步和时间因果。长视频理解模型（如 Gemini 1.5 Pro (Gemini Team 2024)）需要带时序锚点的理解与检索样本；视频生成模型（如 Sora (Brooks et al. 2024)）则需要视频—文本条件对及运动、镜头和时间一致性数据。两类任务的数据接口不同，但都要求样本明确表达时间、动作和声音关联。
 
 这也意味着，数据工程问题从二维图文扩展到时间维和音频维，成本、质量和对齐难度都会显著上升。
 
@@ -63,7 +63,7 @@
 在进入训练之前，超长视频（例如 2 小时的电影）必须被切分成 10 秒到 30 秒不等、在逻辑与镜头上连续的小片段（Clips）。不宜使用简单的固定时长切分（如每 10 秒切一段），因为这可能导致动作或一句话在中间被截断，造成语义残缺。
 
 1. **关键的镜头切换点检测（Shot Boundary Detection）**
-   我们需要在视觉流水线（Top Path）中加入快速检测节点，如采用**双阈值颜色直方图比对**（硬切变 Hard Cut 采用高阈值、软渐变 Fade/Dissolve 采用低阈值）或轻量级的两帧之间光流差异（Optical Flow Difference）计算，以捕获视频中由于机位推拉、镜头剪辑引起的硬切变与软渐变。只有在同一镜头内保持的连续帧，才适合作为一个完整的知识概念（Event Grounding）进入预训练视觉模型。
+   我们需要在视觉流水线（Top Path）中加入快速检测节点，如采用**双阈值颜色直方图比对**（硬切变 Hard Cut 采用高阈值、软渐变 Fade/Dissolve 采用低阈值）或轻量级的两帧之间光流差异（Optical Flow Difference）计算，以捕获视频中由于机位推拉、镜头剪辑引起的硬切变与软渐变。镜头边界只能作为候选切点：一个事件可能跨越多个镜头，一个长镜头也可能包含多个事件。最终切片还需结合 ASR 句界、动作变化、最短/最长片段约束和跨镜头语义相似度，避免切断因果链。
 
 图10-2展示了相应的流程或结构。
 
@@ -88,14 +88,14 @@
 
 *图10-3：大规模 ASR 提取与时间轴动态校准对比图*
 
-#### B. 底噪分离与语音增强（Denoiser Layer）
-并非所有视频都拥有演播室级别的隔音。大量野外采集数据混杂强风噪或机械共鸣。这就需要使用 Demucs (Défossez et al. 2019) 或基于深度学习的音频分离算法（Source Separation），从混响光谱中分离背景音乐（BGM）、环境声（Environment Noise）和人声（Vocal）。
+#### B. 音源分离与语音增强（Source Separation & Speech Enhancement）
+并非所有视频都拥有演播室级别的隔音。大量野外采集数据混杂强风噪或机械共鸣。这里必须区分任务：Demucs (Défossez et al. 2019) 主要用于音乐源分离，常见输出为 vocals、drums、bass 和 other；语音降噪、去混响和风噪抑制应使用面向语音增强的模型；环境声分离还需要相应的声事件模型。验收时应按任务报告 SI-SDR、PESQ/STOI 或 DNSMOS 等指标，而不能把 Demucs 作为所有低信噪比音轨的默认修复器。
 
 #### C. “到底是谁在说话？”：说话人日志切分（Speaker Diarization）
 针对对话型播客（Podcast）或多人会议视频，如果将所有语音压成单轨字符串，模型在训练时无法分辨谁在提问、谁在回答。Diarization 算法可以把一条长音频切分并标注为 `[Speaker A]: 01:23-01:30` 和 `[Speaker B]: 01:31-01:40` 这样的说话人片段。
 
-#### D. 大语言模型驱动的字幕纠错（Subtitle Error Correction）
-单纯的 ASR 转写往往存在领域专业词汇（如代码、医疗术语）错误。在工业级管线中，通常会在 WhisperX 输出后加入一道 LLM 纠错（Error Correction）工序。通过向强 LLM 输入带有时间戳的 ASR 原始文本，并注入“请根据上下文逻辑修复错别字、标点符号，且绝对不能改变原有时间戳”的 Prompt，可以降低最终语料的词错率（WER）。具体收益取决于语言、噪声、领域词表和 ASR 模型版本，必须在带人工转写金标准的小样本上评估。
+#### D. 大语言模型辅助的字幕候选纠错（Subtitle Error Correction）
+单纯的 ASR 转写往往存在领域专业词汇（如代码、医疗术语）错误。LLM 可以根据上下文提出候选纠错，但在看不到音频时也可能改写专名、数字和口语内容，不能直接断言降低词错率。流水线应把时间戳作为不可编辑的结构化字段，保留原始 ASR、候选文本和编辑差异，并在人工转写金标准集上分别报告词错率（WER）、字错率（CER）、数字/实体准确率和时间戳误差后再决定是否采用。
 
 ### 10.2.3 多轨时序对齐工程：字幕、语音与画面的时间维绑定
 
@@ -144,7 +144,7 @@
 
 | 缺陷类型与表现 | 根本原因分析 | 检测与修复策略 | 严重程度 |
 | :--- | :--- | :--- | :--- |
-| **严重音画不相关（Audio-Visual Hallucination Mismatch）**：画面是一片寂静森林远景，而人声音轨正在解说 FPS 射击比赛。 | 二次剪辑视频错误拼接，或自动化压片时音轨串线泄漏（Audio Track Bleeding）。 | **使用预训练判别器计算特征余弦分数**：抽取中间帧的 CLIP 视觉向量，与人声/音频语义向量进行相似度计算。如果跨模态向量相似度低于预警阈值，隔离该片段并废弃该时间窗标注。 | P0：不可入库 |
+| **严重音画不相关（Audio-Visual Hallucination Mismatch）**：画面是一片寂静森林远景，而人声音轨正在解说 FPS 射击比赛。 | 二次剪辑视频错误拼接，或自动化压片时音轨串线泄漏（Audio Track Bleeding）。 | 使用经音视频联合训练的模型，或以文本为中介比较图像描述与 ASR/音频描述；不能直接比较 CLIP 视觉向量与任意音频编码器向量。同步声源检测与语义相关性检测应分开，并按内容类型校准阈值。 | P0：不可入库 |
 | **画面闪烁/黑屏/极端马赛克（Frame Corruption & Dark Out）** | 原视频编码比特率过低，或传输网络发生严重丢包。 | 计算整段片段的**亮度直方图极差均值与锐度得分过滤（Laplacian Variance Filters）**。若画面长期黑屏或模糊溢出，触发拦截，记录异常并回溯抽帧模块与解码算子。 | P1：需隔离复核 |
 | **背景环境噪音淹没人声（Irreversible Noise Flooding）** | 现场麦克风破音，或背景包含难以分离的高频机械噪声。 | 使用小模型针对全频带频谱（Spectrogram）运行**声学信噪比评估（SNR Estimation）**，低于底线阈值的人声轨应被降权或剔除；对话相关项目通常直接舍弃该片段。 | P2：取决用途 |
 
@@ -217,7 +217,7 @@
 
 ---
 
-### 10.6.1 I/O 雪崩：S3 并发拉流超限导致 DataLoader 死锁 [TMP_ERR_CODE_1001]
+### 10.6.1 I/O 雪崩：S3 并发拉流超限导致 DataLoader 死锁 [AVP_IO_TIMEOUT_001]
 
 **[故障现象]**：大规模 GPU 集群启动时，数百个 DataLoader worker 同时向 S3 对象存储发起大块 MP4 拉流请求，导致骨干网带宽和节点文件句柄迅速耗尽，训练进程进入等待状态。
 
@@ -241,7 +241,7 @@ AVSync_Module: Subtitle timestamp [1.21s] completely drifts out of matched acous
 
 ---
 
-### 10.6.2 NVDEC OOM：GPU 硬件解码器显存溢出 [TMP_ERR_CODE_2001]
+### 10.6.2 NVDEC OOM：GPU 硬件解码器显存溢出 [AVP_NVDEC_OOM_002]
 
 **[故障现象]**：在使用 NVIDIA NVDEC 硬件解码器进行高分辨率（4K）视频并发解码时，显存快速耗尽，解码进程中断并影响训练节点。
 
@@ -251,7 +251,7 @@ AVSync_Module: Subtitle timestamp [1.21s] completely drifts out of matched acous
 ```text
 [FATAL] node-007.gpu-cluster.internal:
 NVDecCreateDecoder failed: CUDA_ERROR_OUT_OF_MEMORY (error 2)
-Video resolution 3840x2160 exceeds NVDEC hardware capability on A100-40GB.
+Video resolution 3840x2160; concurrent decode surfaces and frame buffers exceed the configured memory budget.
 cudaMemcpy failed during frame copy: cudaErrorIllegalAddress
 Decoder context invalidated. All queued frames dropped (estimated loss: 2.3TB).
 ```
@@ -262,12 +262,12 @@ Decoder context invalidated. All queued frames dropped (estimated loss: 2.3TB).
 
 **[根因与修复]**：
 
-- **根因**：4K 分辨率超过 NVDEC 单实例容量上限；多路并发解码未做显存配额隔离。
-- **修复**：①在解码前强制降采样到 1080p（`-vf scale=1920:1080`）；②每张 GPU 限制最大并发解码路数（H100 建议 ≤24 路 1080p）；③使用 DALI 的 `VideoReader` 替代 OpenCV，内置显存 quota 管理。
+- **根因**：4K 本身并不等于超过 A100 的 NVDEC 能力。更常见的压力来自并发解码表面、输出帧缓冲、颜色转换和后处理张量共同占用显存；实际限制还取决于 codec、profile、bit depth、分辨率、帧率和驱动/SDK 版本。
+- **修复**：按 NVIDIA Video Codec SDK 支持矩阵核对硬件组合，并以目标视频集压测并发度；限制在途解码表面和队列长度。若业务只需 1080p，应先解码再通过 `scale=1920:1080` 缩放，不能声称普通 `scale` 在解码前执行。DALI `VideoReader` 可用于流水化读取，但显存预算仍需由应用侧监控和约束。
 
 ---
 
-### 10.6.3 ASR 时序漂移：WhisperX 长视频字幕时间戳大幅偏移 [TMP_ERR_CODE_3001]
+### 10.6.3 ASR 时序漂移：WhisperX 长视频字幕时间戳大幅偏移 [AVP_ASR_DRIFT_003]
 
 **[故障现象]**：对长视频进行 ASR 转写时，WhisperX 输出的字幕时间戳在后半段产生累积性漂移，严重时会导致音视频对齐完全失效。
 
@@ -287,12 +287,12 @@ Alignment quality score: 0.23 (threshold: 0.75). Segment rejected and quarantine
 
 **[根因与修复]**：
 
-- **根因**：WhisperX 使用 VAD（语音活动检测）切段时，静音片段被错误跳过，导致时间戳累积偏移；长视频中 BGM 混音干扰 VAD 判断。
-- **修复**：①将长视频按项目设定的最大时长切割为更短子段后再转写；②在 VAD 前先做 Demucs 人声分离，去除 BGM；③以滑动窗口校验时间戳锚点，一旦漂移超过对齐水位线就触发重对齐。子段长度、窗口大小和漂移阈值应通过抽样回放与下游评测共同校准。
+- **根因**：VAD 跳过静音本身不应造成累积漂移；正确实现会把分段偏移映射回原音频坐标。应并列排查分段起点回填错误、容器 PTS/time base、重采样时钟、采样率元数据和强制对齐失败，BGM 仅是可能的干扰因素之一。
+- **修复**：记录原始 PTS/time base、采样率、每段全局起点和对齐模型输出，并用可听回放锚点定位首个偏移位置；再根据证据选择重新分段、修正时间坐标、语音增强或重对齐。窗口大小和漂移阈值应通过抽样回放与下游评测校准。
 
 ---
 
-### 10.6.4 Diarization 崩溃：说话人分离模型内存泄漏导致进程 OOM [TMP_ERR_CODE_4001]
+### 10.6.4 Diarization 崩溃：说话人分离任务内存持续增长导致进程 OOM [AVP_DIAR_OOM_004]
 
 **[故障现象]**：长时间批量运行 pyannote-audio (Bredin et al. 2020) Diarization 任务时，进程内存占用随批次数线性增长，并最终触发系统 OOM Killer，所有已处理任务结果丢失。
 
@@ -302,21 +302,21 @@ Alignment quality score: 0.23 (threshold: 0.75). Segment rejected and quarantine
 ```text
 [ERROR] diarization_worker_12: Killed by OOM Killer (signal 9).
 Process memory at kill time: 187.3 GB / 192 GB RAM.
-pyannote.audio: SpeakerDiarization pipeline not released between batches.
-torch.nn.Module references retained in embedding cache (est. leak: 2.1 GB/batch).
+Memory growth observed across batches; allocation source not yet identified.
+Inspect CPU objects, GPU allocator state, retained graphs, caches, and queue depth.
 Unprocessed queue depth at crash: 3,421 audio segments (est. 68h audio).
 ```
 
-*代码清单10-4：Diarization 内存泄漏日志示例*
+*代码清单10-4：Diarization 内存持续增长日志示例*
 
 **[根因与修复]**：
 
-- **根因**：pyannote Pipeline 对象在批次间未被显式销毁，嵌入缓存不断累积；PyTorch 计算图未及时释放。
-- **修复**：①每批次处理完后显式调用 `del pipeline; torch.cuda.empty_cache(); gc.collect()`；②使用独立子进程（`multiprocessing.spawn`）运行每批 Diarization，批次结束后进程退出自动回收内存；③按节点内存、模型占用和压测结果限制每批次处理音频长度上限。
+- **根因**：仅凭进程常驻内存增长不能归因于 pyannote 或“pipeline 未销毁”。应先用内存剖析区分 CPU 对象、GPU 缓存、保留计算图、结果缓存和队列积压，并确认是否在推理模式/无梯度上下文中运行。
+- **修复**：复用已加载的 pipeline，限制缓存、队列和单批音频量，并记录各阶段内存水位；只有在特定版本下确认第三方泄漏后，才使用长生命周期 worker 的进程隔离和定期重启。每批销毁重建 pipeline 会显著降低吞吐，不应作为默认方案。
 
 ---
 
-### 10.6.5 WebDataset 写入碰撞：多进程并发写入同一 shard 导致文件损坏 [TMP_ERR_CODE_5001]
+### 10.6.5 WebDataset 写入碰撞：多进程并发写入同一 shard 导致文件损坏 [AVP_SHARD_CORRUPT_005]
 
 **[故障现象]**：分布式清洗管线在最终封装阶段，多个 worker 进程并发向同一 `.tar` shard 文件写入，导致文件结构损坏，训练时 DataLoader 抛出解析错误。
 
@@ -337,11 +337,11 @@ DataLoader worker 0: Pipe broken, resetting shard iterator. Skipping shard.
 **[根因与修复]**：
 
 - **根因**：未使用写锁（file lock）或分 shard 策略，多进程并发写同一文件导致字节流交叉写入。
-- **修复**：①每个 worker 分配独立 shard 文件（按 worker_id 命名）；②写完后再由主进程合并或直接上传到 S3；③使用 `wids`（WebDataset Indexed Shards）格式替代 `.tar`，支持安全随机写入与索引。
+- **修复**：为每个 worker 分配独立临时 shard，由单写者完成并原子重命名；完成后生成校验和与 manifest，再上传对象存储并验证。需要随机访问时，可在 shard 完成后生成索引，但索引格式不能解决多进程并发写同一 TAR 的冲突。
 
 ---
 
-## 10.6.6 高频错误速查表
+### 10.6.6 高频错误速查表
 
 表10-3汇总了相应的对比和工程要点。
 
@@ -349,14 +349,11 @@ DataLoader worker 0: Pipe broken, resetting shard iterator. Skipping shard.
 
 | 错误代号 | 错误类型 | 核心触发条件 | 一句话修复策略 |
 | :--- | :--- | :--- | :--- |
-| TMP_ERR_CODE_1XXX | S3/I/O 超时 | 大规模并发拉流无抖动退避 | 加 Jitter Sleep + 边缘缓存预热 |
-| TMP_ERR_CODE_2XXX | NVDEC OOM | 4K 视频无限制并发解码 | 降采样至 1080p + 限并发路数 |
-| TMP_ERR_CODE_3XXX | ASR 时序漂移 | 长视频 VAD 错误跳过静音段 | 分段转写 + 滑窗校验时间戳锚点 |
-| TMP_ERR_CODE_4XXX | Diarization OOM | Pipeline 对象批次间未释放 | 子进程隔离 + 每批显式 gc.collect |
-| TMP_ERR_CODE_5XXX | Shard 文件损坏 | 多进程并发写同一 .tar | 每 worker 独立 shard + 主进程合并 |
-| TMP_ERR_CODE_6XXX | 音画不相关幻觉 | BGM 混入训练语料 | 按项目基线设置 CLIP/SigLIP 跨模态余弦过滤水位 |
-| TMP_ERR_CODE_7XXX | 解码帧乱序 | ffmpeg seek 精度问题 | 强制 `-ss` 参数放到 input 前 |
-| TMP_ERR_CODE_8XXX | SNR 过低音轨 | 野外噪声超过项目噪声水位 | Demucs 分离 + 按任务类型设置 SNR 丢弃阈值 |
+| AVP_IO_TIMEOUT | S3/I/O 超时 | 大规模并发拉流无抖动退避 | 加随机退避与边缘缓存预热 |
+| AVP_NVDEC_OOM | NVDEC OOM | 解码表面、帧缓冲和后处理张量超过预算 | 按编码参数压测并限制在途表面和并发 |
+| AVP_ASR_DRIFT | ASR 时序漂移 | 时间基、采样率、分段偏移或强制对齐异常 | 记录全局锚点并定位首个偏移位置 |
+| AVP_DIAR_OOM | Diarization OOM | 缓存、计算图、对象或队列持续增长 | 内存剖析、推理模式、缓存和队列上限 |
+| AVP_SHARD_CORRUPT | Shard 文件损坏 | 多进程并发写同一 `.tar` | 每 worker 独立 shard，原子完成并校验 |
 
 ## 本章小结
 

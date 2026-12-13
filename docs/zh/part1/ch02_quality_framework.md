@@ -1,4 +1,4 @@
-# 第2章：LLM数据生命周期与质量评估框架
+# 第2章：LLM 数据生命周期与质量评估框架
 
 <div class="chapter-authors">於俊；陈长汶；王柯</div>
 
@@ -27,7 +27,7 @@
 
 **场景一：算法研究员 vs 数据工程师**
 
-> **算法研究员**（看着 Loss 曲线）："你们的新批次数据有问题，明显感觉训练步骤 8000 之后 Loss 上不去了，代码生成能力下降了。"
+> **算法研究员**（看着 Loss 曲线）："你们的新批次数据有问题，训练步骤 8000 之后 Loss 不再下降并出现回升，冻结代码评测集上的生成能力也下降了。"
 > **数据工程师**（指着质量报告）："不对！这批数据的清洁度评分是 0.91，比上一版高了 5 分，我们专门加了更严格的长度过滤，质量是最好的一版。"
 
 问题根因：两人说的"质量"根本不是同一个维度。严格的长度过滤把那些包含边界情况的长代码片段全部过滤掉了——提升了"噪声维度"的质量，却降低了"覆盖度维度"的质量。
@@ -67,9 +67,9 @@
 | 训练阶段 | 典型数据规模 | 最核心的质量诉求 | 主要检测指标 | 典型缺陷与风险 | 主要处理工具 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **预训练 (Pre-training)** | 数百 B ~ 数十 T Tokens | 高多样性、低重复率、广泛知识覆盖 | N-gram 重复率、PPL 分布、领域比例、语言分布 | 文本去重不彻底（"复读机"）；基准题库混入（评测分数虚高）；垃圾 SEO 占比过高 | MinHash / SimHash；fastText 语言识别；KenLM；Quality Classifier |
-| **指令微调 (SFT)** | 数万 ~ 数百万条指令对 | 指令多样性、格式合规性、逻辑链条完整 | 指令困难度分布、格式合规率、事实准确率 | 指令语义近似重复（"近似克隆"）；答案格式混乱；答案事实错误 | Rouge-L 去重；GPT-4 事实审计；格式正则校验 |
-| **偏好对齐（RLHF/直接偏好优化，Direct Preference Optimization，DPO）** | 数万 ~ 数十万条偏好对 | 偏好差异显著性、价值观贴合度、无害性 | 标注一致性 Cohen's κ (Cohen 1960)；chosen/rejected 质量差距；毒性评分 | 标注员偏好不一致（κ < 0.6）；chosen/rejected 差距不够大（信号弱）；存在文化偏见 | 多轮 calibration；奖励模型（Reward Model，RM）预筛；Perspective API (Lees et al. 2022) |
-| **RAG 应用落地** | 数千 ~ 数万篇文档 | 时效性、业务覆盖率、检索召回精度 | 知识截止时间分布；场景覆盖召回率；Faithfulness 评分 | 知识库陈旧（6个月未更新）；切片粒度太大导致召回噪声过高；PDF 解析乱码 | LlamaIndex / LangChain；RAGAs 评估框架；Embedding 质量评估 |
+| **指令微调 (SFT)** | 数万 ~ 数百万条指令对 | 指令多样性、格式合规性、逻辑链条完整 | 指令困难度分布、格式合规率、事实准确率 | 指令语义近似重复；答案格式混乱；答案事实错误 | 向量或 shingle 候选去重并人工复核；带证据的模型辅助核验；Schema 校验 |
+| **偏好对齐（RLHF/直接偏好优化，Direct Preference Optimization，DPO）** | 数万 ~ 数十万条偏好对 | 偏好差异显著性、价值观贴合度、无害性 | 标注一致性 Cohen's κ (Cohen 1960)；chosen/rejected 质量差距；毒性评分 | 一致性低于项目按标签分布和风险校准的阈值；对比信号弱；存在文化偏见 | 多轮 calibration；奖励模型（Reward Model，RM）预筛；Perspective API (Lees et al. 2022) |
+| **RAG 应用落地** | 数千 ~ 数万篇文档 | 时效性、业务覆盖率、检索召回精度 | 知识截止时间分布；场景覆盖召回率；Faithfulness 评分 | 知识库超过业务更新周期；切片粒度不当；PDF 解析乱码 | LlamaIndex / LangChain；Ragas 评估框架；Embedding 质量评估 |
 
 从表格中可以看到：同样是"质量评估"，从预训练阶段的"去重率与 PPL 分布"到 RLHF 阶段的"标注一致性与偏好差距"，主要指标已经发生切换。一个在预训练阶段合格的数据集，放到 SFT 阶段可能因为事实精度、格式合规或任务覆盖不足而不合格。这种阶段性的质量目标迁移，要求数据工程团队建立**分阶段的质量合同（Phase-Specific Quality Contract）**，而不是使用单一通用标准衡量所有阶段。
 
@@ -87,13 +87,13 @@
 【爬取/存储层】  少量 base64 编码图片混入文本流
       ↓  未被及时拦截（无统一缺陷标准）
 【清洗/训练层】  这些乱码使特定字符 Token 频率异常升高
-      ↓  噪声在 Gradient 累积中被反复强化
+      ↓  改变 Token 分布并增加无效计算，可能伴随损失异常
 【推理/对齐层】  模型在生成特定类型内容时更容易出现乱码或格式异常
       ↓  表现为线上体验下降，触发用户反馈与版本复核
 【最终代价】    模型版本被迫回滚，损失训练算力与市场窗口期
 ```
 
-*代码清单2-1：流程示例*
+*代码清单2-1：噪声跨阶段传导示例*
 
 这种"少量上游错误 → 中游分布异常 → 下游体验损失"的放大效应，可以理解为数据管线中的跨阶段误差传导。它的治理方案，是本章将要建立的统一质量闸门体系。
 
@@ -161,7 +161,7 @@
 
 **1. 庞杂噪声 (Noise)**
 
-定义：包含 HTML 残余标签、乱码字符、无意义符号序列、base64 编码残片等，会对 Tokenizer 产生异常输入，严重时导致梯度 NaN。
+定义：包含 HTML 残余标签、乱码字符、无意义符号序列、base64 编码残片等，可能改变 Token 分布、增加无效计算并造成损失异常。若出现梯度 NaN，还需排查混合精度、激活尺度、优化器状态、数据长度和掩码。
 
 代码清单2-2给出一个最小化的文本噪声比例检测示例。
 
@@ -197,13 +197,18 @@ from datasketch import MinHash, MinHashLSH
 def build_minhash(text: str, num_perm: int = 128) -> MinHash:
     m = MinHash(num_perm=num_perm)
     tokens = re.findall(r"[\u4e00-\u9fff]|[A-Za-z0-9_]+", text.lower())
-    for token in tokens:
-        m.update(token.encode('utf-8'))
+    shingles = {" ".join(tokens[i:i + 5]) for i in range(max(len(tokens) - 4, 0))}
+    for shingle in shingles:
+        m.update(shingle.encode("utf-8"))
     return m
 
 # 示例阈值仅用于演示；生产阈值需依据语种、任务和误杀成本校准。
 calibrated_threshold = 0.8
 lsh = MinHashLSH(threshold=calibrated_threshold, num_perm=128)
+documents = {"doc-a": "模型训练需要稳定的数据质量", "doc-b": "稳定的数据质量支撑模型训练"}
+for doc_id, text in documents.items():
+    lsh.insert(doc_id, build_minhash(text))
+candidate_ids = lsh.query(build_minhash("稳定的数据质量支撑模型训练"))
 ```
 
 *代码清单2-3：MinHash LSH 近似重复检测示例*
@@ -237,7 +242,7 @@ def ngram_overlap(text: str, benchmark_ngrams: set, n: int = 13) -> float:
 
 定义：由于数据抓取站点地域、语言或话题侧重，导致数据存在国别、性别、种族、意识形态等系统性知识偏见，模型在特定群体相关任务上表现失衡。
 
-检测方案：使用 StereoSet (Nadeem et al. 2021) 或 WinoBias (Zhao et al. 2018) 评估集评测模型的偏见程度；同时统计训练集中涉及敏感群体（性别/民族/宗教）的词频分布，检查是否存在严重的词频失衡（某群体出现频率超过另一群体 10 倍以上）。
+检测方案：数据代表性审计应按来源、语种、领域和群体分层统计覆盖与语境/共现，并对反事实样本进行人工风险评审；词频比只能作为排查线索，不能直接测量偏见。StereoSet (Nadeem et al. 2021) 或 WinoBias (Zhao et al. 2018) 用于评测模型行为，不能替代训练数据审计。
 
 **5. 结构缺失 (Incompleteness)**
 
@@ -249,12 +254,17 @@ def ngram_overlap(text: str, benchmark_ngrams: set, n: int = 13) -> float:
 def check_completeness(sample: dict) -> list:
     """检查 SFT 样本的结构完整性"""
     issues = []
-    if 'instruction' not in sample or not sample['instruction'].strip():
+    instruction = sample.get("instruction")
+    response = sample.get("response")
+    if not isinstance(instruction, str) or not instruction.strip():
         issues.append('missing_instruction')
-    if 'response' not in sample or len(sample['response']) < 20:
+    if not isinstance(response, str):
+        issues.append('invalid_response_type')
+        return issues
+    if len(response) < 20:
         issues.append('response_too_short')
     # 检查截断: 文本以中途句子结束（无标点结尾）
-    resp = sample.get('response', '')
+    resp = response
     if resp and resp[-1] not in '.!?。！？…"\'':
         issues.append('possibly_truncated')
     return issues
@@ -273,32 +283,47 @@ def check_completeness(sample: dict) -> list:
 代码清单2-6给出基于文档时间戳计算时效衰减比例的示例。
 
 ```python
-from datetime import datetime, timedelta
+from datetime import datetime, timezone
 
-def staleness_ratio(docs: list, threshold_days: int = 180) -> float:
-    """返回超期文档比例"""
-    now = datetime.now()
-    stale = sum(
-        1 for d in docs
-        if (now - datetime.fromisoformat(d['crawl_timestamp'])).days > threshold_days
-    )
-    return stale / len(docs) if docs else 0.0
+def staleness_stats(docs: list, threshold_days: int = 180) -> dict:
+    """返回超期比例和无法判定比例。"""
+    now = datetime.now(timezone.utc)
+    stale = invalid = 0
+    for doc in docs:
+        value = doc.get("crawl_timestamp")
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            stale += (now - parsed.astimezone(timezone.utc)).days > threshold_days
+        except (AttributeError, TypeError, ValueError):
+            invalid += 1
+    total = len(docs)
+    return {
+        "staleness_ratio": stale / total if total else 0.0,
+        "unknown_ratio": invalid / total if total else 0.0,
+    }
 # 示例：当 staleness_ratio 超过业务设定水位时触发知识库更新任务。
 ```
 
 *代码清单2-6：知识库时效衰败检测示例。生产环境中应按领域、数据源和业务优先级设置不同阈值*
 
 ### 2.3.2 建立核心指标矩阵
-为了将缺陷定量化，书中统一采用五大考核指标：
-1. **准确度 (Accuracy)**：数据包含正确知识的比率，是微调数据的最高优指标。
-2. **一致性 (Consistency)**：数据上下游、各模态组合是否存在矛盾（逻辑一致性）。
-3. **多样性 (Diversity) / 熵值**：涵盖不同话题的离散程度分布。
-4. **覆盖度 (Coverage)**：业务场景在数据流中的命中率及召回。
-5. **可追溯性 (Traceability)**：出现错误时，能否顺着血缘将低质量数据溯源定位到某个网页或原始桶（严重影响排错效率）。
+指标必须明确计算对象、分母、数据源、置信区间、阈值来源和治理动作。表2-2给出最小定义矩阵；具体阈值由数据阶段、任务风险和历史基线校准。
+
+*表2-2：核心质量指标最小定义矩阵*
+
+| 维度 | 计算对象与示例口径 | 主要阶段 | 阈值与治理动作 |
+| :--- | :--- | :--- | :--- |
+| 准确度 | 经独立证据或人工金标准核验的正确样本数 / 可判定样本数，同时报告抽样置信区间 | SFT、偏好、RAG | 按任务风险校准；低于阈值则隔离并复核来源 |
+| 一致性 | Schema、问答、跨模态或上下游字段约束的通过率 | 全阶段 | 规则版本化；失败样本回到解析或标注环节 |
+| 多样性 | 在已定义语种、领域、任务或难度变量上的覆盖与分布；熵只是可选统计量 | 预训练、SFT | 与目标配比和长尾下限比较，避免把熵等同多样性 |
+| 覆盖度 | 目标场景集合中达到最小样本量或召回要求的场景比例 | SFT、RAG | 缺口进入定向采集或标注计划 |
+| 可追溯性 | 可回溯到来源、处理配置和版本的样本数 / 总样本数 | 全阶段 | 缺少血缘的样本不得进入正式发布版本 |
 
 ### 2.3.3 指标间的博弈与冲突关系
 没有完美的指标组合。强行提升某一指标，往往以另一指标下降为代价。例如：
-*   **去重（提升精确性/避免过拟合） vs 多样性**：过于严苛的 MinHash 去重阈值（如超过0.7相似度就丢弃）会消除很多在细微边缘处不同（例如模板代码）的高质量特征学习，导致代码能力受损。
+*   **冗余度 vs 覆盖度**：在相同 shingle、归一化和 Jaccard 定义下，判重阈值越低通常越激进。阈值和簇内保留策略应按语种、领域与误杀成本校准。
 *   **准确度 vs 时效性**：要求极高的人工专家级验证会大幅拉长生产周期，此时高质量语料产生时，可能对应的事实已经变更。
 
 ---
@@ -326,7 +351,7 @@ def staleness_ratio(docs: list, threshold_days: int = 180) -> float:
       "value": 0.023,
       "threshold": 0.05,
       "status": "PASS",
-      "method": "MinHash LSH (threshold=0.7, num_perm=128)"
+      "method": "removed_sample_count / input_sample_count; MinHash LSH (5-token shingles, threshold=0.7, num_perm=128)"
     },
     "noise_score_p95": {
       "value": 0.067,
@@ -338,7 +363,7 @@ def staleness_ratio(docs: list, threshold_days: int = 180) -> float:
       "value": 0.0031,
       "threshold": 0.005,
       "status": "PASS",
-      "method": "13-gram overlap against GSM8K/MMLU/HumanEval"
+      "method": "13-gram overlap; reported separately by benchmark and language"
     },
     "format_compliance_rate": {
       "value": 0.9712,
@@ -350,7 +375,7 @@ def staleness_ratio(docs: list, threshold_days: int = 180) -> float:
       "value": 0.12,
       "threshold": 0.30,
       "status": "PASS",
-      "method": "crawl_timestamp > 180 days"
+      "method": "now_utc - crawl_timestamp_utc > 180 days; invalid timestamps reported separately"
     },
     "toxicity_p99": {
       "value": 0.041,
@@ -384,8 +409,10 @@ on:
 jobs:
   quality_check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Run Data Scorecard
         run: |
@@ -409,7 +436,7 @@ jobs:
           echo "Data quality gate PASSED"
 
       - name: Upload Scorecard Report
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: scorecard-report
           path: reports/scorecard_*.json
@@ -419,7 +446,7 @@ jobs:
 
 该片段用于展示质量闸门触发方式，生产环境应补充凭证管理、日志留存和失败回滚策略。
 
-通过以上集成，每次数据工程师合并新批次数据时，CI 流水线会自动运行评分卡检查。若任何硬闸门指标超出阈值，PR Merge 会被自动阻断，直至问题修复后重新提交。
+通过以上集成，每次数据变更都会运行评分卡检查。只有在分支保护或 ruleset 中把该工作流配置为 required status check，失败才会阻止 PR 合并；生产环境还应按供应链策略固定 action 的可信版本或 commit。
 
 
 
@@ -427,7 +454,7 @@ jobs:
 当新爬取的一批 100G 增量数据到达流水线时：
 *   **硬闸门（Hard Gates）**：如果发现基准污染率大幅上升、或命中安全黑名单字典，立刻在此阶段（Stage）进行阻断，禁止流入下一级并自动触发告警（PagerDuty）。
 *   **软闸门（Soft Gates）**：如果文本复杂度、长度分布或领域比例相对上一版本出现明显偏移，暂时封存待人工确认，这被称为“灰度冻结”。
-一旦事后监控发现线上模型退化严重（由于数据引发），DataOps 平台应该支持**快速回退到上一个“清洁”的数据指针组合**。
+一旦确认数据导致训练中或上线后的模型退化，回滚对象必须包括不可变数据版本、处理配置、受影响训练步区间、训练 checkpoint 与 optimizer state、评测报告、模型注册表版本和部署版本；仅切回数据指针不能撤销已写入模型权重的影响。
 
 ### 2.4.3 将告警转化为修复动作
 发现分数异常后，需要将告警映射为标准化修复动作。若是污染率告警，则启动 N-gram 反向过滤剔除作业；若是格式校验失败（如某批次数据缺失字段），则阻断导入并定位到原始爬虫解析脚本节点，重新抽取 ETL 字段。只有让告警直接驱动对应的清洗算子，治理才能形成闭环体系。
@@ -443,7 +470,7 @@ jobs:
 **溯源分析**：团队追溯上一批数据接入，发现在进行语言识别清洗时，某些 HTML 格式过滤器的包被升级了，原本正常跳过的 `<pre>` 代码标签引发了解析失效，导致大量带特殊空格缩进的网页源码在最后 1T 数据中占比突然升高了 4倍（这是质量指标中“一致性”未设置基线检查导致的失重）。模型在长期训练中无声无息地发生了“分布漂移”。
 **教训与复盘**：在批次级（Batch-level）中，缺乏长周期的静态分布平稳性监控，这迫使该团队后来搭建了一套滚动 N-gram 分布雷达。
 
-### 2.5.2 案例回放二：RAG 场景下的“离线高分，线上失效”
+### 2.5.2 案例回放二：SFT 合成评测自引用导致“离线高分，线上失效”
 金融知识问答模型在使用某批次私有研报 SFT 训练后，在离线评估集上的 Rouge/Bleu 得分远超基线模型。然而业务部门上线后反馈，模型在遇到长尾公司研报时，频繁编造数据（严重幻觉）。
 **溯源分析**：SFT 训练时使用的研报问答对由弱模型生成，格式较整齐，但抽检发现由于表格拆分解析错误，大量财务数字错位。离线评估集也由同一流程生成，因此评估数据与训练数据共享同一类解析错误，导致 Rouge/Bleu 得分高估了真实能力。
 **教训与复盘**：这个案例说明，自引用评估和离线上线指标割裂会显著放大风险。在这一版后，团队引入了**独立金标准评估集（Gold Standard Set）**，由人类专家独立编写，不参与任何模型合成或生成链路，并作为上线前的否决性评估集。

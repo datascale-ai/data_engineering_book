@@ -43,15 +43,15 @@ We summarize the three pairs of symptoms most frequently confused in practice:
 
 1. **Gradient explosion/vanishing vs. severely anomalous data**
     * **Diagnostic pitfall**: When the monitoring dashboard detects violent loss oscillations or a gradient norm that suddenly diverges to NaN, the algorithm engineer's first instinct is typically to lower the learning rate or tighten the gradient-clipping threshold.
-    * **Likely root cause**: Incomplete dataset cleaning. For example, the dataset may contain large chunks of unstripped HTML/XML tag trees, extremely long meaningless base64-encoded image strings, or special control characters. When fed into the tokenizer, these may be split into large numbers of rare tokens or single-character sequences, causing numerical overflow in the exponentiation step of the attention mechanism and corrupting the gradients of an entire batch.
+    * **Parallel checks**: Incomplete cleaning can leave HTML/XML trees, long base64 strings, or control characters that produce abnormal sequence lengths, lower throughput, loss spikes, or quality degradation. Rare tokens do not by themselves cause attention exponentiation to overflow. When NaNs appear, inspect data lengths and masks, activation and weight scales, mixed precision, optimizer state, and kernel implementations, then isolate suspect batches to establish whether the fault is data-related.
 
 2. **Repetitive generation ("parrot loop") vs. attention collapse**
     * **Diagnostic pitfall**: When model generation falls into a loop or repeatedly outputs the same tokens, the algorithm team may attribute this to an excessively low inference temperature or a failed repetition-penalty parameter, and then suspect that the multi-head attention mechanism has collapsed onto a few fixed query-key mappings.
-    * **Likely root cause**: This form of generative degeneration typically points to a **training set that has not been rigorously deduplicated**. The internet is saturated with boilerplate code, navigation-bar text, and SEO articles that have been machine-republished at high volume. When an LLM is repeatedly exposed to such highly similar text segments during pretraining, its output logit distribution shifts toward low-value patterns. At inference time, any similar context prefix is sufficient to trigger a repetition loop.
+    * **Parallel checks**: An **insufficiently deduplicated training set** is one factor to investigate early. Boilerplate code, navigation text, and syndicated SEO articles can overweight low-value patterns, but repetition can also arise from decoding settings, context patterns, training instability, or alignment data. Compare data ablations, decoding configurations, and checkpoints before assigning a cause.
 
 3. **Severe hallucination vs. failure to build world knowledge**
     * **Diagnostic pitfall**: When a model "confidently fabricates" facts about specific entities, many teams treat this as an intrinsic genetic defect of LLMs and look to post-pretraining domain-specific supervised fine-tuning (SFT) patches or externally attached retrieval-augmented generation (RAG) (Lewis et al. 2020) systems as bolt-on remedies.
-    * **Likely root cause**: If the base cleaning pipeline fails to effectively filter low signal-to-noise web content—such as repetitive filler posts, factually erroneous pseudoscientific articles, or internally contradictory low-quality text—the base model's world model is corrupted from early in training. The model may learn spurious correlations rather than stable factual and inferential relationships; the limited fine-tuning in the subsequent alignment stage is unlikely to fully compensate for this foundational deficit.
+    * **Parallel checks**: Low-signal, factually wrong, or internally contradictory data can increase the risk of learning spurious correlations, but hallucination also depends on knowledge coverage, the training objective, decoding, retrieved context, and the evaluation definition. Audit pretraining and alignment data, retrieval behavior, and generation settings separately; limited fine-tuning cannot be assumed to erase repeatedly learned errors.
 
 ### 1.1.3 Why Training Metrics, Evaluation Metrics, and Business Objectives Diverge
 
@@ -71,15 +71,13 @@ The emergence of large-scale autoregressive language models (autoregressive LMs)
 
 ### 1.2.1 Quantitative Laws: The Origins of Scaling Laws and Chinchilla's Reshaping of Data Allocation
 
-How should we understand the relationship between LLM capability and growth in scale? In 2020, researchers at OpenAI established an important empirical law in "Scaling Laws for Neural Language Models" (Kaplan et al. 2020): the final performance of a large language model (measured by cross-entropy loss) follows stable power-law relationships with three key factors—model parameter count $N$, the scale of high-quality training data $D$, and total compute consumed $C$.
-
-The core relationship can be simplified as:
+How should we understand the relationship between LLM capability and growth in scale? "Scaling Laws for Neural Language Models" (Kaplan et al. 2020) studied empirical power laws relating cross-entropy loss to parameter count, data volume, and compute. The Chinchilla work (Hoffmann et al. 2022) then fit the joint effects of parameter count $N$ and training-token count $D$ under a compute-optimal setup. One form is:
 
 $$
-L(N, D, C) \approx \left(\frac{N_c}{N}\right)^{\alpha_N} + \left(\frac{D_c}{D}\right)^{\alpha_D} + \left(\frac{C_c}{C}\right)^{\alpha_C}
+L(N,D)=E+\frac{A}{N^{\alpha}}+\frac{B}{D^{\beta}}
 $$
 
-This formula states that, for a given compute budget, model parameter count, training data scale, and compute must grow in concert for model performance to continue improving. From this point forward, LLM training began its transition from an activity driven by intuition and trial-and-error to a systems-engineering discipline that can be jointly planned through data, compute, and training recipes.
+Here $E$ is the irreducible-loss term and $A$, $B$, $\alpha$, and $\beta$ are fitted constants. Training compute is not an independent third loss term added to $N$ and $D$; it is a constraint. For a dense Transformer, its order can be written as $\operatorname{FLOPs}(N,D)\approx kND=C$, where $k$ depends on the accounting convention and implementation. Engineering therefore chooses $N$ and $D$ jointly under budget $C$ rather than counting compute twice.
 
 **The Chinchilla Principle: Reassessing the Demand for Data Scale**
 
@@ -93,13 +91,13 @@ The DeepMind team conducted rigorously controlled compute-optimal experiments. T
 
 | Model (Organization) | Parameter Count $N$ | Training Token Count $D$ | Estimated Training Compute (relative) | Inference-Side Characteristics |
 | :--- | :--- | :--- | :--- | :--- |
-| **Gopher** (Rae et al. 2021) | 280B | 300B tokens (~0.3T) | Equal controlled variable | Larger parameter count; higher inference deployment cost |
-| **Chinchilla** (Hoffmann et al. 2022) | **70B** | **1.4T tokens** | Equal controlled variable | Smaller parameter count; achieves superior results on multiple comprehensive benchmarks |
+| **Gopher** (Rae et al. 2021) | 280B | 300B tokens (~0.3T) | Similar order of training-compute budget | Larger parameter count; higher inference deployment cost |
+| **Chinchilla** (Hoffmann et al. 2022) | **70B** | **1.4T tokens** | Similar order of training-compute budget | Smaller parameter count; achieves superior results on multiple comprehensive benchmarks |
 
 The Chinchilla principle demonstrates that many models in the industry were in an **under-trained** state. To maximize returns within a given compute budget, model parameter count and the token count of training data should grow at roughly the same rate. A widely used rule of thumb is:
-> **For each additional parameter in the model, approximately 20 high-quality training tokens are typically required.**
+> **Within the model family, training setup, and fitted range studied in the Chinchilla paper, the compute-optimal point is roughly 20 training tokens per parameter. This is an empirical order of magnitude, not a universal rule across models or data-quality conditions.**
 
-This implies that a team planning to develop a 7B open-source base model typically needs a high-quality training corpus of approximately 140B tokens or more. For higher small-model performance—such as LLaMA 3 8B—the training data volume reaches approximately 15T tokens (Dubey et al. 2024). This far exceeds the Chinchilla-optimal point (approximately 160B tokens) and represents Meta's deliberate over-training strategy: exchanging more data for lower inference deployment costs so that small models achieve greater capability within the same inference budget. This trend has shifted teams' attention from pursuing architectural innovation alone toward continuously supplying high-quality training data.
+As a rough estimate only, this ratio maps a 7B model to about 140B training tokens; it does not certify corpus quality or the final recipe. Llama 3 8B, for example, was trained on about 15T tokens (Grattafiori et al. 2024), far beyond that rough compute-optimal point. Such strategies spend more on training tokens to reduce inference cost at a fixed capability target, and still require empirical validation of data quality, learning-rate schedules, and total cost of ownership.
 
 ### 1.2.2 The Quality Comeback: Extreme Experiments with the Phi Series and the Dawn of Synthetic Data
 
@@ -107,7 +105,7 @@ Beyond scale expansion, the Phi series from Microsoft Research provides another 
 
 Microsoft's Phi-1 model has only 1.3B parameters and was trained on approximately 7B tokens. Despite being far smaller than many open-source code models, Phi-1 achieved competitive results on code evaluation benchmarks such as HumanEval (Chen et al. 2021).
 
-The core methodology of Phi-1 comes from "Textbooks Are All You Need" (Gunasekar et al. 2023): rather than relying on low-quality forum content and unfiltered code snippets, the research team used GPT-3.5/GPT-4 to generate structured, progressive, textbook-like high-quality programming corpora (Li et al. 2023).
+The core methodology of Phi-1 comes from "Textbooks Are All You Need" (Gunasekar et al. 2023): the team selected textbook-like material from about 6B tokens of filtered web code and added about 1B tokens of synthetic textbooks and exercises generated by GPT-3.5. The paper does not identify GPT-4 as the generator for this portion of the dataset.
 
 When training data has higher information density, less noise, and clearer task structure, small models can achieve significant gains on specific capabilities. This demonstrates that synthetic data and expert knowledge distillation are not replacements for scale expansion, but can serve as important means of improving data efficiency and reducing training costs.
 
@@ -123,9 +121,9 @@ The matrix is based on public research trajectories and engineering practice.
 | :--- | :--- | :--- | :--- |
 | **Scale** | Large-scale collection via Common Crawl, proprietary crawlers, code-repository mirrors, and licensed corpora, followed by a first-pass filter using MinHash locality-sensitive hashing (LSH), language identification, and basic quality filtering. | Provides broad world knowledge and multi-domain language patterns; a necessary condition for the model to operate in the effective range of Scaling Laws. | Storage, network, and preprocessing costs grow rapidly; if scale expansion lacks quality gates, low-value tokens translate directly into wasted training compute. |
 | **Quality** | Rule-based filtering, perplexity scoring, quality classifiers, fact verification, expert annotation, and synthetic-data auditing to improve signal-to-noise ratio. | Reduces the risk of generative degeneration, factual errors, and formatting incoherence; especially critical in high-precision tasks such as code, mathematics, and expert Q&A. | High-quality data is scarce; automated evaluation and manual auditing are costly; aggressive cleaning can also impair coverage and model generalization. |
-| **Diversity** | Building a sustainable data mixing schedule through balanced combinations of language, domain, modality, task type, and difficulty level. | Reduces catastrophic forgetting and domain bias; improves adaptability to long-tail scenarios, multilingual settings, and new tasks. | Diversity requires more complex parsers, sampling strategies, data version management, and cross-team coordination, which tends to increase platform complexity. |
+| **Diversity** | Building a sustainable data mixing schedule through balanced combinations of language, domain, modality, task type, and difficulty level. | Improves domain and language coverage, reduces single-distribution bias, and supports long-tail, multilingual, and new-task adaptation. | Diversity requires more complex parsers, sampling strategies, data version management, and cross-team coordination, which tends to increase platform complexity. |
 
-Because it is impossible to simultaneously push scale, quality, and diversity to their limits, the data engineering lead must balance budget, training objectives, deployment timelines, and risk boundaries. Mature data design is not simply about enlarging the corpus; it is about finding an interpretable, reproducible, and iteratively improvable equilibrium among the three variables.
+Under a fixed budget, objective, and delivery schedule, scale, quality, and diversity usually require trade-offs; this does not mean they cannot improve together in principle. Mature data design is not simply about enlarging the corpus, but about finding an interpretable, reproducible, and iteratively improvable balance among the three variables and their costs.
 
 ### 1.2.4 Key Differences Between Traditional AI Pipelines and LLM Data Pipelines
 
@@ -138,7 +136,7 @@ The comparison is based on engineering differences between traditional data plat
 | Comparison Dimension | Traditional ML Data Pipeline (e.g., recommendation systems) | LLM-Native Data System |
 | :--- | :--- | :--- |
 | **Core data type** | Primarily user behavior tables, business event tables, sensor logs, and wide feature tables; relatively stable structure. | Primarily web text, code, papers, PDFs, image-text pairs, audio/video, and interaction logs; diverse formats with unstable boundaries. |
-| **Physical data volume** | Typically GB to TB scale; primarily processed via SQL, Spark, Hive, or feature platforms. | Frequently extends to TB, PB, and beyond; simultaneously constrained by CPU-based cleaning, object storage, network bandwidth, and training DataLoader throughput. |
+| **Data organization and access pattern** | Can range from GB to PB; commonly organized by stable schemas, event time, and feature keys for batch/stream processing and point lookup. | Can likewise range from GB to PB; places more emphasis on long-text or multimodal parsing, tokenization, sequential reads, decontamination, and reproducible training inputs. |
 | **Quality-control focus** | Missing values, outliers, label errors, class imbalance, and feature leakage. | Text duplication, web noise, benchmark contamination, copyright and PII, domain bias, temporal decay, and cross-modal misalignment. |
 
 The foregoing comparison shows that the key challenge in LLM data engineering is not simply scaling up a traditional data platform by one or two orders of magnitude, but rather redefining the production objectives, quality metrics, and training interfaces of data. In many front-line teams, researchers and engineers have already shifted a large portion of their work toward data recipes, cleaning rules, evaluation-set isolation, synthetic-data auditing, and training throughput optimization. Data engineering has thus evolved from an ancillary function into a core capability of model development.

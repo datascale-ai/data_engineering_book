@@ -34,7 +34,7 @@
 
 预训练（Pre-training）阶段的本质，是让语言模型通过"阅读"大量文本，形成对世界的基础认知图谱——对语言规律的掌握、对事实知识的积累、对推理逻辑的隐性建模。在这个阶段，模型不是在学习一套明确的规则，而是在统计意义上捕捉训练语料的分布模式。这意味着，训练语料是什么样的，模型就倾向于产出什么样的文本。
 
-这条因果关系有一个重要的延伸含义：**预训练数据的质量上限，就是模型能力的天花板**。一个在高质量多样化语料上预训练的模型，即使后续 SFT 数据量较少，往往也能通过指令微调达到不错的效果；而一个在劣质偏斜语料上预训练的模型，无论后续投入多少 SFT 资源，都很难突破底层认知能力的缺陷——因为 SFT 改变的是模型的"行为风格"，而不能凭空注入预训练阶段没有学到的知识结构。
+这条因果关系有一个重要的延伸含义：**预训练数据的质量上限，会约束模型能力的上限**。一个在高质量、多样化语料上预训练的模型，通常更容易通过监督微调（supervised fine-tuning，SFT）适配任务；而偏斜或缺失关键知识的预训练语料，不能只靠增加 SFT 数据完全补偿。SFT 主要调整任务行为和输出形式，能够注入部分新知识，但其效果仍受模型容量、数据覆盖和训练方法约束。
 
 ### 4.1.2 三类经典错误选择
 
@@ -44,7 +44,7 @@
 
 **低密度来源（Low-Density Source）**：数据量虽大，但知识密度极低。上文匿名化场景中提到的 SEO 站群是典型案例。另一个常见情形是直接使用爬虫抓取的微博/微信转发类内容——这类内容的句子本身通常语言流畅，但信息量极低，充斥着情感表达和无实质信息的碎片化短文，而这恰恰是大模型记忆和知识提取最难发力的内容类型。
 
-**版权高风险来源（High Copyright Risk Source）**：数据量和质量都不错，但版权归属存在重大法律风险。2023 至 2024 年间，OpenAI、Google、Stability AI 等公司先后面临来自媒体机构、出版商和作者的版权诉讼，核心争议点都集中在训练数据的版权归属问题上。国内监管环境同样日趋收紧——《生成式人工智能服务管理暂行办法》明确要求训练数据合规，且数据提供者对数据版权合法性承担相应责任。对这一风险的忽视，可能在产品上线后给企业带来难以估量的法律和商业损失。
+**版权高风险来源（High Copyright Risk Source）**：数据量和质量都不错，但单条内容的权利状态、平台条款或授权范围不明确。围绕训练数据使用的诉讼和监管要求仍在演进，不能把“可公开访问”直接等同于“可用于训练”。《生成式人工智能服务管理暂行办法》第七条规定的是生成式人工智能服务提供者在训练数据处理等活动中的义务；工程团队应记录权利来源、处理依据和审查结论，并由适用法域的专业人员判断具体用途，而不能把责任笼统归给“数据提供者”。
 
 ### 4.1.3 "数据越多越好"的误区
 
@@ -60,7 +60,7 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 如果说第4章是一份大模型数据工程的"购物清单审计"，那么数据源地图就是这份审计的核心视图——它帮助工程师在动手采集任何数据之前，先回答一个关键问题：**我们的语料从哪里来，各占多少，质量和法律风险如何？**
 
-图4-1展示了相应的流程或结构。
+图4-1按开放网络、专业知识、代码、内部数据和用户交互等来源层级组织候选语料。阅读时应沿“来源类型—获取方式—权利与隐私约束”逐层检查；图中位置只表示治理分类，不代表任何来源已获得训练许可。
 
 ![图4-1：预训练数据源分层地图](../../images/part2/Yu-Chap04-Fig01.svg)
 
@@ -70,11 +70,11 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 **开放网页（Open Web）** 是体量最大、也最难驾驭的一类来源，以 Common Crawl 为代表。Common Crawl 从 2008 年起持续抓取互联网，每月发布数十亿网页的快照，累计数据量超过 PB 级，是目前许多大规模预训练数据集的上游来源。然而，开放网页的原始数据质量差异很大——据 FineWeb 项目的统计 (Penedo et al. 2024)，Common Crawl 原始内容中，真正具备知识密度的正文内容占比有限，大量内容为广告、导航栏、SEO 垃圾、JavaScript 代码等噪声。这意味着网页数据必须经过严格清洗才能使用（见第5章）。
 
-**论坛与问答（Forums & Q&A）** 以 Reddit、StackOverflow、知乎、Quora 等平台为代表。这类数据的独特价值在于：它是真实用户针对真实问题产生的自然语言交互，包含了大量的问题追问、答案修正和社区讨论，这对提升大模型的对话能力和"追问理解能力"有很高价值。StackOverflow 在技术领域的采用极为普遍，是 LLM 代码理解能力的重要来源之一。需要注意的是，这类数据在 2023-2024 年纷纷修改 API 条款（Reddit、Twitter/X 均关闭或收费化 API），获取难度大幅上升。
+**论坛与问答（Forums & Q&A）** 以 Reddit、StackOverflow、知乎、Quora 等平台为代表。这类数据包含真实用户的问题、追问、答案修正和社区讨论，可为对话和技术问答建模提供候选材料。StackOverflow 等技术社区也常被纳入代码相关语料研究。采集前必须核对平台服务条款、应用程序编程接口（application programming interface，API）政策、帖子级许可证和用户隐私要求；这些条件会随平台和时间变化。
 
 **百科与结构化知识（Encyclopedia & Structured Knowledge）** 以 Wikipedia、Wikidata、Fandom Wiki 为代表。Wikipedia 是许多预训练数据集的重要来源——其多语言、高密度、事实准确率较高的特征，使其即使在体积占比不大的情况下，也能为模型提供稳定的事实知识基础。
 
-**代码（Code）** 以 GitHub、GitLab 的开源仓库以及 BigCode 团队的 The Stack 项目为代表。代码数据的独特价值已被广泛验证：在预训练中引入大量代码，不仅提升模型的代码生成能力，还可能对自然语言推理能力产生正向迁移，原因在于代码的结构化逻辑为模型提供了更严密的符号组织信号。The Stack 项目对数百种编程语言进行了系统整理，并提供许可证过滤后的版本（仅保留 MIT、Apache 2.0 等宽松许可证），可作为代码语料工程的优先参考来源。
+**代码（Code）** 以 GitHub、GitLab 的开源仓库以及 BigCode 团队的 The Stack 项目为代表。代码语料可提升代码生成和理解能力；是否迁移到自然语言推理能力，需要由具体训练与评测设置验证。The Stack 不同版本和子集采用不同的许可证检测、过滤与退出机制，不能把整个项目概括为“仅含 MIT、Apache 2.0”。使用时必须固定版本，保留仓库级许可证与文件来源，并复核许可证兼容性及再分发条件。
 
 **学术论文（Academic Papers）** 以 ArXiv、PubMed Central、Semantic Scholar 为代表。学术论文的知识密度极高，是提升模型在专业领域（尤其是科学、医学、数学）能力的重要来源。ArXiv 开放访问，可以通过官方 API 批量下载 PDF 并解析正文。需要注意的是，ArXiv 的许可策略正在收紧，在进行商业用途训练时需仔细核查每篇论文的具体许可声明。
 
@@ -82,7 +82,7 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 **企业内部数据（Enterprise Proprietary Data）** 是垂直领域大模型（行业模型）最核心的差异化来源，包括公司内部的技术文档、知识库、历史工单、合规手册、标准操作规程（SOP）等。这类数据的质量往往极高（因为是真实业务需要产出的结构化文本），且对行业模型能力有极为精准的贡献。但这类数据通常涉及商业机密和内部隐私，必须经过严格的权限审批和 PII 脱敏才能用于训练（详见 §4.4）。
 
-**用户反馈与在线对话（User Feedback & Online Interaction）** 是大模型"数据飞轮"的核心组成部分。当模型上线运行后，用户的真实交互数据——包括有价值的追问、对不满意回答的纠错、偏好标注——会持续回流到数据管线，进入 SFT 或 RLHF 阶段的训练集。这类数据稀缺且珍贵，但也是隐私风险最高的一类，需要在收集和使用全流程中严格执行用户知情同意和数据脱敏。
+**用户反馈与在线对话（User Feedback & Online Interaction）** 可用于改进已部署模型。当模型上线运行后，用户交互中的追问、纠错和偏好标注可能在满足告知、授权、目的限制与数据最小化要求后进入 SFT 或基于人类反馈的强化学习（reinforcement learning from human feedback，RLHF）等后训练数据集。这类数据隐私风险较高，不能默认回流训练。
 
 ### 4.2.2 数据源类型、许可与风险矩阵
 
@@ -92,17 +92,17 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 *表4-1：数据源类型、许可与风险矩阵*
 
-| 数据源类型 | 代表来源 | 许可类型 | 商用风险 | 知识密度 | 规模潜力 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 开放网页 | Common Crawl, RefinedWeb | CC-BY / 来源不一 | 中等（具体页面版权不一） | 低-中（2/5） | PB级（5/5） |
-| 论坛与问答 | Reddit, StackOverflow, 知乎 | 平台服务条款许可 | 中等（API限制已收紧） | 中（3/5） | TB级（3/5） |
-| 百科全书 | Wikipedia, Wikidata | CC-BY-SA 4.0（自由） | 低 | 高（4/5） | 数百GB（2/5） |
-| 开源代码 | GitHub / The Stack | MIT / Apache-2.0等（需过滤） | 低（需License过滤） | 高（4/5） | 数TB（4/5） |
-| 学术论文 | ArXiv, PubMed | CC-BY / Open Access（部分限制） | 中等（需逐篇核查） | 极高（5/5） | 数百GB（3/5） |
-| 版权书籍 | Books3, Z-Library | 版权保护（默认不可用） | 高（已发生多起诉讼） | 极高（5/5） | 数百GB（3/5） |
-| 公版书籍 | Project Gutenberg, Archive.org | 公共版权域（无限制） | 极低 | 高（4/5） | 数GB（2/5） |
-| 企业内部数据 | 知识库 / 文档系统 / 工单 | 私有（需内部授权） | 极低（内部授权后） | 极高（5/5） | 项目相关（1/5） |
-| 用户在线对话 | 产品用户反馈 / 对话日志 | 隐私协议授权 | 中（PII脱敏要求高） | 高（4/5） | 项目相关（3/5） |
+| 数据源类型 | 代表来源 | 平台/容器条件 | 单条内容权利状态 | 主要风险 | 知识密度 | 规模潜力 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 开放网页 | Common Crawl, RefinedWeb | 数据集访问条款不替代网页权利 | 逐页判定版权、隐私和合同限制 | 高：来源混合且权利状态不一 | 低-中（2/5） | PB级（5/5） |
+| 论坛与问答 | Reddit, StackOverflow, 知乎 | 平台条款与 API 政策 | 帖子许可证、用户授权和隐私逐项核对 | 中-高：条款变化与个人信息 | 中（3/5） | TB级（3/5） |
+| 百科全书 | Wikipedia, Wikidata | 项目许可及署名/相同方式共享条件 | 条目和媒体文件可能采用不同许可 | 中：许可兼容与署名义务 | 高（4/5） | 数百GB（2/5） |
+| 开源代码 | GitHub / The Stack | 托管或数据集条款 | 仓库、文件及依赖许可证分别核对 | 中：许可证识别误差与再分发条件 | 高（4/5） | 数TB（4/5） |
+| 学术论文 | arXiv, PubMed Central | 平台访问条件 | 逐篇许可、版本与第三方图表权利 | 中-高：开放访问不等于统一许可 | 极高（5/5） | 数百GB（3/5） |
+| 受版权保护书籍 | 授权书库或第三方汇编 | 数据库访问条款 | 需要确认作品权利或另行授权 | 高：作品版权与汇编来源 | 极高（5/5） | 数百GB（3/5） |
+| 公版候选书籍 | Project Gutenberg, Internet Archive | 平台访问与地域条件 | 逐项核对公版状态、版本和地域 | 中：馆藏平台不保证全部内容为公版 | 高（4/5） | 项目相关 |
+| 企业内部数据 | 知识库 / 文档系统 / 工单 | 内部制度与合同授权 | 可能含员工隐私、商业秘密和第三方材料 | 中-高：内部可访问不等于可训练 | 极高（5/5） | 项目相关 |
+| 用户在线对话 | 产品用户反馈 / 对话日志 | 隐私政策、同意与目的限制 | 按记录核对个人信息和授权范围 | 高：敏感信息与用途变更 | 高（4/5） | 项目相关 |
 
 ### 4.2.3 配比策略：从业务目标反推数据配比方案
 
@@ -133,36 +133,49 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 
 ```python
-import asyncio, aiohttp
+import asyncio
+import aiohttp
 from urllib.robotparser import RobotFileParser
 from urllib.parse import urlparse
 
 class AsyncEthicalCrawler:
     def __init__(self, user_agent="LLMDataBot/1.0"):
         self.user_agent = user_agent
-        self.rp_cache = {}  # 缓存不同域名的 robot parser
+        self.rp_cache = {}  # (scheme, netloc) -> (parser 或 None, 审计状态)
 
-    async def fetch_robots(self, session, domain):
-        """异步获取并解析 robots.txt"""
-        robots_url = f"https://{domain}/robots.txt"
+    async def fetch_robots(self, session, parsed):
+        """按目标 URL 的 scheme 和端口获取 robots.txt。"""
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        robots_url = f"{origin}/robots.txt"
         rp = RobotFileParser()
         try:
             async with session.get(robots_url, timeout=5) as response:
                 if response.status == 200:
                     text = await response.text()
                     rp.parse(text.splitlines())
-        except Exception:
-            pass  # 获取失败则默认允许爬取，但生产中需谨慎
-        self.rp_cache[domain] = rp
+                    return rp, "parsed"
+                if response.status in {404, 410}:
+                    return None, "not_found"
+                return None, f"http_{response.status}"
+        except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+            return None, f"unreachable:{type(exc).__name__}"
 
     async def fetch_url(self, session, url):
-        domain = urlparse(url).netloc
-        if domain not in self.rp_cache:
-            await self.fetch_robots(session, domain)
+        parsed = urlparse(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            return None
+        origin_key = (parsed.scheme.lower(), parsed.netloc.lower())
+        if origin_key not in self.rp_cache:
+            self.rp_cache[origin_key] = await self.fetch_robots(session, parsed)
+        rp, robots_status = self.rp_cache[origin_key]
         
-        # 强制合规检查
-        if not self.rp_cache[domain].can_fetch(self.user_agent, url):
-            print(f"Skipping {url} (disallowed by robots.txt)")
+        # 404/410 表示未提供规则；403、5xx、超时和解析失败均保守拒绝。
+        allowed = robots_status == "not_found" or (
+            rp is not None and robots_status == "parsed"
+            and rp.can_fetch(self.user_agent, url)
+        )
+        if not allowed:
+            print(f"Skipping {url} (robots status: {robots_status})")
             return None
 
         try:
@@ -187,7 +200,7 @@ class AsyncEthicalCrawler:
 
 *代码清单4-1：异步并发采集与 robots.txt 校验示意代码*
 
-生产环境应补充速率限制、失败重试、审计日志和来源策略白名单。
+生产环境还应补充按站点速率限制、重试退避和持久化审计日志。示例明确采用“规则文件不存在时允许、规则文件不可达或拒绝访问时禁止”的保守策略；组织应与法务共同确认失败策略，且不能把遵守 robots.txt 当作已经取得内容许可。
 
 这种架构通常可以将单机爬取吞吐量提升至数百 QPS，同时在入口层阻断对 `Disallow` 路径的违规访问。
 
@@ -249,7 +262,7 @@ def parse_warc_to_clean_text(warc_path: str) -> list[dict]:
 
 **PDF（学术论文/书籍/企业文档）** 的解析是另一个技术难点。PDF 格式并非为文本提取设计——它本质上是一套页面排版描述语言，字符、行和段落的位置由坐标决定，而非语义结构。简单的 `pdfplumber` 或 `PyMuPDF` 在处理双栏学术论文时，常常把两栏文字混排在一起，严重降低内容可用性。对于学术论文，推荐使用专门针对科学文献优化的工具（如 GROBID (Lopez 2009)、Nougat (Blecher et al. 2023)、或 Mathpix）；对于企业 PDF 文档，建议在解析后进行人工抽检，确认段落结构的提取质量。
 
-**代码仓库（Git Repos）** 应通过克隆仓库而非 API 拉取的方式获取，确保完整性。解析时需要根据文件扩展名识别编程语言，并基于文件大小（过长的文件可能是自动生成的）、语法合法性（对 Python 可用 AST 解析验证）和许可证文件内容（MIT、Apache 2.0 等宽松许可证白名单）进行质量筛选。
+**代码仓库（Git Repos）** 可通过经授权的克隆或归档接口获取，并记录提交版本。解析时需要根据文件扩展名和内容识别编程语言，并基于文件大小、生成文件标记、语法合法性和许可证文件进行质量筛选；对 Python 可用抽象语法树（abstract syntax tree，AST）解析发现损坏文件。仓库级许可证判断不能替代文件级声明、依赖许可证和平台条款检查。
 
 ### 4.3.3 元数据存证：每条数据的"出生证明"
 
@@ -264,9 +277,9 @@ def parse_warc_to_clean_text(warc_path: str) -> list[dict]:
   "source_name":     "common_crawl_2024_10",
   "source_url":      "s3://commoncrawl/crawl-data/CC-MAIN-2024-10/...",
   "ingestion_time":  "2024-10-15T08:23:41+08:00",
-  "license_type":    "cc-crawl-mixed",           // 采集时判定的许可类型
-  "license_risk":    "medium",                   // low / medium / high
-  "language":        "zh",                       // fastText 识别结果
+  "license_type":    "page-level-review-required",
+  "license_risk":    "unreviewed",
+  "language":        "zh",
   "raw_doc_count":   4280350,
   "raw_size_bytes":  18432000000,
   "parser_version":  "trafilatura==1.6.3",
@@ -278,9 +291,9 @@ def parse_warc_to_clean_text(warc_path: str) -> list[dict]:
 
 *代码清单4-3：采集批次元数据存证字段示例*
 
-字段值为说明性样例，生产环境应按授权方式、审计要求和数据源类型扩展。
+字段值为说明性样例，其中 `license_type` 和 `license_risk` 表示尚需逐页审查，不能从 Common Crawl 容器推导网页许可；`language` 可记录 fastText 等识别器的结果。生产环境应按授权方式、审计要求和数据源类型扩展。
 
-图4-2展示了相应的流程或结构。
+图4-2从来源登记开始，沿采集、原始归档、解析和清洗节点追加存证记录，最终形成可回溯的数据版本。可审计证据至少包括来源 URL 与抓取时间、授权或条款快照、内容哈希、解析器和配置版本、处理节点输入输出标识、审核人及审核时间；任一字段缺失都应阻止系统把“来源可见”推断为“权利已确认”。
 
 ![图4-2：数据采集与权属存证流程图](../../images/part2/Yu-Chap04-Fig02.svg)
 
@@ -290,7 +303,7 @@ def parse_warc_to_clean_text(warc_path: str) -> list[dict]:
 
 大规模数据采集任务的运行周期往往长达数天，在此期间发生节点故障、网络中断或云存储访问令牌过期是大概率事件。没有断点续传机制的采集任务，一旦中断就必须从头重跑，既浪费时间又浪费算力预算。
 
-推荐的容错设计是将采集任务拆分为粒度适中的"检查点文件列表"（通常以 WARC 文件为单位），每处理完一个文件就在状态数据库中标记完成，任务重启后自动跳过已完成文件。这一机制结合 Ray Data 或 Spark 的 Fault Tolerance 设计，可以将大规模采集任务的人工干预需求降低到接近零的水平。
+推荐的容错设计是将采集任务拆分为粒度适中的"检查点文件列表"（通常以 WARC 文件为单位），每处理完一个文件就在状态数据库中标记完成，任务重启后自动跳过已完成文件。这一机制结合 Ray Data 或 Spark 的容错设计可以减少重复计算和人工恢复操作；实际干预量取决于幂等性、外部服务稳定性、令牌管理和告警覆盖，不能预设为“接近零”。
 
 ---
 
@@ -302,7 +315,7 @@ def parse_warc_to_clean_text(warc_path: str) -> list[dict]:
 
 针对大模型训练数据，可以将许可性质分为三大类：
 
-**开放许可（Open License）** 是相对安全的数据来源，包括 Creative Commons 系列协议中的 CC0（放弃版权）、CC-BY（注明来源可使用）和 CC-BY-SA（相同方式分享）。Wikipedia 采用 CC-BY-SA 4.0，Project Gutenberg 的内容为公共版权域（Public Domain）。使用这类来源时，通常需要在模型文档或技术报告中注明数据来源（Attribution），但商业使用限制较少。需要注意的是，CC-BY-NC（非商业）协议明确禁止用于商业产品，不属于"可用"范畴。
+**开放许可（Open License）** 可在满足具体条款时降低部分授权不确定性，例如 CC0、CC BY 和 CC BY-SA。使用时仍需核对许可版本、署名、相同方式共享、数据库权利、第三方素材和适用法域；Project Gutenberg 或馆藏平台中的作品也应逐项确认公版状态。CC BY-NC 对“非商业”用途设有限制，通常不适合未经另行授权的商业训练用途；具体场景应由专业人员结合协议文本判断，不能在工程规则中直接写成普遍法律结论。
 
 **商业许可（Commercial License）** 是通过正式授权协议采购的数据，通常来自出版社、媒体机构、数据服务商等。这类数据在合规性上最有保障，但成本较高，且协议条款千变万化（例如"仅用于某一特定模型版本"或"不得用于生成其他训练数据"等限制条款），需要法务团队逐一审查。在选择商业数据供应商时，建议优先要求供应商提供数据来源证明和版权清单，避免采购到来源不清的二次加工版权风险数据。
 
@@ -322,16 +335,23 @@ def parse_warc_to_clean_text(warc_path: str) -> list[dict]:
 ```python
 # 版权黑名单：在采集入口拦截禁止来源
 COPYRIGHT_BLACKLIST_DOMAINS = {
-    "nytimes.com",       # 已明确禁止AI训练使用
-    "wsj.com",           # 明确要求付费授权
-    "theguardian.com",   # 修改服务条款禁止AI训练
-    # ... 持续更新，由法务团队维护
+    "blocked-source.example",  # 示例；生产值来自经审核的策略登记表
 }
 
 def is_url_allowed(url: str) -> bool:
     from urllib.parse import urlparse
-    domain = urlparse(url).netloc.lstrip('www.')
-    return not any(domain.endswith(bl) for bl in COPYRIGHT_BLACKLIST_DOMAINS)
+    hostname = urlparse(url).hostname
+    if hostname is None:
+        return False
+    try:
+        hostname = hostname.rstrip(".").encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return False
+    hostname = hostname.removeprefix("www.")
+    return not any(
+        hostname == blocked or hostname.endswith("." + blocked)
+        for blocked in COPYRIGHT_BLACKLIST_DOMAINS
+    )
 ```
 
 *代码清单4-4：版权黑名单入口拦截示意代码*
@@ -389,7 +409,7 @@ def classify_license(license_text: str) -> dict:
 
 **T+8（重新评估）**：Trafilatura 路线的结果显著好转：人工抽检显示完整正文占比和平均文档长度均优于 WET 路线。团队据此保留 WARC 解析作为生产链路，并把抽检结果写入该数据源的解析质量基准。
 
-**核心教训**：WET 文件是"便宜的陷阱"，只适合粗略实验，不适合生产级训练数据准备。是否切换到 WARC + 高质量解析器，应该由抽检质量收益与额外时间、CPU 成本共同决定，而不是仅凭文件获取成本判断。
+**核心教训**：WET 与 WARC 是不同信息保真度和处理成本的输入。若目标批次的 WET 抽检已满足正文完整性、语种和元数据要求，可以继续使用；若需要重新判断正文边界、链接或页面结构，则应评估 WARC 加解析器的质量增益。路线选择必须记录批次、样本设计、解析器版本、CPU 时间和错误类型，不能从单个案例外推为固定结论。
 
 基于此案例，可以给出三条可直接落地的工程建议。第一，**建立"解析质量基准"**：在任何新的数据源接入早期，可先按启动阶段经验值对随机抽样的 500-1000 条文档进行人工标注，并根据数据源异质性和错误类型扩大样本量，统计完整正文占比和平均文档长度，形成该来源的"解析质量基准"，作为后续管线迭代的评估参照。第二，**区分评估样本和生产样本**：不要用同一批快速实验的数据评估最终训练效果，实验阶段的数据处理精度往往低于生产级别；第三，**在 pipeline 中埋入质量快照**：每个处理节点（解析→过滤→去重）应当在处理完成后自动输出一份"质量快照报告"，记录当前批次的平均文档长度、短文档比例、字符集分布等统计信息，工程师无需额外手工取样即可判断节点的输出质量是否达标。这套"自动质量快照"机制，是大规模数据工程中避免"黑盒管线"的核心手段之一。
 
