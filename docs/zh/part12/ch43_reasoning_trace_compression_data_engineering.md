@@ -4,11 +4,11 @@
 
 ## 摘要
 
-本章以 Latent-Switch-69K 为案例，讨论推理轨迹数据如何从显式 Long-CoT 转向可压缩、可监督、可迁移的隐式计算记录。章节重点关注 teacher trace、latent budget、student sequence、supervision mask、压缩边界和质量控制，说明推理轨迹不是普通文本字段，而是连接推理模型、后训练、RL 数据工程和推理飞轮的关键数据资产。章节还结合 Latent-Switch MindSpore 数据管线，说明已蒸馏记录如何被转换为 `mindspore.dataset.GeneratorDataset` 可消费的训练 batch。
+本章以 Latent-Switch-69K 为案例，探讨推理轨迹数据如何从显式长思维链（Long Chain-of-Thought，Long-CoT）演进为可压缩、可监督、可迁移的隐式计算记录。全章围绕教师推理轨迹（teacher trace）、隐式计算预算（latent budget）、学生序列（student sequence）、监督掩码（supervision mask）、压缩边界和质量控制展开，阐述推理轨迹作为连接推理模型、后训练、强化学习（Reinforcement Learning，RL）数据工程和推理飞轮的关键数据资产应如何建模。同时，本章结合 Latent-Switch MindSpore 数据管线，说明上游蒸馏产物如何经过契约校验、区间物化与掩码对齐，转换为 `mindspore.dataset.GeneratorDataset` 可消费的训练批次（batch）。
 
 ## 关键词
 
-推理轨迹；Long-CoT；Latent-Switch-69K；隐式计算；监督掩码；推理数据工程
+推理轨迹；长思维链（Long-CoT）；Latent-Switch-69K；隐式计算；监督掩码；推理数据工程
 
 ## 43.1 Latent-Switch-69K：推理轨迹压缩与隐式计算槽位
 
@@ -16,82 +16,80 @@
 
 通过本章学习，读者应能够：
 
-- 理解 Long-CoT 在 token 成本、显式过程监督与推理效率上的工程约束，以及为何需要被压缩。
-- 掌握 solution intuition、compressed CoT、latent placeholder 与 answer mask 在 latent-then-explicit 样本中的角色。
-- 设计 latent budget、student sequence 与 supervision masks 之间的 mask 不变量与一致性检查。
-- 评估推理数据压缩中的答案一致性、验证充分性、压缩边界与领域偏置等风险。
-- 将 latent-switch 的隐藏规划与显式验证分离思想迁移到数学、代码与复杂指令等自有数据场景。
+- 理解长思维链在 token 成本、显式过程监督与推理效率上的工程约束，以及引入轨迹压缩的动因。
+- 掌握解题直觉（solution intuition）、压缩思维链（compressed CoT）、隐式占位符（latent placeholder）与答案掩码（answer mask）在先隐式后显式（latent-then-explicit）样本中的分工。
+- 设计隐式计算预算、学生序列与各类监督掩码之间的位置不变量和一致性校验规则。
+- 评估推理轨迹压缩中的答案一致性、验证充分性、压缩边界、领域偏置与对齐配置等工程风险。
+- 将隐藏规划与显式验证分离的数据工程方法迁移到数学、代码与复杂指令等自有任务场景，并建立可复现的基准评测口径。
 
-## 43.2 开篇问题场景：Long-CoT 为什么还需要被压缩
+## 43.2 开篇问题场景：长思维链为什么还需要被压缩
 
-第18章到第20章已经讨论 Chain-of-Thought、工具调用轨迹和 Agent 交互数据的基本形态。对推理模型而言，长思维链具有明确吸引力：模型把中间步骤写出来，训练者就能检查它是否在按某种可解释的路径解题，推理时也更容易通过自洽采样、验证器或过程奖励模型发现错误。然而，当 Long-CoT 从研究样例变成训练语料时，问题会立刻变得工程化。
+第18章至第20章已经系统讨论了思维链（Chain-of-Thought，CoT）（Wei et al. 2022）、工具调用与推理—行动交替轨迹（Yao et al. 2023）以及智能体（Agent）交互数据的组织形态。对于推理模型而言，长思维链具有清晰优势：模型显式输出中间推导步骤后，训练者能够检查其解题路径是否合理；推理阶段也更容易借助自洽采样、规则验证器（verifier）或过程奖励模型（Process Reward Model，PRM）（Lightman et al. 2023）定位局部错误。然而，当长思维链从少量研究样例扩展为大规模训练语料时，一系列工程约束会迅速显现。
 
-第一，长 CoT 的 token 成本很高。数学、代码和科学问题中的推导往往占据输出的大部分长度，真正的最终答案只占很小一段。如果所有中间推理都以可见文本形式进入训练和推理，模型需要在大量重复、展开、试探和自我修正的文字上消耗上下文窗口、训练显存和推理时间。第二，长 CoT 并不天然等于高质量推理。有些轨迹只是把简单结论拆得很细，有些轨迹包含错误分支，有些轨迹会在最终答案正确的情况下写出冗余甚至不一致的中间解释。第三，普通 SFT 很难区分“应该被模型内化的高层解题意图”和“必须显式写给用户看的验证过程”。如果把全部 CoT 当作普通目标 token，模型学到的往往是长篇展开的写作习惯，而不是更有效的推理调度方式。
+第一，长思维链的 token 开销居高不下。在数学、代码和科学问答任务中，中间推导往往占据输出序列的绝大部分长度，最终答案本身只占很小一段。如果全部中间试探、展开和自我修正都以可见文本形式参与训练与推理，模型会在大量冗余字符上消耗上下文窗口、训练显存和推理延迟。第二，长度并不等价于高质量推理。部分长轨迹只是将简单结论机械拆细，部分轨迹夹杂错误分支，还有部分轨迹虽然最终答案正确，但中间解释冗长甚至前后矛盾。第三，常规监督微调（Supervised Fine-Tuning，SFT）难以区分“适合由模型内化的高层解题意图”与“需要显式呈现给用户的验证步骤”。一旦把整段思维链一律当作普通语言建模目标，模型更容易习得冗长展开的书写惯性，而非高效的推理资源调度策略。
 
-Latent-Switch-69K 正是在这个问题背景下出现的。它不是一个简单的“更短 CoT 数据集”，也不是把 Long-CoT 样本做摘要后直接用于 SFT。它服务的是 LaTER 这类 latent-then-explicit reasoning 系统，而 [Latent-Switch MindSpore](https://github.com/yuki10033/latent_switch_mindspore) 则把其中的数据加载、span 物化和 mask 构造落到 MindSpore 数据管线中：模型先经过一段有边界的 latent reasoning 区间，在连续隐状态中完成高层规划和压缩思考，然后切换回可见文本，用较短的显式 CoT 做符号验证，最后生成答案。数据工程目标因此发生了变化：样本不仅要回答“答案是什么”，也要回答“哪些内容适合成为隐藏规划预算，哪些内容仍需要作为可见验证监督”。
+Latent-Switch-69K 正是在这一工程背景下构建的专项数据集。它的定位有别于简单的“短思维链语料”，也不同于直接将长思维链摘要后送入监督微调的做法，而是服务于先隐式后显式推理（Latent-Then-Explicit Reasoning，LaTER）这类两阶段推理范式；配套的 [Latent-Switch MindSpore](https://github.com/yuki10033/latent_switch_mindspore) 仓库则进一步将数据加载、区间物化（span materialization）和掩码构造封装为 MindSpore 数据管线。在这一范式下，模型先在有界的隐式推理区间内利用连续隐状态完成高层规划与压缩探索，随后切换回可见文本，以较短的显式思维链完成符号核验，最后输出答案。由此，数据工程的核心任务随之改变：每条样本既要明确最终答案，还要界定哪些信息适合转化为隐藏规划预算、哪些步骤必须保留为可见验证监督。
 
-图43-1展示了相应的流程或结构。
+图43-1展示了 Latent-Switch-69K 从原始问题与教师轨迹出发，经解题直觉抽取、显式思维链压缩到隐式占位符映射的完整构建流水线。
 
-![图43-1：Latent-Switch-69K 构建流水线图](../../images/part12/Li-Chap43-Fig01.svg)
+![图43-1：Latent-Switch-69K 推理轨迹蒸馏构建流水线](../../images/part12/Li-Chap43-Fig01.svg)
 
-*图43-1：Latent-Switch-69K 构建流水线图*
+*图43-1：Latent-Switch-69K 推理轨迹蒸馏构建流水线*
 
-该流水线将 Dolci-Think-SFT-32B 的推理轨迹蒸馏为 solution intuition、压缩 CoT、latent budget、student sequence 和 mask 对齐的 SFT 记录。
+该流水线将 Dolci-Think-SFT-32B 中的源推理轨迹蒸馏为解题直觉、压缩思维链、隐式计算预算、学生序列以及掩码对齐的监督微调记录。
 
-本章承接第五篇的合成数据工程和第六篇的推理数据工程。第15章到第17章讨论如何生成、蒸馏和质检高质量训练样本，第18章讨论显式 CoT 的组织方式，第19章和第20章讨论工具与 Agent 轨迹中“中间状态”的记录方式。Latent-Switch-69K 则把这些线索推进到一个更细的层次：中间推理不一定都要以自然语言存储，数据集也可以显式为隐藏计算预留槽位。向后看，它会自然连接到第45章的后训练数据配方、第46章的 RL 推理数据工程，以及第十四篇 P06、P10、P12 中的推理飞轮项目。
+在全书脉络中，本章向上承接第五篇的合成数据工程与第六篇的推理数据工程：第15章至第17章探讨了高质量训练样本的合成、蒸馏与质检方法，第18章讨论了显式思维链的组织规范，第19章和第20章讨论了工具与智能体轨迹中“中间状态”的记录方式。Latent-Switch-69K 将这一思路推进到更细粒度：中间推理不必全部以自然语言显式落盘，数据集自身即可为隐藏计算预留可监督的槽位。向后看，本章直接衔接第45章的后训练数据配方、第46章的强化学习推理数据工程，以及第十四篇项目 P06、P10 与 P12 中的推理数据飞轮实践。
 
 ## 43.3 数据集概览：规模、难度与领域构成
 
-[Latent-Switch-69K 数据集](https://huggingface.co/datasets/Tioe/LATENT-SWITCH-69K)的最终训练 split 包含 69,745 条样本。每条保留样本包含一个用户问题、一个蒸馏出的 solution intuition、一段缩短后的显式 CoT、最终答案、latent-step 元数据，以及用于决定不同 token 区间监督方式的 mask。这个结构决定了它与普通 CoT/SFT 数据的差异：普通 SFT 记录通常只需要 prompt 和 assistant output，普通 CoT 数据通常只需要把 reasoning 和 answer 写在 `<think>` 或自然语言段落中；Latent-Switch-69K 还需要记录一个用于隐藏规划的预算，并把这个预算渲染成 student sequence 中的 latent placeholder。
+公开发布的 [Latent-Switch-69K 数据集](https://huggingface.co/datasets/Tioe/LATENT-SWITCH-69K) 采用 Apache-2.0 许可协议，以 Parquet 格式（`sft_train.parquet`，含 31 列字段）提供最终训练集划分，共包含 69,745 条保留样本。每条样本均包含用户问题、蒸馏得到的解题直觉、缩短后的显式思维链、最终答案、隐式步数元数据，以及控制不同 token 区间监督方式的掩码配置。这一样本 schema 明确区分了它与常规指令微调或思维链数据：普通监督微调记录通常仅需提示词（prompt）与助手输出；常规思维链数据通常只需将推理过程与答案写入 `<think>` 标签或自然语言段落；而 Latent-Switch-69K 额外记录隐藏规划的计算预算，并在学生序列中将其渲染为确定长度的隐式占位符区间。
 
-难度分布上，数据集并没有追求完全均匀。中等难度样本占主要部分，共 45,650 条，占 65.5%；困难样本 17,428 条，占 25.0%；简单样本 6,667 条，占 9.5%。这种分布对 latent-switch 训练有明确意义。中等难度问题通常需要真实推理，不是模板化问答，但又不至于让蒸馏过程过度不稳定。困难样本提供更长、更复杂的推理链，让模型接触更高预算的隐式规划场景。简单样本则帮助模型保留短回答和直接验证的能力，避免所有样本都被塑造成长推理任务。
+在难度分布上，数据集并未追求三档均分，而是呈现以中等难度为主的梯次结构：中等难度样本 45,650 条，占 65.5%；困难样本 17,428 条，占 25.0%；简单样本 6,667 条，占 9.5%。这一配比直接服务于隐式—显式切换训练的稳定性。中等难度问题需要真实的多步推理，有别于模板化问答，同时蒸馏过程的方差可控；困难样本提供更长、更复杂的推导链，使模型接触较高预算的隐式规划场景；简单样本则保留短答与直接核验能力，避免模型将所有输入都强行拖入冗长推理模式。
 
-表43-1汇总了该数据集的规模、难度分布、压缩率和 latent steps 统计。
+表43-1汇总了 Latent-Switch-69K 最终训练集的样本规模、难度分层、压缩率以及隐式推理步数的核心统计指标。
 
-*表43-1：Latent-Switch-69K 的规模、难度与领域构成概览*
+*表43-1：Latent-Switch-69K 的规模、难度、压缩率与隐式步数统计概览*
 
 | 统计项 | 数值 | 占比 / 说明 |
 | --- | ---: | --- |
-| Total examples | 69,745 | 100.0% |
-| Easy | 6,667 | 9.5% |
-| Medium | 45,650 | 65.5% |
-| Hard | 17,428 | 25.0% |
-| Compression ratio mean | 0.612 | distilled CoT length / original CoT length |
-| Compression ratio median | 0.569 | 中位样本保留约 56.9% 的显式推理长度 |
-| Latent steps mean | 41.49 | 每条样本平均 latent placeholder 数量 |
-| Latent steps median | 40.00 | 中位样本约 40 个 latent steps |
+| 样本总数（Total examples） | 69,745 | 100.0% |
+| 简单样本（Easy） | 6,667 | 9.5% |
+| 中等样本（Medium） | 45,650 | 65.5% |
+| 困难样本（Hard） | 17,428 | 25.0% |
+| 压缩率均值（Compression ratio mean） | 0.612 | 蒸馏思维链长度 / 原始思维链长度 |
+| 压缩率中位数（Compression ratio median） | 0.569 | 中位样本保留约 56.9% 的显式推理长度 |
+| 隐式推理步数均值（Latent steps mean） | 41.49 | 每条样本平均隐式占位符数量 |
+| 隐式推理步数中位数（Latent steps median） | 40.00 | 中位样本约含 40 个隐式推理步 |
 
-领域构成上，Latent-Switch-69K 明显偏向 reasoning-intensive 任务。数学问题约占 37%，代码问题约占 34%，science-oriented questions 约占 5%，剩余部分主要来自 instruction-following 和 general knowledge prompts。这个比例不是偶然的。latent-then-explicit reasoning 最需要解决的是“有高层解题计划，但不希望把所有推导都展开”的任务；数学和代码恰好具有强验证性、强步骤性和较高 token 成本。科学问题提供概念推理和多条件判断场景，而通用指令与知识类样本让模型不至于只学习到竞赛数学或代码补全的表达模式。
+在领域构成上，Latent-Switch-69K 明显侧重推理密集型任务：数学类问题约占 37%，代码类问题约占 34%，科学类问题约占 5%，其余部分主要来自精确指令遵循、通用知识问答以及少量安全交互提示。这一配比与先隐式后显式推理的适用边界高度契合：数学（Hendrycks et al. 2021）与代码任务通常具有明确的高层解题计划、较强的可验证性以及较高的长思维链 token 成本，最需要压缩探索过程而保留关键符号核验；科学类问题补充了概念推导与多条件判别场景；通用指令与多轮对话样本则防止模型输出风格过度收敛到竞赛数学或单一代码补全模板。
 
-图43-2展示了相应的流程或结构。
+图43-2展示了 Latent-Switch-69K 最终训练集按原始子集统计的来源与领域组成。
 
 ![图43-2：Latent-Switch-69K 数据来源与领域组成](../../images/part12/Li-Chap43-Fig02.png)
 
-*图43-2：Latent-Switch-69K 数据来源与领域组成*
+*图43-2：Latent-Switch-69K 最终训练集来源与领域组成*
 
-最终训练集包含 69,745 条样本，其中数学、代码和精确指令遵循类数据占比较高。
+从图43-2的细分构成可以看到，69,745 条最终训练样本以数学、代码与精确指令遵循子集为主体：占比最高的两项为 `Dolci Think OpenThoughts3 Math`（32.0%，22,334 条）与 `Dolci Think Python Algorithms`（22.2%，15,474 条）；两类精确指令遵循子集 `Persona Precise IF`（9.2%，6,435 条）与 `Dolci Think Precise IF`（6.3%，4,426 条）合计占 15.5%；此外还包含 `Nemotron Code`（5.0%，3,508 条）、`SYNTHETIC-2-SFT-Verified`（4.9%，3,390 条）、`Dolci Think OpenThoughts3 STEM`（4.7%，3,244 条）、`Aya`（4.4%，3,098 条）、`Dolci Think OpenThoughts3 Code`（4.0%，2,780 条）、`Wildchat`（2.9%，2,007 条），以及面向安全与拒答边界的 `WildJailbreak`（1.9%，1,291 条）、`WildGuardMix`（1.6%，1,137 条）和其他来源（0.9%，621 条）。保留精确指令遵循与安全类子集，有助于验证隐式—显式切换格式在非纯数理约束及安全拒答条件下仍能保持结构稳定。
 
-从数据工程角度看，这里有三类统计必须同时保留。第一类是规模统计，说明训练集足够大，可以作为一个专门的 latent reasoning 监督语料，而不是少量 prompt 模板。第二类是难度统计，说明数据并非随机堆叠，而是服务于 curriculum 和 latent budget 的稳定性。第三类是领域统计，说明该数据集更适合训练和评估数学、代码、科学、复杂指令等推理任务，不应被误读为覆盖所有对话场景的通用 SFT 数据。
+从数据工程治理视角看，上述三类统计需要随数据集版本同步归档。规模统计用于确认该语料足以支撑专门的隐式推理监督训练，有别于小规模提示模板集；难度统计表明样本经过课程学习（curriculum）与隐式预算稳定性的考量，而非随机拼凑；领域与来源统计则明确了该数据集更适用于数学、代码、科学及复杂指令等推理任务的训练与评测，不应被误用为覆盖全部日常对话场景的通用监督微调替代品。
 
-需要特别说明的是，本章对 Latent-Switch-69K、Dolci-Think-SFT-32B、Latent-Switch MindSpore 和 OpenAI-compatible API 的讨论，均用于说明推理轨迹数据工程方法。实际复用时，团队应分别核查原始数据集许可、模型服务条款、teacher 输出留存策略、隐私数据处理要求和机构内部审查流程；不应仅凭本章示例代码将第三方数据或 API 输出直接并入生产训练集。若业务数据包含用户输入、代码仓库、日志或内部文档，还应在 source trace 阶段记录脱敏、授权、访问时间和数据版本，以便后续审计。
+需要特别说明的是，本章对 Latent-Switch-69K、Dolci-Think-SFT-32B、Latent-Switch MindSpore 以及 OpenAI 兼容应用程序编程接口（Application Programming Interface，API）的讨论，均旨在阐述推理轨迹数据工程的方法论。实际复用时，团队必须分别核查原始数据集的开源许可条款（例如 Latent-Switch-69K 的 Apache-2.0 许可与 Dolci-Think-SFT-32B 的 ODC-BY 许可）、第三方模型服务协议、教师输出留存策略、个人隐私数据处理要求及机构内部合规审查流程，不得仅凭本章示例脚本将第三方数据或接口输出直接并入生产训练集。若自有业务轨迹涉及用户输入、私有代码仓库、运行日志或内部文档，还应在源轨迹抽取阶段同步登记脱敏方式、授权依据、采集时间与数据版本，以满足后续审计追溯要求。
 
-Latent-Switch-69K 中保留有以下字段：`dataset_name`、`source_dataset`、`record_id`、`difficulty`、`domain`、`source_cot_length`、`distilled_cot_length`、`compression_ratio`、`solution_intuition_length`、`n_latent_steps`、`assistant_cot`、`assistant_answer`、`mask_schema_version`。这些字段看似偏工程，但它们决定了后续能否解释一次训练结果是来自更短 CoT、latent budget 调整，还是来自领域比例变化。
+在记录字段设计上，Latent-Switch-69K 保留了 `dataset_name`、`source_dataset`、`record_id`、`difficulty`、`domain`、`source_cot_length`、`distilled_cot_length`、`compression_ratio`、`solution_intuition_length`、`n_latent_steps`、`assistant_cot`、`assistant_answer` 和 `mask_schema_version` 等关键列。这些元数据看似偏重工程细节，却决定了后续实验复盘时能否准确归因：模型表现变化究竟来自显式思维链缩短、隐式预算策略调整，还是来自领域采样配比变动。
 
-进一步看，Latent-Switch-69K 的字段可以分成四组。第一组是来源字段，用于说明样本从哪里来、原始问题属于哪个任务族、是否来自数学、代码、科学或通用指令数据。来源字段的作用不是装饰，它决定了后续配比、去重和责任追踪。比如当模型在代码任务上变强、但在开放问答上变啰嗦时，工程师需要回到来源字段检查是不是代码样本权重过高，或者 instruction-following 样本被压缩得过短。
+进一步归纳，Latent-Switch-69K 的字段体系可划分为四组职责明确的字段族。第一组是来源与谱系字段，用于标明样本所属上游数据集、任务族及领域分类（数学、代码、科学、指令遵循或安全类）。来源字段直接支撑后续的配比调优、跨集去重与问题回溯：当模型在代码评测集上准确率上升、但在开放指令问答中显得冗长或答非所问时，工程师可依托来源字段核查是否存在代码样本过采样或指令遵循样本过度压缩。
 
-第二组是推理内容字段，包括 source reasoning trace、solution intuition、assistant_cot 和 assistant_answer。source trace 是蒸馏前的参考，不一定进入最终 student sequence；solution intuition 是高层计划；assistant_cot 是压缩后的显式验证链；assistant_answer 是最终答案。四者之间需要保持可追溯关系。理想情况下，审计者可以从一条训练样本反查：原始长 CoT 中哪些信息被提炼成 intuition，哪些信息留在压缩 CoT 中，答案是否和原始问题的可验证目标一致。
+第二组是推理内容字段，涵盖源推理轨迹、解题直觉、`assistant_cot` 和 `assistant_answer`。其中，源推理轨迹作为蒸馏前的参照语料，通常不直接进入最终学生序列；解题直觉承接高层解题计划；`assistant_cot` 保存压缩后的显式验证链；`assistant_answer` 保存最终答案。四者之间需要保持单条记录级的可追溯链路，使审计人员能够反查：原始长思维链中哪些关键洞见被抽象进了解题直觉，哪些必要推导留在了压缩思维链中，以及最终答案是否与原始问题的可验证标准答案（ground truth）一致。
 
-第三组是长度与预算字段，包括 source CoT length、distilled CoT length、insight length、compression ratio 和 `n_latent_steps`。这些字段直接服务于成本控制和预算诊断。如果某个数据版本的平均压缩率突然下降到 0.3，表面上看 token 成本更低，但它可能意味着显式验证链被压得太短。如果 `n_latent_steps` 均值突然升高，模型训练时的有效序列长度和推理时的隐藏计算成本也会随之变化。没有这些长度字段，团队很难在“效率提升”和“监督损失”之间做定量判断。
+第三组是长度与预算字段，包括源思维链长度、蒸馏思维链长度、解题直觉长度、压缩率以及 `n_latent_steps`。这些数值字段直接服务于训练成本核算与预算异常诊断。例如，若某一候选数据版本的平均压缩率骤降至 0.3，表面上可见 token 成本更低，但往往意味着显式验证链已被过度截断；反之，若 `n_latent_steps` 均值异常升高，训练时的有效序列长度与推理时的隐状态展开开销都会同步上升。缺少这组长度统计，团队就难以在“推理提速”与“监督保真”之间作出定量权衡。
 
-第四组是监督字段，包括 prompt mask、latent internal mask、latent boundary mask、CoT mask、answer mask 和 teacher-KL mask。它们决定同一条 token 序列在训练时被怎样解释。普通数据集的 schema 往往只关心文本字段是否存在，Latent-Switch-69K 则必须把 mask 也视为数据资产。原因很简单：同一段文本如果 mask 不同，就对应不同训练任务。一个 latent placeholder 如果被 CE 拟合，就变成普通 token；如果被 mask 掉并替换为 recurrent latent state，它才是隐藏计算槽位。
+第四组是监督掩码字段，包括 `prompt_mask`、`latent_internal_mask`、`latent_boundary_mask`、`cot_mask`、`answer_mask` 和 `teacher_kl_mask`。它们决定了同一条 token 序列在训练阶段如何被拆解到不同损失项中。常规文本数据集的样本 schema 通常只检查文本字段是否非空，而 Latent-Switch-69K 必须把监督掩码视为核心数据资产。原因在于，完全相同的文本片段在不同掩码配置下对应截然不同的训练目标：隐式占位符若参与交叉熵（Cross-Entropy，CE）拟合，就会退化为普通占位文本；只有将其从常规交叉熵中屏蔽并在前向传播中替换为循环隐状态（recurrent latent state），它才能发挥隐藏计算槽位的作用。
 
-## 43.4 蒸馏与记录形成：从 teacher trace 到压缩推理记录
+## 43.4 蒸馏与记录形成：从教师轨迹到压缩推理记录
 
-Latent-Switch-69K 的构建起点是 Dolci-Think-SFT-32B 中采样得到的推理轨迹。原始轨迹可以理解为 source reasoning traces：它们包含问题、一个或多个 assistant 输出、可能的 ground truth 或可抽取答案，以及来源和元数据。构建过程并不是直接筛选短答案，而是先把长轨迹拆解为两个互补目标：高层问题求解意图和较短的显式验证链。
+Latent-Switch-69K 的上游构建起点是从艾伦人工智能研究所（AI2）公开的 [Dolci-Think-SFT-32B](https://huggingface.co/datasets/allenai/Dolci-Think-SFT-32B)（采用 ODC-BY 许可）中采样得到的推理轨迹。这些原始记录构成源推理轨迹，包含用户问题、一条或多条助手回复、潜在的标准答案或可抽取结论，以及来源元数据。构建流水线并未直接通过长度阈值筛选短答案，而是将原始长轨迹解耦为两个互补目标：高层解题意图与紧凑的显式验证链。
 
-下面的教学化示例展示了最简单的 source trace 抽取方式：从 Hugging Face 读取 Dolci-Think-SFT-32B，使用固定随机种子打乱并选取一批记录，再把对话整理为后续蒸馏需要的最小字段。在 Latent-Switch MindSpore 的职责边界里，这一步和后续 teacher API 调用都属于上游数据准备；MindSpore 仓库接收的是已经带有 `stage1.correct_insight`、`stage2.distilled_cot` 和 `stage2.answer` 的蒸馏结果。
-
-代码清单43-1给出了Python 实现片段。
+代码清单43-1给出了从 Dolci-Think-SFT-32B 抽样并归一化源推理轨迹的最小教学化 Python 示例：脚本读取公开数据集，利用固定随机种子打乱并截取样本子集，再将多轮消息结构整理为下游蒸馏所需的最小字段集合。在 Latent-Switch MindSpore 仓库的职责边界内，本步骤与后续教师模型接口调用均属于上游离线数据准备阶段；MindSpore 训练侧数据管线直接消费已完成蒸馏并带有 `stage1.correct_insight`、`stage2.distilled_cot` 和 `stage2.answer` 字段的结构化记录。
 
 ```python
 from datasets import load_dataset
@@ -128,23 +126,19 @@ for row in sampled:
     )
 ```
 
-*代码清单43-1：Python 实现片段*
+*代码清单43-1：从 Dolci-Think-SFT-32B 抽样并归一化源推理轨迹*
 
-第一阶段是提取 solution intuition。数据构建提示要求 teacher 只抽取关键洞见，不要写成短 CoT，也不要直接给最终答案。这个字段应该描述“解决这道题的高层计划”，例如应该建立什么方程、应该枚举哪类状态、代码题应该使用什么数据结构、科学题应该抓住哪条因果关系。它的颗粒度介于标签和完整推导之间：比领域标签更具体，但比逐步推理更压缩。这样做的核心价值是把 Long-CoT 中可被内化的 planning signal 提取出来，为后续 latent budget 提供依据。
+两阶段蒸馏的第一阶段是抽取解题直觉。数据构建提示词明确约束教师模型仅提炼关键解题洞见，既不得展开为短思维链，也不得直接泄露最终答案。该字段应当概括“求解该题的高层策略”，例如需要建立哪组方程、应枚举哪类状态空间、编程题应采用何种数据结构或复杂度界，或科学问题应抓住哪条核心因果关系。其信息粒度介于任务分类标签与完整逐步推导之间：比领域标签更具针对性，又比逐行演算更为凝练。这样设计的工程意义在于，把长思维链中适合内化到隐状态的规划信号剥离出来，为后续分配隐式计算预算提供定量依据。
 
-第二阶段是生成压缩显式 CoT。teacher 在原始问题和 solution intuition 的条件下继续解题，输出较短的推理过程和最终答案。由于 teacher 已经拿到高层计划，它不需要重新展开全部探索过程，也不需要重复原始轨迹中的无效分支。保留样本因此包含四个主要内容：problem、intuition、compressed CoT、final answer。与普通摘要不同，compressed CoT 的目标不是“把原文变短”，而是留下足够的可见验证路径，让模型在 latent reasoning 之后仍能用文本完成符号检查。
+第二阶段是在解题直觉条件下生成压缩显式思维链。教师模型同时接收原始问题与第一阶段产出的解题直觉，继续完成求解并输出更紧凑的推理链与最终答案。由于教师模型已掌握高层解题方向，它无需重复原始轨迹中的盲目试探、回溯与无效分支。由此保留下来的样本具备四项核心内容：问题、解题直觉、压缩思维链与最终答案。与普通文本摘要有本质区别，压缩思维链的目的在于保留足以支撑符号检查的可见验证路径，使模型在结束隐式推理之后，仍能通过简洁的文本步骤核验关键推导并闭合到最终结论。
 
-下面的最小实现使用 OpenAI-compatible API 串联两个阶段。第一阶段只要求返回 JSON 格式的 `correct_insight`；第二阶段以问题和该 intuition 为条件继续生成，并把 API 返回的隐藏 reasoning 内容记录为 `distilled_cot`，把可见内容记录为最终答案。密钥、API 地址和 teacher model 均从环境变量读取。
-
-代码清单43-2给出了Python 实现片段。
+代码清单43-2展示了通过 OpenAI 兼容接口串联两阶段蒸馏的最小异步实现。第一阶段要求接口返回仅含 `correct_insight` 字段的 JSON 对象；第二阶段以问题与该直觉为条件调用教师模型，将响应中的推理内容（优先读取 `reasoning_content`，若兼容服务将其内嵌在正文则按 `<think>...</think>` 标签切分）记录为 `distilled_cot`，将可见正文记录为最终答案。接口密钥、服务地址与教师模型名称均通过环境变量注入，避免硬编码凭证。
 
 ```python
 import asyncio
 import json
 import os
-
 from openai import AsyncOpenAI
-
 
 client_kwargs = {"api_key": os.environ["OPENAI_API_KEY"]}
 if os.getenv("OPENAI_BASE_URL"):
@@ -152,7 +146,6 @@ if os.getenv("OPENAI_BASE_URL"):
 
 client = AsyncOpenAI(**client_kwargs)
 teacher_model = os.environ["TEACHER_MODEL"]
-
 
 async def call_teacher(system_prompt, user_prompt):
     response = await client.chat.completions.create(
@@ -166,12 +159,10 @@ async def call_teacher(system_prompt, user_prompt):
     message = response.choices[0].message
     reasoning = getattr(message, "reasoning_content", None)
     content = message.content or ""
-
-    # Some compatible APIs place reasoning inside the visible content.
+    # 部分兼容接口会将推理过程直接内嵌在可见正文的 <think> 标签中
     if not reasoning and "<think>" in content and "</think>" in content:
         reasoning, content = content.split("<think>", 1)[1].split("</think>", 1)
     return (reasoning or "").strip(), content.strip()
-
 
 async def distill_one(problem, source_cot):
     _, insight_json = await call_teacher(
@@ -181,7 +172,6 @@ async def distill_one(problem, source_cot):
         f"Problem:\n{problem}\n\nReference reasoning:\n{source_cot}",
     )
     intuition = json.loads(insight_json)["correct_insight"]
-
     distilled_cot, answer = await call_teacher(
         "Continue from the supplied solution intuition. Keep the reasoning "
         "compact, verify the key steps, and give the final answer.",
@@ -194,69 +184,72 @@ async def distill_one(problem, source_cot):
         "answer": answer,
     }
 
-
 record = asyncio.run(
     distill_one(source_traces[0]["problem"], source_traces[0]["source_cot"])
 )
 ```
 
-*代码清单43-2：Python 实现片段*
+*代码清单43-2：基于 OpenAI 兼容接口的两阶段解题直觉与压缩思维链蒸馏*
 
-图43-3展示了相应的流程或结构。
+在生产级数据管线中，上述教学代码还需要补齐三类工程防护：一是对第一阶段返回的 JSON 文本实施格式清洗、字段模式校验与解析失败重试，避免非严格 JSON 输出中断批处理；二是增加并发限流、超时重试与断点续跑落盘，并将教师模型原始响应日志与最终筛选记录分开保存以便审计；三是对不同兼容接口的思考模式参数（如 `extra_body` 字段规范）做适配测试，确保 `distilled_cot` 与 `answer` 不会因标签缺失而发生串位。
 
-![图43-3：原始 CoT、压缩 CoT 与 latent placeholder 对比](../../images/part12/Li-Chap43-Fig03.svg)
+图43-3展示了原始推理轨迹经信号拆分后形成的目标训练样本结构，以及隐式展开区间、压缩思维链和监督掩码之间的对应关系。
 
-*图43-3：原始 CoT、压缩 CoT 与 latent placeholder 对比*
+![图43-3：隐式推理与显式验证目标样本结构](../../images/part12/Li-Chap43-Fig03.svg)
 
-压缩率定义为：
+*图43-3：隐式预算估计与压缩思维链监督的信号拆分结构*
+
+源推理轨迹中的大量可见推导被拆分为两类监督信号：解题直觉用于估计隐式计算预算并映射为 `<latent_think>...</latent_think>` 之间的隐式展开槽位，压缩思维链与最终答案则承担 `<think>...</think>` 及后续区间的显式验证与分布监督。
+
+单条样本的压缩率定义为蒸馏思维链长度与原始思维链长度之比：
 
 $$
 \text{compression ratio}
 = \frac{\text{distilled CoT length}}{\text{original CoT length}}.
 $$
 
-最终语料的压缩率均值为 0.612，中位数为 0.569。这说明蒸馏后的可见 CoT 通常只保留原始推理长度的 57% 到 61% 左右。注意，这个数字不应被解释为“删除了四成推理信息”。更准确的理解是：一部分细节被压缩进 solution intuition 所代表的高层计划，并进一步映射到 latent placeholder 预算；另一部分必要推导仍保留在 `<think>` 中，用于显式验证和监督模型的可见推理风格。
+在 Latent-Switch-69K 最终语料中，压缩率均值为 0.612，中位数为 0.569，表明蒸馏后的可见思维链平均保留了原始推理长度的 57% 至 61% 左右。这一比例不能简单理解为“删掉了约四成推理信息”。更准确的解读是：原本以冗长文本展开的高层探索和试错信息，被抽象为解题直觉并映射到隐式占位符的计算预算之中；需要对外可检验的关键等式、边界条件和逻辑转折，则继续保留在 `<think>` 区间内，用于监督模型的显式验证风格。
 
-图43-4展示了相应的流程或结构。
+图43-4给出了最终语料在五个核心长度与比例维度上的统计分布。
 
-![图43-4：原始与蒸馏后推理长度及压缩率统计](../../images/part12/Li-Chap43-Fig04.png)
+![图43-4：原始与蒸馏后推理长度及压缩率分布](../../images/part12/Li-Chap43-Fig04.png)
 
-*图43-4：原始与蒸馏后推理长度及压缩率统计*
+*图43-4：源思维链长度、蒸馏思维链长度、解题直觉长度、标准答案长度与压缩率分布*
 
-样本保留标准应围绕三个问题展开。第一，source trace 是否有足够可信的最终答案。如果原始答案无法抽取、明显和 ground truth 不一致，或 teacher 后续无法稳定复现答案，样本就不适合进入最终集。第二，solution intuition 是否只表达高层计划。如果 intuition 中直接泄露答案或写成完整 CoT，它就不再适合作为 latent budget 的代理。第三，compressed CoT 是否仍能连接问题和答案。如果压缩过度，显式推理会变成几个跳跃句，模型虽然能模仿答案，却学不到从隐式规划切换到显式验证的边界。
+图43-4涵盖源思维链长度（Source CoT Length）、蒸馏思维链长度（Distilled CoT Length）、解题直觉长度（Insight Length）、标准答案长度（Ground Truth Length）和压缩率（Compression Ratio）五个子分布。可以看到，解题直觉长度集中在约 80 个 token 附近，按 $L/2$ 启发式映射后恰好对应约 40 步的隐式步数中位数；压缩率分布的中位参考线位于 0.569，同时在 1.0 以上仍存在少量长尾样本（即个别样本蒸馏后长度反而超过源轨迹），这也解释了下游样本构建阶段为何需要引入可配置的压缩率过滤阈值，而非无条件保留全部教师输出。
 
-这套蒸馏过程给数据工程团队一个重要提示：推理数据压缩不能只看 token 数。更可靠的压缩必须同时检查 intent preservation、answer consistency 和 verification sufficiency。也就是说，压缩后的样本既要保留问题求解意图，又要保留足够的可见验证路径，还要在最终答案上保持一致。
+围绕样本准入，质量筛选标准应聚焦三个问题。第一，源轨迹是否具备可信的最终答案：若原始答案难以抽取、与标准答案明显冲突，或教师模型在二次求解中无法稳定复现该结论，则应直接剔除。第二，解题直觉是否严格停留在高层策略层面：若直觉文本中已泄露最终数值或写成了完整推导步骤，就失去了作为隐式规划预算代理的意义。第三，压缩思维链是否仍能把问题与答案闭合连接：如果压缩过度，可见推理会退化为寥寥几句跳步结论，模型即便记住了答案形式，也难以学到从隐式规划平滑切换到显式验证的边界条件。
 
-把这个流程落到工程系统中，可以拆成六个可审计阶段。第一阶段是 source trace 抽取，把 Dolci-Think-SFT-32B 中的 prompt、assistant outputs、ground truth、dataset source 和 metadata 统一成内部记录。这个阶段最重要的是保留原始上下文，而不是过早改写。因为后续如果发现 teacher 输出异常，工程师需要回到 source trace 判断错误来自原始轨迹、提示模板，还是答案抽取。
+这套蒸馏流程为推理数据工程提供了明确启示：推理轨迹压缩不能以单一 token 削减量为优化目标，而应同时校验意图保持（intent preservation）、答案一致性（answer consistency）和验证充分性（verification sufficiency）。只有在保留高层解题意图、维系必要可见验证步骤且确保最终答案一致的前提下，压缩得到的语料才具备稳定训练价值。
 
-第二阶段是 high-level intuition distillation。提示词明确要求 teacher 返回 JSON，并限制 correct_insight 只能描述粗粒度计划，不提供最终答案，不写成完整 CoT。这个约束很关键，因为 intuition 的角色不是训练模型“照着这段文字说”，而是估计应该给模型多少隐藏规划空间。若 intuition 已经包含详细推导，latent budget 就会从“压缩规划复杂度”变成“复制一段不可见 CoT 的长度”，这会削弱数据设计的清晰性。
+将上述方法转化为可审计的工程系统，可拆分为六个顺序执行的处理阶段。第一阶段为源轨迹抽取（source trace extraction），将 Dolci-Think-SFT-32B 中的提示词、助手输出、标准答案、来源数据集与元数据规范化为统一内部记录。本阶段的关键要求是完整保留原始上下文而不提前改写文本，因为一旦下游教师输出出现偏差，工程师需要回溯源轨迹，定位误差究竟源于原始数据缺陷、提示模板歧义还是答案抽取规则失误。
 
-第三阶段是 compact explicit CoT generation。teacher 在原问题和 intuition 的条件下生成较短推理链，这等于把 source trace 中可公开验证的部分重新整理出来。这里需要避免两个极端：一端是 CoT 仍然过长，几乎没有压缩；另一端是只剩结论，缺少验证。较好的样本通常会留下关键等式、关键分支、关键代码不变量或最终选择依据，而删除重复铺垫、自我怀疑和无效试探。
+第二阶段为高层解题直觉蒸馏（high-level intuition distillation）。系统通过结构化提示要求教师模型返回标准 JSON，并限制 `correct_insight` 仅概括粗粒度解题路径，禁止包含最终答案或完整思维链。这一约束尤为关键：解题直觉的用途在于衡量该问题需要分配多少隐藏规划槽位，而非让模型机械复述这段直觉文本。一旦直觉字段混入逐行推导，隐式计算预算就会从“表征高层规划复杂度”滑向“复制一段不可见思维链的长度”，削弱数据接口的语义清晰度。
 
-第四阶段是 answer validation。数学题可以检查抽取答案和 ground truth 是否一致，选择题可以检查选项格式，代码题可以尽量通过测试或静态规则检查，开放问答至少要做 teacher consistency 或抽样人工复核。Latent-switch 训练比普通摘要任务更依赖答案一致性，因为答案 token 是最终监督的核心位置，错误答案会和 latent 预算、显式 CoT 一起被模型学习。
+第三阶段为紧凑显式思维链生成（compact explicit CoT generation）。教师模型基于原始问题与解题直觉生成较短的显式推理链，相当于将源轨迹中适合公开检验的核心步骤重新组织。本阶段需要防范两种极端：一端是思维链几乎未被压缩，仍包含大量冗余试探；另一端是只剩最终结论而丢失关键推导。质量较好的压缩样本通常会保留核心方程、关键分类讨论、程序不变量或选项排除依据，同时剔除重复铺垫、犹豫自问与无效尝试。
 
-第五阶段是 sequence rendering。系统把 problem、latent placeholder、compressed CoT 和 answer 渲染为 chat-style student sequence。这个阶段需要 tokenizer contract：`<latent_think>`、`</latent_think>`、`<think>`、`</think>` 必须被稳定识别，不能在不同 tokenizer 或不同 special-token 注册方式下被拆成不可预测片段。否则，span 检查和 mask 构造都会不可靠。
+第四阶段为答案校验（answer validation）。数学题可借助符号等价判断或框选答案（如 `\boxed{...}` 形式，常见于 MATH 等基准，见 Hendrycks et al. 2021）与标准答案比对；选择题可校验选项字母与格式规范；代码题应尽可能执行单元测试或静态语法/语义检查；开放式问答则至少需执行教师自洽复核或人工抽检。相比常规文本摘要任务，先隐式后显式训练对答案一致性的容错率更低，因为答案区间承载了核心的交叉熵监督权重，错误结论会连同隐式预算和压缩思维链一起被模型固化。
 
-第六阶段是 mask materialization。数据加载器根据 token ids 重新定位边界，构造 labels、loss weights 和各种 mask。这个阶段不宜只依赖原始字符串中的字符偏移，因为 tokenizer 改变会让字符偏移失效。更稳妥的方式是基于 token id 中的 special token 位置构造 span，并在每条样本上校验边界出现次数、顺序、答案区间和 teacher-reference 区间是否有效。
+第五阶段为序列渲染（sequence rendering）。系统将问题、隐式占位符、压缩思维链与最终答案拼装为对话风格的学生序列。此阶段强依赖分词器契约（tokenizer contract）：`<latent_think>`、`</latent_think>`、`<think>` 与 `</think>` 必须作为不可拆分的特殊 token 被稳定识别，不能因分词器版本变更或特殊 token 注册顺序差异而被切分为零散子词，否则后续区间定位与掩码计算都会失效。
 
-## 43.5 Latent budget 与 student sequence：样本如何被渲染
+第六阶段为掩码物化（mask materialization）。数据加载器基于编码后的 token ID 序列重新定位各功能边界，生成训练标签、损失权重与多路掩码。工程实现上不宜仅依赖原始字符串的字符偏移量，因为一旦更换分词器或启用不同空白规范化规则，字符偏移就会与 token 索引脱节。更稳妥的策略是以特殊 token 在 ID 序列中的精确位置为准构造区间，并在每条样本上校验边界出现次数、先后顺序、答案区间有效性及教师参考区间对齐性。
 
-Latent-Switch-69K 的关键字段之一是 `n_latent_steps`。它决定了 student sequence 中 `<latent_think>` 和 `</latent_think>` 之间放置多少个 latent placeholder。论文和代码中采用的基本启发式是：如果保留的 solution intuition 含有 \(L\) 个 token，则 latent budget 约为 \(L/2\)，再受最大 latent 长度和 tokenizer 约束裁剪。最终数据中 latent steps 的均值为 41.49，中位数为 40.00。
+## 43.5 隐式计算预算与学生序列：样本如何被渲染
 
-这个预算规则有两个含义。第一，latent steps 不是随意加的 padding，而是与被压缩的高层推理内容相关。intuition 越长，说明这道题的高层规划可能越复杂，模型需要更多隐藏计算槽位。第二，latent steps 也不是越多越好。过长的 latent 区间会增加训练和推理成本，也可能让模型在隐藏状态中漂移。Latent-Switch-69K 的最终样本中，latent-step 分布集中在 40 步附近；MindSpore 数据管线则在 `SFTBuildConfig` 中用 `latent_min`、`latent_max` 和 256 步硬上限约束这一预算。
+Latent-Switch-69K 的核心控制字段之一是 `n_latent_steps`，它规定了学生序列中 `<latent_think>` 与 `</latent_think>` 之间需要填充的隐式占位符数量。相关研究与代码实现采用的基础启发式规则为：若保留的解题直觉包含 $L$ 个 token，则隐式计算预算约为 $L/2$，再结合最小/最大隐式长度阈值与分词器约束做上下界裁剪。在最终数据集中，隐式步数的均值为 41.49，中位数为 40.00。
 
-在 student sequence 中，一条样本可以抽象写成：
+这一预算分配规则包含两层工程含义。其一，隐式步数与被压缩的高层规划复杂度挂钩，有别于无意义的定长填充：解题直觉越长，说明题目涉及的高层规划维度越复杂，需要分配更多隐藏计算槽位。其二，隐式步数并非越大越好：过长的隐式区间既增加训练与推理开销，也可能加剧连续隐状态在多步递推中的语义漂移。因此，Latent-Switch-69K 的保留样本将隐式步数主要收敛在 40 步附近；MindSpore 数据管线则在 `SFTBuildConfig` 中通过 `latent_min`、`latent_max` 以及 256 步硬上限对该预算施加边界约束。
+
+在学生序列中，助手回复部分可抽象表示为如下结构：
 
 $$
 \texttt{<latent\_think>}~l_1,\ldots,l_m~\texttt{</latent\_think>}
 ~\texttt{<think>}~t_1,\ldots,t_n~\texttt{</think>}~a_1,\ldots,a_r~\texttt{<|im\_end|>}.
 $$
 
-其中 $(l_1,\dots,l_m)$ 是 latent placeholder positions，$(t_1,\dots,t_n)$ 是蒸馏后的显式 CoT tokens，$(a_1,\dots,a_r)$ 是最终答案 tokens。代码实现中，latent placeholder 可以由重复的 `latent_pad_token` 填充；但训练时这些位置不会被当作普通语言目标。模型前向过程中，placeholder 的输入 embedding 会被 latent projector 产生的 recurrent latent states 替换。换言之，这些位置在序列里有 token 边界和长度，但语义上是隐藏计算槽位。
+其中，$(l_1,\dots,l_m)$ 表示 $m$ 个隐式占位符位置，$(t_1,\dots,t_n)$ 表示蒸馏得到的 $n$ 个显式思维链 token，$(a_1,\dots,a_r)$ 表示 $r$ 个最终答案 token，`<|im_end|>` 为对话结束标记（EOS）。在代码实现中，占位符区间通常由重复的 `latent_pad_token` 填充，但在训练阶段这些位置不会作为普通语言建模目标。在模型前向传播时，占位符位置的输入嵌入会被隐状态投影器（latent projector）生成的循环隐状态替换。也就是说，这些位置在序列化存储层面占据明确的 token 边界与长度，在计算语义上则充当隐藏状态递推的槽位。
 
-下面的示例对应 Latent-Switch MindSpore `records.py` 中 `build_sft_record` 的真实调用方式：上游蒸馏产物以 `stage1` 和 `stage2` 字段进入，`SFTBuildConfig` 控制压缩率过滤、latent budget、loss weight 和占位 token。`tokens.py` 中的 `validate_tokenizer_contract` 会先检查 `<latent_think>`、`</latent_think>`、`<think>`、`</think>`、`<|im_start|>`、`<|im_end|>` 和 `<|endoftext|>` 是否能被稳定编码。
-
-代码清单43-3给出了 Python 实现片段。
+代码清单43-3对应 Latent-Switch MindSpore 仓库 `records.py` 中 `build_sft_record` 的实际调用模式：上游两阶段蒸馏产物通过 `stage1` 与 `stage2` 字段传入，先由 `tokens.py` 中的 `validate_tokenizer_contract` 核验 `<latent_think>`、`</latent_think>`、`<think>`、`</think>`、`<|im_start|>`、`<|im_end|>` 与 `<|endoftext|>` 能否被学生分词器稳定编码为单一 token，再由 `SFTBuildConfig` 控制隐式步数上下界、占位 token、压缩率过滤以及思维链与答案的损失权重。
 
 ```python
 import os
@@ -294,13 +287,11 @@ if reason != "ok":
     raise ValueError(f"sample filtered during SFT build: {reason}")
 ```
 
-*代码清单43-3：Python 实现片段*
+*代码清单43-3：调用 `build_sft_record` 构建带隐式预算与契约校验的 SFT 记录*
 
-生产预处理还会依据压缩率和字段完整性过滤样本，并记录 CoT、answer 的 loss weight。更重要的是，渲染后的记录仍需交给 `dataset.py` 中的 `materialize_sample` 或 `LatentSwitchSFTSource` 重新定位 special-token spans 和构造 supervision masks；仅仅拼出这段字符串，并不意味着样本已经可以安全训练。
+生产环境中的预处理步骤还会依据压缩率区间、验证标记和字段完整性过滤不合格样本，并将显式思维链与最终答案的损失权重写入记录。值得强调的是，完成文本拼接后，样本仍需交给 `dataset.py` 中的 `materialize_sample` 或 `LatentSwitchSFTSource` 重新定位特殊 token 区间并生成监督掩码；仅把文本字段拼接成字符串，尚不足以保证样本可直接安全地送入训练。
 
-如果运行环境已安装 MindSpore，最终可以把构造好的 JSONL 直接包装为 `mindspore.dataset.GeneratorDataset`。下面的示例展示了最小加载方式，batch 中会包含 `input_ids`、`labels`、`teacher_kl_mask`、`latent_positions` 等训练侧需要的列。
-
-代码清单43-4给出了Python 实现片段。
+当运行环境已安装 MindSpore 时，可将整理好的 JSONL 文件直接封装为 `mindspore.dataset.GeneratorDataset`。代码清单43-4给出了最小数据集构建与批次迭代示例，输出的训练批次字典包含 `input_ids`、`labels`、`teacher_kl_mask` 与 `latent_positions` 等训练侧所需张量列。
 
 ```python
 import os
@@ -325,11 +316,9 @@ for batch in dataset.create_dict_iterator(output_numpy=True, num_epochs=1):
     break
 ```
 
-*代码清单43-4：Python 实现片段*
+*代码清单43-4：将 SFT 记录封装为 MindSpore `GeneratorDataset` 训练批次*
 
-下面是一个教学化的简化样本序列示例。它只用于说明 schema 和 mask 关系，不是数据集中某条真实训练样本。
-
-代码清单43-5给出了隐式推理轨迹样本。
+为了直观展示各特殊标记与内容区间的排布，代码清单43-5给出了一条教学化简化样本。该示例仅用于说明样本 schema 与掩码区间的对应关系，并非 Latent-Switch-69K 中的某条真实记录。
 
 ```text
 <|im_start|>user
@@ -350,164 +339,164 @@ a_4 = 3 * 22 + 1 = 67。
 <|im_end|>
 ```
 
-*代码清单43-5：隐式推理轨迹样本*
+*代码清单43-5：先隐式后显式推理轨迹样本序列示意*
 
-这条示例里，`<latent_think>` 和 `</latent_think>` 是结构边界；中间四个 `<|endoftext|>` 只是占位符，真实样本中的数量由 `n_latent_steps` 决定；`<think>` 到 `</think>` 之间是可见压缩 CoT；之后是答案。对于训练来说，最重要的不是这段文本看起来像不像自然对话，而是每个 token 区间是否能被稳定定位。[Latent-Switch MindSpore](https://github.com/yuki10033/latent_switch_mindspore) 中的 `build_spans` 会检查一条样本中恰好包含一个 `<latent_think>`、一个 `</latent_think>`、一个 `<think>` 和一个 `</think>`，并保证它们满足：
-
-代码清单43-6给出了隐式边界顺序约束示例。
+在代码清单43-5中，`<latent_think>` 与 `</latent_think>` 界定隐式计算区间的起止边界；其间连续四个 `<|endoftext|>` 仅作示意占位，真实样本中的重复次数由 `n_latent_steps` 动态决定；`<think>` 至 `</think>` 之间为压缩后的可见显式思维链；其后紧跟最终答案与结束标记。在训练管线中，决定样本可用性的首要条件在于每个功能区间能否被稳定且无歧义地定位，而非这段拼接文本读起来是否像自然日常对话。[Latent-Switch MindSpore](https://github.com/yuki10033/latent_switch_mindspore) 中的 `build_spans` 会逐条检查样本是否恰好包含一个 `<latent_think>`、一个 `</latent_think>`、一个 `<think>` 和一个 `</think>`，并验证各边界索引严格满足代码清单43-6所示的单调顺序约束。
 
 ```text
 assistant_content_start <= latent_start < latent_end < think_start < think_end
 ```
 
-*代码清单43-6：隐式边界顺序约束示例*
+*代码清单43-6：隐式与显式边界特殊 token 的位置顺序约束*
 
-这个顺序约束关键。如果边界 token 缺失、重复或顺序错乱，mask 就会错位，latent placeholder 可能被误当作普通答案 token，或者 answer 区间被截断。对于普通 SFT 数据，边界错一处也许只是格式问题；对于 latent-switch 数据，边界错位会直接改变训练目标。
+这一顺序约束直接关系到监督信号的正确性。只要任一边界标记缺失、重复或出现倒置，下游掩码就会整体错位：隐式占位符可能被错误纳入交叉熵拟合，或者答案区间被错误截断。对于普通监督微调数据，少数格式标签偏差或许仅影响输出风格；对于隐式—显式切换数据，边界错位会直接改写损失函数所作用的优化目标。
 
-在实际数据仓库中，student sequence 不应只作为一个长字符串保存。更稳妥的做法是同时保存结构化字段和渲染后文本。结构化字段包括 `messages`、`assistant_cot`、`assistant_answer`、`n_latent_steps`、`latent_pad_token`、`state_align_reference_messages` 等；渲染后文本则用于快速查看和兼容普通训练框架。`LatentSwitchSFTSource` 会优先使用结构化字段构造 token ids，`materialize_sample` 再生成 labels、loss weights 和各类 mask。这个设计反映了一个经验：latent-special-token 边界太重要，不应完全依赖已经拼好的文本。
+在实际数据仓库管理中，学生序列不宜仅作为一整段渲染后的长字符串存档，而应并行保存结构化字段与渲染文本。结构化字段包含 `messages`、`assistant_cot`、`assistant_answer`、`n_latent_steps`、`latent_pad_token` 以及 `state_align_reference_messages` 等；渲染文本则便于人工抽检以及兼容通用对话框架。在加载时，`LatentSwitchSFTSource` 会优先依据结构化字段组装 token ID 序列，再交由 `materialize_sample` 生成标签、损失权重与多路掩码。这一工程实践源于一条明确教训：特殊边界 token 对监督对齐过于敏感，绝不能完全押注于已经拼接定型的原始字符串。
 
-`latent_pad_token` 也值得单独说明。它在序列中承担的是“占位”而非语义内容。若 tokenizer 已经注册该 token，加载器可以直接重复其 id；若没有注册，就只能把字符串重复后再编码，这会带来长度不确定性。对于一个普通 padding token，这种差异也许还能接受；对于 latent budget，它会改变 \(m\) 的实际 token 数，进而改变 hidden rollout 的步数。因此，发布数据集时应明确 tokenizer 版本、special token 注册方式和 latent pad token 的语义。
+`latent_pad_token` 的编码行为同样需要单独约定。该 token 在序列中只负责占据计算槽位，不携带文本语义。如果学生分词器已将其注册为独立特殊 token，加载器便可直接重复对应的单个 token ID；若未注册，则只能先拼接字符串再统一分词，这可能导致编码后的实际 token 长度与预期步数不一致。对普通填充符而言，一两个 token 的长度偏差或许影响不大；对隐式计算预算而言，这种偏差会直接改变隐式步数 $m$，进而改变前向隐状态展开（hidden rollout）的迭代次数。因此，数据集发布时必须同时固化分词器版本、特殊 token 注册表以及 `latent_pad_token` 的语义约定。
 
-teacher-reference conversation 是另一条容易被忽视的序列。它不是 student sequence 的副本，而是省略 latent placeholder 后的参考对话。teacher 输入中包含原始问题和 solution intuition，assistant continuation 则是压缩 CoT 和答案。这个设计让 teacher KL 聚焦在可见推理质量和答案分布上，而不是要求 teacher 理解 student 的 latent 内部槽位。也就是说，student sequence 负责训练 latent-then-explicit 格式，teacher reference 负责提供显式验证部分的分布参考，两者服务于不同监督目标。
+另一条常被忽略的序列是教师参考对话（teacher-reference conversation）。它与学生序列并行存在，但省略了全部隐式占位符：教师输入侧将原始问题与解题直觉拼接为条件上下文，助手续写部分（assistant continuation）则保持压缩思维链与最终答案。这一设计使教师 KL 散度（Kullback-Leibler divergence，KL）监督聚焦于可见推理路径的质量与最终答案的概率分布，无需强迫教师模型去理解学生侧连续隐状态的内部槽位。简言之，学生序列负责训练先隐式后显式的结构切换行为，教师参考对话负责为显式验证与答案区间提供分布对齐基准，二者各自承担不同的监督职责。
 
-## 43.6 Supervision masks：哪些 token 参与 loss
+## 43.6 监督掩码：哪些 token 参与损失计算
 
-Latent-Switch-69K 的监督设计可以概括为一句话：prompt tokens 和 latent interior placeholders 不参与普通 token-level CE，结构边界、显式 CoT、答案和结束 token 参与有针对性的监督，teacher KL 只对选定的显式 CoT 与答案位置生效。
+Latent-Switch-69K 的多路监督机制可概括为三条分工规则：提示词与隐式区间内部的占位 token 不参与常规 token 级交叉熵计算；结构边界、显式思维链、最终答案和结束标记分别按配置接受交叉熵监督；教师 KL 散度监督仅作用于选定的显式思维链与答案位置。
 
-在代码实现中，一条样本会构造多个 mask：`prompt_mask`、`latent_internal_mask`、`latent_boundary_mask`、`cot_mask`、`answer_mask`、`teacher_kl_mask`。这些 mask 不是为了可视化方便，而是直接决定不同 objective 的作用位置。普通 labels 初始化为 student token ids，然后对 prompt 区间和 latent interior 区间置为 `-100`，表示这些位置被 cross-entropy 忽略。
+在工程实现中，每条训练样本会同步物化六类掩码：`prompt_mask`、`latent_internal_mask`、`latent_boundary_mask`、`cot_mask`、`answer_mask` 与 `teacher_kl_mask`。这些掩码直接决定了不同损失项的作用域。常规交叉熵标签向量先由学生序列 token ID 初始化，随后将提示词区间与隐式内部占位区间置为 `-100`，以指示交叉熵损失函数忽略这些位置。
 
-可以用下面的简化规则表示 CE label：
+交叉熵标签的赋值规则可简写为：
 
 $$
 y_i =
 \begin{cases}
--100, & i \in \mathcal{S}_{prompt} \cup \mathcal{S}_{lat}^{int}, \\
+-100, & i \in \mathcal{S}_{\mathrm{prompt}} \cup \mathcal{S}_{\mathrm{lat}}^{\mathrm{int}}, \\
 x_i, & \text{otherwise}.
 \end{cases}
 $$
 
-其中 $\mathcal{S}_{prompt}$ 表示用户 prompt 与 assistant prefix 之前的上下文位置，$\mathcal{S}_{lat}^{int}$ 表示 `<latent_think>` 和 `</latent_think>` 之间的内部 placeholder 位置。被置为 `-100` 的 token 不被普通 CE 直接拟合。这样做避免了一个错误目标：要求模型在 latent 内部位置预测某个固定文本 token。对 latent-switch 数据来说，latent 内部位置的价值不是输出 `<|endoftext|>`，而是为模型执行若干步隐藏状态更新预留槽位；MindSpore 数据管线会把这些位置显式写入 `latent_internal_mask`、`latent_positions` 和 `latent_slot_mask`。
+其中，$\mathcal{S}_{\mathrm{prompt}}$ 表示用户提示词及助手回复前缀之前的上下文位置集合，$\mathcal{S}_{\mathrm{lat}}^{\mathrm{int}}$ 表示 `<latent_think>` 与 `</latent_think>` 之间的内部占位符位置集合。将这两类位置的标签置为 `-100`，可以防止模型把隐式内部槽位当作普通文本去拟合固定的占位字符（如 `<|endoftext|>`）。在隐式—显式切换范式中，隐式内部位置的功能在于为模型执行连续隐状态更新预留计算槽位；MindSpore 数据管线会将这些索引显式写入 `latent_internal_mask`、`latent_positions` 和 `latent_slot_mask`，供模型前向传播替换嵌入向量时使用。
 
-图43-5展示了相应的流程或结构。
+图43-5直观展示了先隐式后显式推理样本的分段结构，以及各区间在交叉熵掩码、教师 KL 掩码和损失权重上的配置方式。
 
-![图43-5：Supervision mask 示意图](../../images/part12/Li-Chap43-Fig05.svg)
+![图43-5：先隐式后显式推理的监督掩码示意图](../../images/part12/Li-Chap43-Fig05.svg)
 
-*图43-5：Supervision mask 示意图*
+*图43-5：先隐式后显式推理训练的监督掩码示意图*
 
-`latent_boundary_mask` 标出 `<latent_think>` 和 `</latent_think>` 两个边界位置。边界 token 本身仍然需要监督，因为模型必须学会什么时候进入 latent 区间，什么时候从 latent 区间退出。如果不监督边界，模型可能无法稳定切换到 `<think>`，或者在推理时生成不完整的结构。
+如图所示，提示词与隐式区间的内部占位 token 被排除在常规交叉熵监督之外；隐式边界、显式思维链、最终答案和结束标记则分别由对应的掩码与损失权重加以控制。
 
-`cot_mask` 覆盖 `<think>` 到 answer_start 之前的区间。论文训练目标中，内部显式 CoT tokens 可以使用不同权重，例如用 $\lambda_{CoT}$ 降低显式 reasoning 对总 CE 的支配程度。这样做符合数据集目标：显式 CoT 仍然重要，因为它承担验证和可解释输出；但训练不应退化为“越像长 CoT 越好”。模型还需要优先学会结构边界和最终答案行为。
+`latent_boundary_mask` 专门标定 `<latent_think>` 和 `</latent_think>` 两个边界位置。边界 token 本身必须保留监督信号，因为模型需要学会何时进入隐式推理区间、何时终止隐状态展开并切换到显式文本。如果缺乏边界监督，模型在推理阶段可能无法稳定跳转到 `<think>`，或者生成缺失闭合标签的残缺格式。
 
-`answer_mask` 覆盖 `</think>` 之后、`<|im_end|>` 之前的答案区间。答案 token 通常应保持较强监督，因为最终答案是任务正确性的主要承载位置。对于数学题，它可能是一个 boxed answer；对于选择题，它可能是 A、B、C、D；对于代码题，它可能是一段函数实现。无论 latent 区间如何设计，答案一致性都必须被严格维护。
+`cot_mask` 覆盖从 `<think>` 到 `answer_start` 之前的显式推理区间。在训练目标设计中，显式思维链内部 token 支持独立的权重调节，例如引入系数 $\lambda_{\mathrm{CoT}}$ 降低可见推理对总交叉熵损失的主导比例。结合代码清单43-3的配置可以看到，当 `cot_loss_weight` 设为 `0.0` 时，显式思维链区间主要依托教师 KL 散度获取分布监督，交叉熵则集中于结构边界、最终答案与格式闭合；当配置正值 $\lambda_{\mathrm{CoT}}$ 时，显式验证步骤也会获得加权交叉熵监督。这种可配置设计符合数据集的总体目标：显式思维链依然承担可检验推理与符号核验职责，但训练过程不会退化为“越接近冗长思维链越好”，而是优先巩固结构边界切换与最终答案正确性。
 
-`teacher_kl_mask` 则用于 teacher-distribution supervision。每条样本还会构造一个 teacher-reference conversation：它不包含 student 的 latent placeholder，而是把原始问题和 distilled solution intuition 合并为 teacher 输入，让 teacher 在缩短后的 `<think> ... </think>` 与答案位置提供分布参考。这样做的好处是，teacher 不需要模拟 continuous latent placeholders；它只监督显式推理和答案的 token 分布质量。
+`answer_mask` 覆盖 `</think>` 之后、`<|im_end|>` 之前的最终答案区间。由于最终答案直接决定任务成败，该区间通常保持较高的监督权重。具体形态因领域而异：数学题常为框选数值或表达式，选择题常为选项标识，代码题常为完整可执行函数实现。无论上游隐式预算如何伸缩，答案区间的完整性与正确性都必须受到严格约束。
 
-表43-2列出了主要 token 区间、对应 mask 以及训练含义。
+`teacher_kl_mask` 负责控制教师分布蒸馏的作用位置。如前所述，每条样本配套构造一条不含隐式占位符的教师参考对话，将原始问题与解题直觉合并为教师输入，使教师模型在缩短后的 `<think>...</think>` 与最终答案位置提供 token 级概率分布参考。由此，教师模型无需模拟学生侧的连续隐状态，仅需针对显式验证链与答案分布提供高质量对齐信号。
 
-*表43-2：Supervision masks 与训练目标对应关系*
+表43-2汇总了学生序列中的主要 token 区间、对应交叉熵标签、核心监督掩码及其工程含义。
 
-| 区间 | 示例 token | 普通 CE label | 主要 mask | 工程含义 |
+*表43-2：监督掩码与各类训练目标的对应关系*
+
+| 区间 | 示例 token | 常规 CE 标签 | 主要掩码 | 工程含义 |
 | --- | --- | --- | --- | --- |
-| Prompt 与 assistant prefix | user question `<\|im_start\|>assistant` | `-100` | `prompt_mask` | 作为条件，不作为输出目标 |
-| Latent 起始边界 | `<latent_think>` | supervised | `latent_boundary_mask` | 学会进入 latent reasoning |
-| Latent 内部槽位 | `l_1 ... l_m` | `-100` | `latent_internal_mask` | 隐藏计算槽位，不拟合占位文本 |
-| Latent 结束边界 | `</latent_think>` | supervised | `latent_boundary_mask` | 学会停止 latent reasoning |
-| 显式 reasoning | `<think> ... </think>` | weighted supervised | `cot_mask`、`teacher_kl_mask` | 可见验证链，可降低权重 |
-| 最终答案 | answer tokens | supervised | `answer_mask`、`teacher_kl_mask` | 任务正确性核心监督 |
-| 结束 token `<\|im_end\|>` | supervised | end-token weight | `answer_mask` | 保证聊天格式闭合 |
+| 提示词与助手前缀 | 用户问题及 `<\|im_start\|>assistant` | `-100` | `prompt_mask` | 作为输入条件，不计入输出目标 |
+| 隐式起始边界 | `<latent_think>` | 参与监督 | `latent_boundary_mask` | 学习触发并进入隐式推理区间 |
+| 隐式内部槽位 | `l_1 ... l_m` | `-100` | `latent_internal_mask` | 预留隐藏计算槽位，不拟合占位文本 |
+| 隐式结束边界 | `</latent_think>` | 参与监督 | `latent_boundary_mask` | 学习停止隐式展开并切换至显式文本 |
+| 显式验证思维链 | `<think> ... </think>` | 加权监督（可调 `cot_loss_weight`） | `cot_mask`、`teacher_kl_mask` | 承担可见验证链监督，可按需降权 |
+| 最终答案 | 答案 token 序列 | 参与监督 | `answer_mask`、`teacher_kl_mask` | 任务正确性的核心监督区间 |
+| 对话结束标记 | `<\|im_end\|>` | 参与监督（独立结束权重） | 独立结束标记监督（不计入 `answer_mask`） | 保证多轮对话与推理格式正确闭合 |
 
-这套 mask 设计解释了为什么 Latent-Switch-69K 不能被普通数据加载器随意重编码。普通聊天数据加载器通常只关心 prompt 和 response 的分界，而 latent-switch 数据加载器必须知道 latent_start、latent_end、think_start、think_end、answer_start 和 im_end 的精确位置。只要 tokenizer 特殊 token 注册不一致，或者 string re-encoding 改变了边界 token 的位置，mask 就会失真。
+上述掩码体系说明了为何不能用常规对话数据加载器对 Latent-Switch-69K 随意重新编码。普通对话加载器往往只区分用户提示与助手回复两个区间，而隐式—显式数据加载器必须精确定位 `latent_start`、`latent_end`、`think_start`、`think_end`、`answer_start` 与 `im_end` 六类边界索引。只要特殊 token 注册表出现细微偏差，或字符串重编码引起边界偏移，整组监督掩码就会随之错位。
 
-更细地说，mask 还承担了训练目标之间的解耦。CE 目标负责让模型学会输出结构边界、显式推理和答案；latent internal mask 保护隐藏计算槽位，避免模型把它们当成普通文本学习；teacher KL 目标让显式 CoT 和答案更接近 teacher 的分布；halt 或 boundary 相关监督则帮助模型在合适位置结束 latent reasoning。
+从优化视角进一步看，多路掩码实现了不同训练目标之间的解耦：交叉熵目标引导模型稳定输出结构边界、显式验证链和最终答案；`latent_internal_mask` 隔离隐藏计算槽位，避免将其误作普通语言目标拟合；`teacher_kl_mask` 约束显式推理和答案分布贴近教师参考模型；边界与停止相关监督则帮助模型在合适步数结束隐式推理。
 
-对于数据工程师来说，最实用的检查不是重新推导损失函数，而是确认每条样本的 mask 是否满足几条不变量。第一，prompt 区间所有 labels 都应为 `-100`。第二，latent interior 区间所有 labels 都应为 `-100`，但 latent boundary token 不应被当作普通 prompt mask。第三，`cot_mask` 应覆盖 `<think>` 到 `</think>` 相关位置，且 answer_start 必须在 think_end 之后。第四，`answer_mask` 不应包含 `<|im_end|>`，因为结束 token 可以单独监督。第五，teacher KL mask 不应覆盖 latent interior，因为 teacher reference 本身不含这些 placeholder。
+对数据工程师而言，日常最实用的验证手段是针对每条样本自动化核查五条掩码不变量，而不必每次都从头推导损失公式。第一，提示词区间内全部标签必须为 `-100`。第二，隐式内部槽位区间内全部标签必须为 `-100`，但 `<latent_think>` 与 `</latent_think>` 两个边界 token 不得被误标为提示词屏蔽位。第三，`cot_mask` 应准确覆盖 `<think>` 至 `</think>` 对应的显式推理区间，且必须满足 `answer_start` 严格位于 `think_end` 之后。第四，`answer_mask` 不应包含结束标记 `<|im_end|>`，以便对结束符单独设置监督权重并校验闭合。第五，`teacher_kl_mask` 不得覆盖隐式内部槽位，因为教师参考序列本身不包含这些占位符。
 
-这些不变量应在数据构造和训练加载两个阶段都检查一次。构造阶段检查可以阻止坏样本入库；训练加载阶段检查可以发现 tokenizer、max_length、截断策略或配置变更带来的新问题。尤其是 max_length 截断，一旦截掉 answer 区间，样本就会只剩结构和推理，没有最终答案监督。代码中因此会在截断后重新构造 spans，并检查 answer_start 是否仍小于 im_end。
+这五条不变量应当在离线数据构建和在线训练加载两个环节各执行一次校验。构建阶段拦截可防止缺陷样本写入数据集；加载阶段复验则能及时捕获因分词器升级、`max_length` 调整、截断策略变更或配置改动引发的新增错位。其中，超长样本被 `max_length` 截断是最常见隐患：一旦截断位置切掉了答案区间，样本就会只剩隐式结构和部分思维链而丢失最终答案监督。因此，数据加载代码必须在截断之后重新计算各功能区间，并显式检查 `answer_start` 是否仍严格小于 `im_end`。
 
-还有一个细节是显式 CoT 的权重。Latent-Switch-69K 不是要删除显式推理，而是要降低对完整长 CoT 的依赖。若 CoT 权重过高，模型会更倾向于把能力用在复现可见推理文字上；若 CoT 权重过低，模型可能只学会结构和答案，显式验证链变弱。数据侧至少要保留可配置的 `cot_loss_weight` 或等价字段，使训练者能够在不同任务上调整“可见验证”与“最终答案”的平衡。
+此外，显式思维链损失权重的配置值得在数据侧预留接口。Latent-Switch-69K 的设计旨在降低模型对超长显式思维链的依赖，同时保留关键验证能力。若显式思维链权重过高，模型容量会向逐字复现可见推导倾斜；若权重过低且缺乏教师 KL 约束，模型可能只记住结构标签与最终答案，导致显式验证链退化。因此，数据记录至少应保留可配置的 `cot_loss_weight` 或等价元数据字段，方便训练侧按任务类型平衡“可见验证充分性”与“最终答案准确率”。
 
-## 43.7 质量控制：压缩、边界与偏置的五类风险
+## 43.7 质量控制：压缩、边界与偏置的五类核心风险
 
-Latent-Switch-69K 的质量控制不只是过滤脏文本。由于它同时包含压缩推理、latent 预算和多种 mask，风险也分成多层。
+Latent-Switch-69K 的质量控制远不止过滤乱码或脏文本。由于单条记录同时耦合了压缩推理、隐式计算预算和多路监督掩码，潜在缺陷也分布在语义、结构、预算与分布多个层面。下文重点剖析压缩过度、推理断裂、答案不一致、边界与掩码错位以及领域偏置这五类核心风险，表43-3则同时纳入工程管线中常见的两类延伸配置风险（隐式计算预算异常与教师 KL 对齐错位），构成完整的质量排查与修复口径。
 
-表43-3给出了推理轨迹压缩、边界对齐和领域偏置等常见风险的检查口径。
+*表43-3：推理轨迹压缩中的五类核心风险及两类延伸配置风险与修复动作*
 
-*表43-3：压缩、边界与偏置的五类质量风险及修复动作*
-
-| 风险类型 | 典型症状 | 影响 | 修复动作 |
+| 风险类型 | 典型症状 | 工程影响 | 修复动作 |
 | --- | --- | --- | --- |
-| 压缩过度 | compressed CoT 只有结论，没有可见验证链 | 模型学不到从 latent 规划切换到显式验证的过程 | 增加 verification sufficiency 检查；拒绝跳步样本 |
-| 推理断裂 | solution intuition 与 compressed CoT 使用不同解题路线 | latent budget 对应的高层计划无法支撑后续 CoT | 检查 intuition-CoT entailment；要求 teacher 重新生成 |
-| 答案不一致 | source、teacher continuation、final answer 不一致 | 训练目标在答案位置冲突 | 用 ground truth、verifier 或答案抽取规则复核 |
-| 边界错位 | `<latent_think>`、`<think>` 缺失、重复或顺序错误 | mask 错位，latent placeholder 被错误监督 | 在数据加载前做 span validation；错误样本隔离 |
-| 领域偏置 | 数学和代码占比过高，通用指令覆盖不足 | 模型迁移到非推理任务时风格偏窄 | 记录 domain mix；按训练目标调整采样权重 |
-| latent budget 异常 | `n_latent_steps` 为 0、过大或与 intuition 长度不匹配 | 隐式规划预算失真，推理成本不可控 | 对预算设上下限；监控均值、中位数和长尾 |
-| teacher KL 错位 | KL mask 与 teacher reference token 不对齐 | teacher 分布监督作用到错误位置 | 保留 teacher span 校验；记录 top-k 分布版本 |
+| 压缩过度 | 压缩思维链仅剩结论，缺少可见验证步骤 | 模型难以学到从隐式规划切换到显式验证的过程 | 引入验证充分性检查；拒绝明显跳步样本 |
+| 推理断裂 | 解题直觉与压缩思维链采用不同求解路线 | 隐式预算对应的规划意图无法支撑后续显式验证 | 校验直觉与思维链的语义蕴含关系；触发教师重生成 |
+| 答案不一致 | 源轨迹、教师续写与最终答案相互矛盾 | 答案监督位置出现冲突目标，污染切换模式 | 结合标准答案、规则验证器或单元测试复核 |
+| 边界与掩码错位 | `<latent_think>`、`<think>` 缺失、重复或倒序 | 监督掩码偏移，隐式占位符被错误纳入损失 | 在入库与加载前执行区间校验；隔离异常样本 |
+| 领域偏置 | 数学与代码占比偏高，通用对话覆盖有限 | 迁移至非推理场景时回复风格过窄或过度结构化 | 记录来源与领域配比；按训练目标调整采样权重 |
+| 隐式计算预算异常（延伸） | `n_latent_steps` 为 0、过大或与直觉长度失配 | 隐式规划预算失真，训练显存与推理开销不可控 | 设置上下界阈值；监控均值、中位数及长尾分位 |
+| 教师 KL 错位（延伸） | `teacher_kl_mask` 与教师参考 token 未对齐 | 教师分布监督作用于错误位置，破坏梯度方向 | 保留教师区间校验；记录分布版本与对齐日志 |
 
-第一类风险是压缩过度。压缩率均值 0.612 和中位数 0.569 表明语料确实显著缩短了可见 CoT，但工程上不能把压缩率越低越好作为目标。如果一个样本从 1,000 个推理 token 压缩到 50 个 token，却失去关键等式、状态转移或代码不变量，那么它虽然节省 token，却破坏了监督质量。更稳妥的指标是组合式的：压缩后长度下降、答案仍一致、可见推理仍能解释最终答案。
+第一类核心风险是压缩过度。语料 0.612 的平均压缩率与 0.569 的中位压缩率表明，蒸馏流程将可见思维链平均缩短了约 39% 至 43%，但工程上切忌把“压缩率越低越好”当作单一优化目标。如果一条包含 1,000 个推理 token 的数学或代码轨迹被压到仅剩 50 个 token，却丢失了关键方程、状态转移或循环不变量，即便大幅节省了长度，也会破坏显式验证监督。更合理的判定标准应是组合式的：长度确有收缩、最终答案保持一致，且剩余可见步骤仍足以解释结论如何得出。
 
-第二类风险是推理断裂。solution intuition 是 latent budget 的来源，如果 intuition 描述的是一种路线，而 compressed CoT 实际使用另一种路线，模型就会收到不一致信号。比如 intuition 说“用动态规划”，compressed CoT 却写成贪心证明；或 intuition 说“先建立方程”，后文却直接枚举。此时 latent placeholder 的数量仍然可能合理，但它对应的高层计划已经失配。数据管线需要检查 intuition 与 CoT 的语义一致性。
+第二类核心风险是推理断裂。解题直觉既是隐式计算预算的估计来源，也决定了隐式区间的规划方向；一旦解题直觉给出一种路线，而压缩思维链实际走了另一条路线，训练信号就会自相矛盾。例如，直觉字段提示“采用动态规划”，压缩思维链却写成贪心证明；或者直觉要求“先列方程求解”，后文却直接暴力枚举。此时隐式占位符的数量看似合理，其对应的高层计划却与显式推导脱节。数据管线应通过语义蕴含检查或抽样审核识别此类失配并重新生成。
 
-第三类风险是答案不一致。推理数据中最常见的问题之一是中间链路看起来合理，但最终答案和 ground truth 不同。对 Latent-Switch-69K 来说，答案不一致更严重，因为 teacher-reference、student sequence 和 answer_mask 都会围绕最终答案构建。如果错误答案进入训练，模型不仅会学到错误结论，还可能学到错误的 latent-to-explicit 切换模式。数学和选择题可用规则验证器或答案抽取器，代码题可用单元测试，开放问答则至少需要 teacher check 或人工抽检。
+第三类核心风险是答案不一致。在各类推理数据集中，中间推导看似流畅但最终结论偏离标准答案的现象十分常见。对 Latent-Switch-69K 而言，这一问题的危害尤为突出，因为教师参考对话、学生序列与 `answer_mask` 均围绕最终答案锚定。一旦错误结论进入训练集，模型既会习得错误答案，也会固化错误的隐式—显式切换习惯。工程上应按任务分层校验：数学题与选择题采用规则验证器或精确答案抽取器，代码题尽量运行单元测试，开放式问答至少执行教师一致性复核与人工抽检。
 
-第四类风险是边界与 mask 错位。`<latent_think>`、`</latent_think>`、`<think>`、`</think>` 都是结构 token，而不是普通文本装饰。数据加载器会检查它们出现次数和顺序，并据此计算 span。如果一条样本多了一个 `</think>`，普通渲染可能仍然能显示，但训练 mask 会发生错位。质量控制应把 span validation 放在数据入库前，而不是等训练报错。
+第四类核心风险是边界与掩码错位。`<latent_think>`、`</latent_think>`、`<think>` 与 `</think>` 属于强语义结构标记，直接驱动区间切分与掩码生成。若某条记录中意外多出一个 `</think>`，普通文本预览或许看不出异常，但训练侧掩码索引会发生偏移。因此，区间校验必须前置到数据入库门禁，并在加载阶段二次复查，避免把格式错误拖延到分布式训练报错后才排查。
 
-第五类风险是领域偏置。Latent-Switch-69K 的 math 约 37%、code 约 34%、science 约 5%，这使它适合 reasoning-heavy 训练，但也意味着它不是通用助手语料的完整替代品。如果把它和普通 SFT 数据混合，应明确训练目的：是强化数学代码推理、压缩可见 CoT，还是改善所有用户问题的回答效率。不同目标对应不同采样权重和评估集。
+第五类核心风险是领域偏置。Latent-Switch-69K 中数学约占 37%、代码约占 34%、科学约占 5%，这使其天然适合强化复杂推理训练，但无法替代通用对话助手语料。当团队将其与常规监督微调数据混合使用时，应明确主训练目标——究竟侧重增强数理与编程推理、压缩既有推理模型的可见思维链，还是优化全场景响应延迟——并据此设定分领域采样权重与对应评测集。
 
-质量控制还需要保留审计信息。建议每个数据版本至少输出四份报告：长度与压缩率报告、difficulty/domain 分布报告、span 与 mask 校验报告、答案一致性与失败样本报告。对于 latent reasoning 数据，光有最终 parquet 或 jsonl 不够；没有这些报告，训练后很难判断模型变化来自数据质量提升，还是来自无意的分布漂移。
+除上述五类核心风险外，工程运行中还需同步监控表43-3所列的两类延伸配置风险：一是隐式计算预算异常（如短直觉映射出 0 步或异常长直觉突破显存上限），需通过 `latent_min`、`latent_max` 与硬上限约束并追踪分位数漂移；二是教师 KL 对齐错位（如教师参考序列与学生显式区间在特殊标记或分词边界上发生错位），需在离线预计算分布或在线前向对齐时保留严格的 token 级区间断言。
 
-为了让这些报告真正可用，可以为 Latent-Switch-69K 建立一套发布前验收清单。长度层面，检查 source CoT、distilled CoT、intuition、answer 和 total sequence 的分布，重点关注过短和过长样本。过短样本可能没有足够监督，过长样本可能在训练时频繁截断。压缩层面，检查压缩率的均值、中位数、分位数和极端值，确认不是某个来源数据集导致异常。
+为了使质量治理可追溯，建议每个数据版本至少随包输出四份标准化审计报告：长度与压缩率统计报告、难度与领域分布报告、区间与掩码校验报告，以及答案一致性与隔离样本报告。对于隐式推理数据集，仅交付最终 Parquet 或 JSONL 文件远远不够；缺乏配套审计报告，训练后便难以判断模型指标波动源于数据质量改进还是源于隐性分布漂移。
 
-结构层面，逐条检查四个边界 token 的出现次数和顺序。任何缺失、重复、嵌套或顺序错误都应直接隔离。mask 层面，抽样渲染 token 区间，把 prompt、latent internal、latent boundary、CoT、answer 和 im_end 用不同颜色展示，确认人工理解与程序 mask 一致。对于一类新数据源，建议至少人工查看几十条样本，尤其是长数学证明、代码函数、选择题和开放问答。
+为了让这些报告直接支撑发布评审，可为 Latent-Switch-69K 建立一套分层的发布前验收清单。在长度维度，统计源思维链、蒸馏思维链、解题直觉、最终答案及整条序列的分布，重点排查过短与过长尾部：过短样本可能缺乏足够验证监督，过长样本则易在训练时频繁触发 `max_length` 截断。在压缩维度，按来源子集分别核算压缩率的均值、中位数、关键分位数与极端值，确认不存在单一来源数据集拉偏整体分布。
 
-语义层面，检查 intuition 是否含有最终答案，compressed CoT 是否能支持答案，answer 是否与 ground truth 或 verifier 一致。对于代码任务，应尽量区分“解释中的思路正确”和“最终代码可运行”两个层面；对于数学任务，应区分“最终数值正确”和“推导链可验证”两个层面。latent-switch 数据的目标是高层规划加显式验证，因此这两个层面都不能完全放弃。
+在结构与掩码维度，逐条验证四个边界 token 的出现频次与单调顺序，对任何缺失、重复、嵌套或乱序样本立即执行隔离；同时抽样渲染 token 级彩色高亮视图，将提示词、隐式内部槽位、隐式边界、显式思维链、最终答案和 `im_end` 区分着色，核对人工判读与程序生成掩码完全一致。每接入一类新数据源，建议至少人工核查数十条覆盖长数学证明、代码函数、多选题和开放问答的典型样本。
 
-分布层面，检查 difficulty、domain、source dataset、语言、答案格式和 token 长度的联合分布。单独看每个字段可能都正常，但组合后可能出现偏置。例如 hard 样本几乎都来自数学，code 样本几乎都使用某一种 Python 模板，instruction 样本压缩率明显低于数学样本。这些偏置不一定都要消除，但必须记录，因为后续训练和评估会受到它们影响。
+在语义维度，重点复核解题直觉是否泄露最终答案、压缩思维链能否闭合支撑结论，以及最终答案是否通过标准答案或验证器核验。针对代码任务，应区分“思路阐述合理”与“最终代码可通过测试”两个层次；针对数学任务，应区分“最终数值正确”与“推导步骤可验证”两个层次。由于隐式—显式数据的目标在于结合高层规划与显式核验，两个层次缺一不可。
 
-版本层面，每次发布都应给出数据版本号、构建脚本版本、teacher 模型版本、tokenizer 版本、special-token contract、过滤规则和统计报告。Latent-Switch-69K 这种数据集的可复查性来自“文本加结构加配置”的组合。如果只保存最终文本，几年后很难解释为什么某个样本有 38 个 latent steps，为什么某个 CoT 被降权，为什么某些 teacher KL 位置被跳过。
+在联合分布维度，需交叉检查难度、领域、来源数据集、语种、答案格式与序列长度的组合分布。单一字段的边际统计可能看似正常，联合交叉却常暴露隐性偏置——例如困难样本高度集中在数学子集、代码样本普遍遵循单一模板，或指令遵循样本的压缩率明显低于数学样本。这些结构性特征未必全部需要强行抹平，但必须在数据卡片中如实披露，以便下游训练与评测准确解读结果。
+
+在版本管理维度，每次发布都应固化数据版本号、构建脚本提交哈希、教师模型版本、学生分词器版本、特殊 token 契约、过滤阈值与统计报告。Latent-Switch-69K 这类结构化推理资产的可复查性，取决于“文本内容 + 掩码结构 + 构建配置”的完整绑定。如果只保留最终文本导出物，后续团队将难以追溯某条样本为何分配了 38 个隐式步、某段思维链为何被降权，或某些教师 KL 位置为何被跳过。
 
 ## 43.8 与前后章节的回链：从推理数据到推理飞轮
 
-把 Latent-Switch-69K 放回全书结构中，它的价值不在于介绍一个孤立数据集，而在于展示一种新的推理数据接口。
+将 Latent-Switch-69K 放回全书整体框架，其工程意义在于呈现了一种面向隐式计算的新型推理数据接口，远超单个公开数据集的范畴。
 
-对第五篇来说，它延续了合成数据和蒸馏数据的核心思想。第15章强调从数据合成任务定义出发设计样本，第16章讨论蒸馏如何把强模型行为迁移到训练语料，第17章讨论质量评估和过滤。Latent-Switch-69K 把这些原则具体化为：从 teacher trace 中提取高层 solution intuition，用压缩 CoT 保留显式验证，用 mask 把不同监督目标分配到不同 token 区间。
+就第五篇而言，它具体化了合成数据与模型蒸馏的工程原则。第15章强调从任务定义出发设计合成样本，第16章讨论如何通过蒸馏将强模型行为迁移至训练语料，第17章讨论自动化质检与过滤门禁。Latent-Switch-69K 将这些方法落到了推理轨迹的细分结构中：从教师轨迹提炼高层解题直觉，以压缩思维链保留可见验证步骤，并借助多路掩码把不同监督信号精确分配到对应 token 区间。
 
-对第六篇来说，它提供了 CoT 数据工程的下一步。第18章中的 CoT 样本通常把推理过程直接作为文本监督；第19章的工具数据强调动作、观察和结果；第20章的 Agent 数据强调状态和轨迹。Latent-Switch-69K 则说明，推理状态也可以部分存放在不可见的 latent slots 中。它不是放弃可解释性，而是把可见解释压缩到必要验证链，把探索性规划迁移到隐藏计算区间。
+就第六篇而言，它代表了思维链数据工程的进一步演进。第18章中的思维链样本通常把全部推理过程作为可见文本直接监督（Wei et al. 2022）；第19章的工具数据强调动作、观察与返回结果的结构化记录（Yao et al. 2023）；第20章的智能体数据聚焦多步环境状态与交互轨迹。Latent-Switch-69K 则进一步表明，中间推理状态可以部分迁移至不可见的隐式槽位中——它保留了面向关键步骤的显式可核验性，同时把冗余的探索性规划压缩进有界的隐藏计算区间。
 
-对第十三篇来说，它是后训练和 RL 推理数据配方的前置样板。第45章会讨论 SFT、偏好对齐和在线持续优化的数据层级；第46章会讨论 RL reasoning、verifier、候选组和奖励信号。Latent-Switch-69K 在 SFT 阶段就提前引入了结构化推理预算和 mask schema，使后续 RL 阶段可以围绕“latent budget 是否合适”“显式验证是否充分”“答案是否可验证”继续优化。
+就第十三篇而言，它为后训练与强化学习推理数据配方提供了前置接口样板。第45章讨论监督微调、偏好对齐与在线持续优化的数据层级，第46章讨论面向强化学习推理的验证器、候选组采样与奖励信号构造。Latent-Switch-69K 在监督微调阶段即引入结构化隐式预算与掩码 schema，使后续强化学习阶段能够围绕“隐式预算是否匹配题目难度”“显式验证是否充分”以及“最终答案是否可通过验证器”开展精细化策略优化。
 
-对第十四篇项目来说，它可以和 P06、P10、P12 分别形成接口。P06 的 PRM 数据关注过程步骤的评分，Latent-Switch-69K 提供了压缩显式 reasoning 和 answer 区间，适合进一步抽取可评分的 verification steps。P10 的 LLM 数据飞轮关注线上反馈和持续迭代，latent-switch 数据可以作为一种降低推理 token 成本的候选数据资产。P12 的 R1 reasoning flywheel 关注多路采样、verifier 和拒绝采样，Latent-Switch-69K 则提供了一个冷启动思路：先用蒸馏数据教模型如何在 latent planning 和 explicit verification 之间切换，再用验证器和 RL 数据进一步调整预算和答案正确性。
+就第十四篇项目实战而言，它可以与 P06、P10 与 P12 形成清晰衔接。P06 面向 PRM 数据构建，关注分步推理的过程打分（Lightman et al. 2023），Latent-Switch-69K 产出的紧凑显式思维链与答案区间可直接作为抽取可评分验证步骤的候选输入；P10 面向大语言模型（Large Language Model，LLM）数据飞轮与线上反馈迭代，隐式—显式压缩数据可作为降低线上推理 token 成本的候选数据资产；P12 面向以 DeepSeek-R1（DeepSeek-AI 2025）为代表的推理飞轮，强调多路采样、规则验证器与拒绝采样，Latent-Switch-69K 则提供了一条冷启动路径：先借蒸馏数据教会模型在隐式规划与显式验证之间切换，再利用验证器与强化学习数据持续校准隐式预算与答案正确率。
 
-最后，本章的工程结论可以压缩为四点。
+综合上述分析，本章的核心工程结论可归纳为四点：
 
-1. Latent reasoning 数据不是普通 CoT 数据的短版本。它必须记录隐藏规划预算、显式验证链和最终答案之间的关系。
-2. `<latent_think>` 与 `<think>` 是两类不同语义的结构区间。前者提供隐式计算槽位，后者提供可见推理监督。
-3. Mask 是数据 schema 的一部分，不是训练代码的附属细节。prompt、latent interior、boundary、CoT、answer 和 teacher-KL 位置必须在数据构造时就能被稳定还原。
-4. 数据压缩的目标不是删掉推理，而是把高层意图、隐藏计算和显式验证重新分配到更合适的通道中。
+1. 隐式推理数据有别于普通思维链数据的简单缩短版，必须显式刻画隐藏规划预算、显式验证链与最终答案三者之间的映射关系。
+2. `<latent_think>` 与 `<think>` 属于语义截然不同的结构区间：前者承载隐藏计算槽位，后者承载面向核验的可见推理监督。
+3. 监督掩码是样本 schema 的内生组成部分，而非训练脚本的附属补丁；提示词、隐式内部槽位、边界标记、显式思维链、答案与教师 KL 区间必须在数据构建阶段即可稳定还原。
+4. 推理轨迹压缩的根本目的是重构信息通道，将高层规划意图、隐藏状态计算与显式符号验证合理分配至各自最匹配的表示空间，而非简单削减推理内容。
 
-如果一个团队只复用 Latent-Switch-69K 的文本输出，而忽略 `n_latent_steps`、latent boundary 和 supervision masks，它得到的只是一个较短的 CoT SFT 数据集。只有把压缩率、latent placeholder、student sequence 和 mask 作为同一个数据工程对象管理，这个数据集才真正体现出 latent-then-explicit reasoning 的设计思想。
+如果工程团队只截取 Latent-Switch-69K 的可见文本输出，却丢弃 `n_latent_steps`、边界标记与监督掩码，所得到的不过是一份偏短的普通思维链监督微调语料。唯有将压缩率统计、隐式占位符、学生序列与多路监督掩码作为同一数据工程对象协同治理，该数据集才能完整体现先隐式后显式推理的设计机制。
 
-## 43.9 复用建议：把 Latent-Switch 思路迁移到自有数据
+## 43.9 复用建议：将 Latent-Switch 思路迁移到自有数据
 
-如果团队希望在自己的数学、代码或业务推理数据上复用 Latent-Switch-69K 的思路，不建议第一步就改模型结构。更稳妥的路线是先把数据 schema 做出来。团队可以从现有 Long-CoT 样本中抽取一小批高质量问题，人工或用 teacher 模型生成 solution intuition，再生成压缩 CoT 和最终答案。随后，按 intuition 长度分配一个保守的 latent budget，例如从 \(L/3\)、\(L/2\) 和固定 32 steps 三种方案中选择一到两个版本做对照。这样做的价值在于，团队可以先观察数据是否能被稳定渲染、mask 是否正确、答案是否一致，而不必马上进入昂贵训练。
+当团队计划把 Latent-Switch-69K 的工程方法迁移到自有数学、代码或复杂业务推理数据时，第一步不宜直接改动底层模型架构，而应优先把数据 schema 与质检门禁搭建稳固。建议先从现有长思维链语料中抽样一批高质量代表题目，采用人工编写或强教师模型生成解题直觉，再以此为条件生成压缩思维链和最终答案；随后依据直觉长度设定保守的隐式计算预算，例如先在 $L/3$、$L/2$ 与固定 32 步三种方案中选择一至两种做小规模对照。这一阶段的目标在于先行验证样本渲染稳定性、掩码不变量合规率及答案一致性，避免在数据规则尚未收敛前投入高昂算力。
 
-第二步是建立小规模验收集。这个验收集不需要很大，但要覆盖短题、长题、数学、代码、选择题、开放问答和格式约束题。每个样本都应该能回答三个问题：高层 intuition 是否足够表达解题计划，压缩 CoT 是否足够支撑答案，latent steps 是否与题目复杂度大致匹配。若这三点在人工抽检中经常失败，说明问题不在训练算法，而在数据构造规则还没有稳定。
+第二步是构建分层的小规模验收集。该验收集规模不必过大，但应覆盖短题、长题、数学推导、编程实现、选择题、开放问答以及带严格格式约束的指令任务。每条抽检样本都需逐项核对三点：高层解题直觉是否准确概括求解计划且未泄露答案、压缩思维链是否足以支撑最终结论、隐式步数是否与题目复杂度大致匹配。若人工抽检中上述三项频繁不达标，症结往往位于上游提示模板或过滤规则，而非下游训练算法。
 
-第三步是把 latent-switch 数据和普通 SFT 数据分开管理。普通 SFT 数据可以只记录 prompt 和 response，latent-switch 数据则必须记录结构化字段、特殊 token contract、mask schema 和构建版本。混合训练时，也应在 manifest 中写清楚每类数据的采样权重和用途。否则，当模型出现回答变短、推理解释变弱或格式边界不稳定时，团队很难定位是 Latent-Switch 数据本身的问题，还是混合比例、tokenizer 或训练配置的问题。
+第三步是将隐式—显式切换数据与常规监督微调数据分仓管理。常规监督微调数据通常只需记录提示词与回复，而隐式—显式数据必须配套保存结构化字段、特殊 token 契约、掩码 schema 版本及构建参数。开展混合训练时，应在数据清单（manifest）中明确标注各类数据源的采样权重、配比目标与适用任务切片。否则，一旦模型出现回复过短、推理解释退化或特殊标记闭合率下降，团队将难以区分根因出自压缩数据本身、混合比例、分词器变更还是训练超参数设置。
 
-第四步是谨慎解释效果。若模型使用更少 visible tokens 得到相近答案，不一定说明 latent reasoning 已经学好；它也可能只是学会直接回答。真正的验收应同时查看答案正确率、显式验证链质量、格式闭合率、latent 边界稳定性和不同预算下的 token 成本。只有这些指标一起改善，才能说明数据集确实在支持“隐式规划加显式验证”的目标。
+第四步是建立严谨的基准对照与可复现评测口径，审慎解读压缩效果。若模型消耗更少的可见 token 却取得了相近的最终准确率，并不能直接断定隐式推理已有效习得——模型也可能只是学会了跳过推导直接猜测答案。可靠的基准验收应当在固定基座模型、分词器版本、随机种子与统一评测提示模板的前提下，将隐式—显式模型与完整长思维链基线、普通短思维链（或长度截断）基线并列对照，并按数学、代码、科学及指令遵循等任务切片与简单/中等/困难难度分层，同步报告五项指标：最终答案准确率、显式验证链通过率、特殊标记格式闭合率、隐式边界稳定性，以及不同预算档位下的平均可见 token 数与总计算开销。与此同时，实验复盘应归档源数据快照、样本 ID 列表、`SFTBuildConfig` 参数、分词器契约校验结果与人工抽检记录，使压缩收益与准确率变化均可独立复现与核查，避免将单一任务或单一预算档位下的局部指标外推为通用能力结论。
 
-这也是本章反复强调 schema、mask 和质量报告的原因：latent reasoning 能否落地，首先取决于数据是否把隐藏规划的接口定义清楚，并在数据构造、训练加载和评估复盘三个阶段保持同一套可检查口径。
+这也正是本章反复强调样本 schema、监督掩码与审计报告的根本原因：隐式推理方案能否在生产系统中可靠部署，首先取决于数据侧是否把隐藏规划的接口契约定义清晰，并在离线构建、训练加载与基准复盘三个环节保持同一套可验证口径。
 
 ## 43.10 小结
 
-Latent-Switch-69K 展示了推理数据工程的一种重要转向：从“收集更长、更详细的 CoT”转向“设计更有效的推理监督结构”。它从 Dolci-Think-SFT-32B 的推理轨迹出发，通过 teacher distillation 提取 solution intuition 和 compressed CoT，把 intuition 长度映射为 latent budget，再渲染为 `<latent_think>`、placeholder、`<think>`、answer tokens 组成的 student sequence。最终，prompt 与 latent interior 被普通 CE mask 掉，边界、显式推理、答案和结束 token 获得各自的监督，teacher KL 只对选定可见位置生效。
+Latent-Switch-69K 展现了推理数据工程的一项重要演进：从单纯“收集更长、更详尽的思维链”，转向“设计更高效的推理监督结构”。它以 Dolci-Think-SFT-32B 的源推理轨迹为起点，借助两阶段教师蒸馏分别提炼解题直觉与压缩思维链，将解题直觉长度映射为有界的隐式计算预算，并渲染为由 `<latent_think>`、隐式占位符、`<think>` 与答案 token 组成的学生序列。在训练监督侧，提示词与隐式内部槽位从常规交叉熵中屏蔽，结构边界、显式推理、最终答案与结束标记各自承接对应监督权重，教师 KL 散度则精准作用于选定的可见推理与答案区间。
 
-这种设计让数据集不再只是文本集合，而是包含结构、预算、mask 和质量报告的训练接口。对后续推理模型和 RL 数据工程而言，Latent-Switch-69K 的价值正是在这里：它把“少写一些推理”变成了一个可训练、可检查、可迭代的数据工程问题。
+这一工程范式将推理数据集由静态文本集合升级为包含字段结构、计算预算、监督掩码与审计报告的训练接口。对后续推理模型训练与强化学习数据工程而言，Latent-Switch-69K 的示范意义正在于把“减少冗长显式推理”转化为一项可训练、可校验、可复现且可持续迭代的数据工程实践。
 
 ## 本章小结
 
-Latent-Switch-69K 展示了推理轨迹数据工程的核心问题：如何在保留可学习推理信号的同时压缩显式链路，并通过监督 mask、latent budget 和质量门禁控制训练目标。它为后续推理模型、强化学习和项目级推理飞轮提供了从样本格式到评测复盘的连接点。
+Latent-Switch-69K 集中体现了推理轨迹数据工程的核心命题：如何在保留可学习推理信号与可见验证能力的前提下压缩冗长思维链，并借助监督掩码、隐式计算预算和分层质量门禁精确控制训练目标。全章从样本 schema、两阶段蒸馏、序列渲染、多路掩码不变量到质量审计与基准复现口径，为后续推理模型后训练、强化学习数据工程以及项目级推理飞轮提供了完整的工程衔接点。
 
 ## 参考文献
 
