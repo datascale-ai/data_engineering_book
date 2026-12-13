@@ -14,8 +14,6 @@
 
 ### 38.1.1 学习目标
 
-通过本章学习，读者应能够：
-
 - 区分 Common Crawl WARC 文件、WET 文本文件、抽取后的网页正文、过滤后的 FineWeb 文档和最终 token stream。
 - 解释 FineWeb 为什么选择从 WARC 重新抽取正文，而不是直接使用 Common Crawl WET 文本。
 - 理解 FineWeb 官方处理脚本中 `WarcReader`、`URLFilter`、`Trafilatura`、`LanguageFilter`、`GopherRepetitionFilter`、`GopherQualityFilter`、`C4QualityFilter`、`FineWebQualityFilter`、`MinhashDedup*` 和 `PIIFormatter` 的数据工程位置。
@@ -69,9 +67,9 @@ $$
 
 FineWeb 的公开形态包括完整数据集、按 Common Crawl dump 切分的数据配置，以及较小的 sample 版本。官方数据卡说明，可以加载全量数据，也可以指定某个 crawl/dump；dump 名称采用 `CC-MAIN-(year)-(week number)` 格式。样本版本包括约 350B、100B 和 10B GPT-2 tokens 的随机子集，便于研究者在较低成本下复现实验或调试处理代码。
 
-表38-1汇总了相应的对比和工程要点。
+FineWeb 的公开数据形态、工程用途和使用注意如表38-1所示。
 
-*表38-1：FineWeb 公开数据形态和工程用途*
+*表38-1：FineWeb 公开数据形态和工程用途。来源：Hugging Face FineWeb 数据卡与 FineWeb 论文。*
 
 | 形态 | 公开口径 | 工程用途 | 使用注意 |
 | --- | ---: | --- | --- |
@@ -80,8 +78,6 @@ FineWeb 的公开形态包括完整数据集、按 Common Crawl dump 切分的�
 | `sample-350BT` | 约 350B GPT-2 tokens | 中等规模数据实验、去重和过滤策略验证 | 适合较大 ablation，不等于完整 FineWeb |
 | `sample-100BT` | 约 100B GPT-2 tokens | 原型训练、快速评估、成本受限实验 | 需要记录抽样来源和随机性 |
 | `sample-10BT` | 约 10B GPT-2 tokens | 管线调试、字段检查、读写性能测试 | 不适合得出最终数据质量结论 |
-
-数据来源 Hugging Face FineWeb 数据卡的下载配置、sample 版本说明和 dump 命名规则；FineWeb 论文的初版规模口径。
 
 #### 案例A.2.1 任务定义
 
@@ -115,9 +111,9 @@ FineWeb 留给工程团队的判断主要有三类。第一类是正文抽取问
 
 FineWeb 官方数据卡说明，样本会带有 `language`、`language_score` 和 `token_count` 注释；这些字段分别来自语言过滤器和 GPT-2 tokenizer 统计。若在企业内部复刻 FineWeb 类流程，还需要把处理状态、来源、去重和风险字段一起保留下来。否则一旦训练结果异常，就无法判断问题来自抽取、过滤、去重还是采样。
 
-表38-2汇总了相应的对比和工程要点。
+FineWeb 类 Web 文档记录的关键字段组、生成方式与工程用途如表38-2所示。
 
-*表38-2：FineWeb 类 Web 文档记录 schema*
+*表38-2：FineWeb 类 Web 文档记录 schema。来源：本书整理，基于 FineWeb 数据卡与 DataTrove 管线。*
 
 | 字段组 | 典型字段 | 来源或生成方式 | 工程用途 |
 | --- | --- | --- | --- |
@@ -135,7 +131,7 @@ FineWeb 官方数据卡说明，样本会带有 `language`、`language_score` �
 
 下面是一条抽象化的 FineWeb 类文档记录。它不是 FineWeb 原始样本，而是根据 FineWeb 数据卡和 DataTrove 管线整理的工程示例。
 
-代码清单38-1给出了JSON 数据示例。
+代码清单38-1给出了一个 JSON 数据示例。
 
 ```json
 {
@@ -196,9 +192,9 @@ FineWeb 的一个重要特点是处理过程有公开脚本。DataTrove 仓库�
 
 主处理流水线可抽象为以下顺序。类名来自 DataTrove 的 FineWeb 示例脚本，文字说明为本章整理。
 
-表38-3汇总了相应的对比和工程要点。
+主处理阶段的关键模块及其输入输出如表38-3所示。
 
-*表38-3：FineWeb 主处理流水线中的关键模块*
+*表38-3：FineWeb 主处理流水线中的关键模块。来源：DataTrove `examples/fineweb.py` 与 FineWeb 数据卡。*
 
 | 顺序 | DataTrove 模块 | 输入 | 输出 | 作用 |
 | ---: | --- | --- | --- | --- |
@@ -212,11 +208,9 @@ FineWeb 的一个重要特点是处理过程有公开脚本。DataTrove 仓库�
 | 8 | `FineWebQualityFilter` | 文本统计 | 自定义过滤结果 | 移除列表化、重复行和异常换行文档 |
 | 9 | `JsonlWriter` | 保留文档 | JSONL 分片 | 写出进入去重阶段的文档 |
 
-数据来源 DataTrove `examples/fineweb.py` 的导入模块和主处理 pipeline；FineWeb 数据卡的 data processing steps。
-
 主处理阶段的代码结构可以概括为：
 
-代码清单38-2给出了Python 实现片段。
+代码清单38-2给出了一个 Python 实现片段。
 
 ```python
 pipeline = [
@@ -246,11 +240,9 @@ $$
 
 MinHash 用多个哈希函数近似这个相似度。FineWeb 论文说明其去重参数为 5-grams、112 个哈希函数，拆成 14 个 bucket，每个 bucket 8 个 hash；任一 bucket 的 8 个 MinHash 相同即可判为重复候选。DataTrove 示例脚本中的 `MinhashConfig` 也对应 `n_grams=5`、`num_buckets=14`、`hashes_per_bucket=8`。
 
-图38-1展示了相应的流程或结构。
+![图38-1：FineWeb MinHash 去重和 PII 处理流程](../../images/part12/Mu-Chap38-Fig01-ZH.svg)
 
-![图38-1 FineWeb MinHash 去重和 PII 处理流程](../../images/part12/Mu-Chap38-Fig01-ZH.svg)
-
-*图38-1：FineWeb MinHash 去重和 PII 处理流程*
+*图38-1：FineWeb MinHash 去重和 PII 处理流程。来源：本书自绘；Alt text：流程图，展示 Common Crawl 文档先按 5-gram MinHash 去重，再经 PIIFormatter 对邮箱和公网 IP 匿名化后输出。*
 
 #### 案例A.4.3 FineWeb 按 crawl 独立去重的判断
 
@@ -258,11 +250,9 @@ MinHash 用多个哈希函数近似这个相似度。FineWeb 论文说明其去�
 
 这个结果对工程实践很重要。去重不是数学上越彻底越好，而是要看它如何改变数据分布。全局去重会让新旧 crawl 之间的时间分布、站点覆盖和重复簇结构发生复杂变化；如果只看“删除了多少重复”，可能误删更有价值的样本，保留低质量长尾。
 
-图38-2展示了相应的流程或结构。
+![图38-2：FineWeb 数据处理选择的消融评估回路](../../images/part12/Mu-Chap38-Fig02-ZH.svg)
 
-![图38-2 FineWeb 数据处理选择的消融评估回路](../../images/part12/Mu-Chap38-Fig02-ZH.svg)
-
-*图38-2：FineWeb 数据处理选择的消融评估回路*
+*图38-2：FineWeb 数据处理选择的消融评估回路。来源：本书自绘；Alt text：回路图，展示固定模型和 token 预算下比较不同处理版本，并用评测得分反馈过滤与去重策略选择。*
 
 ### 38.1.7 FineWeb 的数据处理选择评估
 
@@ -270,9 +260,9 @@ FineWeb 的评估方法与一般数据集介绍不同。它把数据处理步骤
 
 #### 案例A.5.1 固定变量
 
-FineWeb 的评估协议可以抽象为表38-4。
+FineWeb 的评估协议及其固定变量如表38-4所示。
 
-*表38-4：FineWeb 数据消融评估协议*
+*表38-4：FineWeb 数据消融评估协议。来源：FineWeb 论文。*
 
 | 控制项 | FineWeb 论文做法 | 数据工程意义 |
 | --- | --- | --- |
@@ -304,9 +294,9 @@ $$
 
 FineWeb 的经验可以转化为一张 Web 预训练语料错误归因表。它不是 FineWeb 官方表格，而是本章根据 FineWeb 论文和数据卡整理的工程复盘。
 
-表38-5汇总了相应的对比和工程要点。
+FineWeb 类 Web 语料的常见错误、现象与修复动作如表38-5所示。
 
-*表38-5：FineWeb 类 Web 语料常见失败与修复动作*
+*表38-5：FineWeb 类 Web 语料常见失败与修复动作。来源：本书整理，基于 FineWeb 论文与数据卡。*
 
 | 错误类型 | 现象 | 可能根因 | 数据工程修复动作 |
 | --- | --- | --- | --- |
@@ -319,9 +309,9 @@ FineWeb 的经验可以转化为一张 Web 预训练语料错误归因表。它�
 
 ### 38.1.8 公开 Web 语料的使用边界
 
-FineWeb 是开放 Web 预训练语料工程的强案例，但它不能被简单理解成“可以直接商用的一切网页文本”。公开数据集、开放代码和 ODC-By 许可证降低了研究复现门槛，却不自动消除使用者所在司法辖区、业务场景和下游模型发布中的版权、隐私、安全与撤回责任。
+FineWeb 是开放 Web 预训练语料工程的代表性案例，但它不能被简单理解成“可以直接商用的一切网页文本”。公开数据集、开放代码和 ODC-BY 许可证降低了研究复现门槛，却不自动消除使用者所在司法辖区、业务场景和下游模型发布中的版权、隐私、安全与撤回责任。
 
-FineWeb 适合用于英文基础模型预训练、Web 数据过滤策略研究、去重策略消融、DataTrove 类大规模文本处理管线调试，以及预训练语料版本治理教学。它尤其适合回答“某个数据处理步骤是否让模型变好”这类问题，因为 FineWeb 的公开资料提供了代码、数据卡、论文消融和评估协议。
+FineWeb 适合用于英文基础模型预训练、Web 数据过滤策略研究、去重策略消融、DataTrove 类大规模文本处理管线调试，以及预训练语料版本治理实践。它尤其适合回答“某个数据处理步骤是否让模型变好”这类问题，因为 FineWeb 的公开资料提供了代码、数据卡、论文消融和评估协议。
 
 FineWeb 不适合直接回答所有语言、所有领域、所有合规环境下的训练数据问题。它主要由 Common Crawl 英文 Web 内容构成，不等价于中文语料、专业版权语料、医疗法律财务领域语料，也不等价于面向对话助手的 SFT 或偏好数据。
 
@@ -329,7 +319,7 @@ FineWeb 不适合直接回答所有语言、所有领域、所有合规环境下
 
 第一，处理代码要版本化。`code_commit`、过滤器参数、tokenizer、抽样种子和 dump 列表都应进入 manifest。第二，过滤器要有排除日志。每个被删除样本最好能说明被哪个规则删除。第三，去重要保留范围和参数。per-dump、per-domain、global dedup 的影响不同，不能只记录“已去重”。第四，评估要固定变量。模型结构、训练 token、训练步数、评测集和随机种子不固定，数据处理结论就不可比。
 
-FineWeb 不应被用作无审查商业训练全集。对于商业模型，仍需做许可证、robots/terms、数据撤回、隐私和敏感内容审查。FineWeb 也不应被当作“高质量英文语料”的单一标准；它的质量定义来自固定 ablation 模型和一组学术 benchmark，不必然覆盖产品真实使用中的帮助性、安全性、事实更新和指令遵循需求。
+FineWeb 不应被用作未经审查的商业训练全集。对于商业模型，仍需做许可证、robots.txt 与服务条款、数据撤回、隐私和敏感内容审查。FineWeb 也不应被当作“高质量英文语料”的单一标准；它的质量定义来自固定 ablation 模型和一组学术 benchmark，不必然覆盖产品真实使用中的帮助性、安全性、事实更新和指令遵循需求。
 
 对于中文或多语训练，不能直接照搬 FineWeb 的英文 FastText 阈值、英文 tokenizer 统计和英文页面格式假设。迁移时需要重新校准语言识别、繁简处理、站点模板、域名分布、低质量页面规则和评估任务。
 
@@ -345,8 +335,6 @@ FineWeb 讲清楚了一个常被低估的问题：Web 预训练语料不是 Comm
 
 ### 38.2.1 学习目标
 
-通过本章学习，读者应能够：
-
 - 解释为什么权重开放不能替代训练数据透明。
 - 读懂 Dolma 的版本、来源统计、采样比例和 ODC-BY 使用边界。
 - 区分文档记录、source card 和训练 manifest 在审计中的作用。
@@ -356,11 +344,11 @@ FineWeb 讲清楚了一个常被低估的问题：Web 预训练语料不是 Comm
 
 ### 38.2.2 问题场景：权重开放后仍然无法解释模型
 
-两个团队都拿到了同一个 7B 开放模型权重。第一个团队想继续预训练，让模型增强代码和科学问答能力；第二个团队想分析模型为什么在若干事实题上给出过时答案。权重、推理代码和部分评测脚本都能下载，但他们很快遇到同一个问题：模型到底见过什么数据，没人能回答。
+两个团队都拿到了同一个 7B 开放模型权重。第一个团队想继续预训练，让模型增强代码和科学问答能力；第二个团队想分析模型为什么在若干事实题上给出过时答案。权重、推理代码和部分评测脚本都能下载，但他们很快遇到同一个问题：模型到底见过什么数据，无法回答。
 
-继续预训练团队需要知道原模型语料中代码、论文、百科、Web 和社交媒体分别占多少，避免在同类数据上重复过采样。偏差分析团队需要知道某些网页、论文、论坛讨论或 benchmark 题解是否进入过训练，判断问题来自知识缺失、采样权重、污染还是模型训练本身。没有训练语料和处理记录，所有解释都只能停留在猜测。
+继续预训练团队需要知道原模型语料中代码、论文、百科、Web 和社交媒体分别占多少，避免在同类数据上重复过采样。偏差分析团队需要知道某些网页、论文、论坛讨论或 benchmark 题解是否进入过训练，判断问题来自知识缺失、采样权重、污染还是模型训练本身。没有训练语料和处理记录，所有解释都只能停留在推测。
 
-Dolma 要解决的正是这个问题。它把英文预训练语料从不可见的数据配方，变成一组可下载、可统计、可处理、可撤回、可审计的 source。OLMo 在本章中不是并列主角，而是 Dolma 被透明训练链路消费的下游例子：它提醒我们，开放模型研究不应只开放权重，还应尽可能开放训练数据、处理工具和评估代码。
+Dolma 要解决的正是这个问题。它把英文预训练语料从不可见的数据配方，变成一组可下载、可统计、可处理、可撤回、可审计的 source。OLMo 可作为 Dolma 在透明训练链路中的下游消费案例：开放模型研究不应只开放权重，还应尽可能开放训练数据、处理工具和评估代码。
 
 #### 案例B.1.1 开放模型研究需要数据证据
 
@@ -385,9 +373,9 @@ Dolma 数据卡直接体现了这种设计取向：它列出版本、summary sta
 
 Dolma 不是单一静态文件，而是带版本演进的语料资产。Hugging Face 数据卡列出 `v1`、`v1_5`、`v1_5-sample`、`v1_6`、`v1_6-sample` 和 `v1_7` 等版本；其中 `v1_7` 用于训练 OLMo 7B-v1.7，并引入新来源、更多质量过滤和 fuzzy deduplication。
 
-表38-6汇总了相应的对比和工程要点。
+Dolma 的主要公开版本、发布时间与用途如表38-6所示。
 
-*表38-6：Dolma 公开版本和用途*
+*表38-6：Dolma 公开版本和用途。来源：Hugging Face Dolma 数据卡。*
 
 | 版本 | 发布时间 | 压缩体积 | 数据卡说明 | 工程用途 |
 | --- | --- | ---: | --- | --- |
@@ -396,13 +384,13 @@ Dolma 不是单一静态文件，而是带版本演进的语料资产。Hugging 
 | `v1_5-sample` | 2023-10-31 | 2.9 TB | 约 1.9T tokens 的样本，用于 OLMo-7B | 低于 full 版本的训练样本追踪 |
 | `v1_6` | 2024-01-31 | 5.4 TB | 在 v1.5 基础上增加部分去重和重复 n-gram 过滤 | 研究过滤和去重演进 |
 | `v1_6-sample` | 2024-01-31 | 16.4 GB | 约 10B tokens 的探索样本 | 快速调试和数据浏览 |
-| `v1_7` | 2024-04-15 | 4.5 TB | 用于训练 OLMo 7B-v1.7，新来源、更多质量过滤、fuzzy deduplication | 当前默认版本和透明训练参照 |
+| `v1_7` | 2024-04-15 | 4.5 TB | 用于训练 OLMo 7B-v1.7，新来源、更多质量过滤、fuzzy deduplication | 较新的公开版本和透明训练参照 |
 
 #### 案例B.2.1 v1.6 来源结构
 
-Dolma 的来源覆盖 Web、代码、论文、社交媒体、书籍和百科。为了避免不同版本混淆，表38-7 使用数据卡中 v1.6 summary statistics 的大类统计。v1.7 的来源更加细分，新增 Refined Web、StarCoder、arXiv、StackExchange、Flan、OpenWebMath、Algebraic Stack、MegaWika 等 source；后续写作或实验应明确使用哪个版本。
+Dolma 的来源覆盖 Web、代码、论文、社交媒体、书籍和百科。为了避免不同版本混淆，表38-7 使用数据卡中 v1.6 summary statistics 的大类统计。v1.7 的来源更加细分，新增 Refined Web、StarCoder、arXiv、StackExchange、Flan、OpenWebMath、Algebraic Stack、MegaWika 等 source；后续实验或复现应明确使用哪个版本。
 
-*表38-7：Dolma v1.6 来源统计*
+*表38-7：Dolma v1.6 来源统计。来源：Dolma v1.6 数据卡 summary statistics。*
 
 | 来源 | 文档类型 | UTF-8 bytes | 文档数 | Unicode words | Llama tokens |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -465,9 +453,9 @@ Dolma v1.7 数据卡中同时列出 source token 数和 sample proportion，正�
 
 透明语料不是把 `text` 打包上传就结束。至少需要三层记录：单条文档记录、source card 和训练版本 manifest。单条文档用于训练和定位，source card 用于解释数据来源和处理规则，训练 manifest 用于复现某次模型训练实际消费的数据。
 
-表38-8汇总了相应的对比和工程要点。
+文档级、source 级和训练级记录及其字段如表38-8所示。
 
-*表38-8：Dolma 类透明语料记录 schema*
+*表38-8：Dolma 类透明语料记录 schema。来源：本书整理，基于 Dolma 数据卡、Dolma Toolkit 文档与透明训练审计需求。*
 
 | 层级 | 典型字段 | 来源或生成方式 | 工程用途 |
 | --- | --- | --- | --- |
@@ -483,7 +471,7 @@ Dolma v1.7 数据卡中同时列出 source token 数和 sample proportion，正�
 
 下面是一个抽象化的 Dolma 类文档记录，用于说明透明语料如何把样本、source 和训练版本连接起来。
 
-代码清单38-3给出了JSON 数据示例。
+代码清单38-3给出了一个 JSON 数据示例。
 
 ```json
 {
@@ -522,9 +510,9 @@ Dolma GitHub 仓库说明，Dolma 同时是数据集和工具包。Dolma Toolkit
 
 Dolma Toolkit 文档把数据整理概括为四个动作：tag、dedup、mix、tokenize。它们不是孤立脚本，而是证据链的生成器：tag 记录文档属性，dedup 记录保留和删除，mix 记录采样比例，tokenize 记录进入训练的 token 口径。
 
-表38-9汇总了相应的对比和工程要点。
+四个处理动作对应的证据输出与主要风险如表38-9所示。
 
-*表38-9：Dolma Toolkit 处理动作与证据输出*
+*表38-9：Dolma Toolkit 处理动作与证据输出。来源：Dolma Toolkit 文档。*
 
 | 顺序 | 动作 | 官方文档说明 | 证据输出 | 主要风险 |
 | ---: | --- | --- | --- | --- |
@@ -533,11 +521,9 @@ Dolma Toolkit 文档把数据整理概括为四个动作：tag、dedup、mix、t
 | 3 | Mixer | 根据属性值移除、过滤或混合文档 | sample proportion、source mix、数据版本 | sample proportion 不透明会导致 token accounting 错误 |
 | 4 | Tokenization | 使用 Hugging Face 兼容 tokenizer | token 计数、tokenizer 版本、训练流 | tokenizer 变化会改变 token 数和训练预算 |
 
-图38-3展示了相应的流程或结构。
+![图38-3：Dolma 透明语料证据链](../../images/part12/Mu-Chap38-Fig03-ZH.svg)
 
-![图38-3 Dolma 透明语料证据链](../../images/part12/Mu-Chap38-Fig03-ZH.svg)
-
-*图38-3：Dolma 透明语料证据链*
+*图38-3：Dolma 透明语料证据链。来源：本书自绘；Alt text：证据链图，展示文档记录、source card 与训练 manifest 通过 source、hash、采样比例和版本字段相互关联。*
 
 这里要注意工具链和人工审计的边界。工具链能稳定地产生统计、标签、hash 和 manifest，但它不能替代所有审计。许可边界、PII removal、评测污染和 source 代表性仍需要人工规则、抽样复核或专门的检测任务介入。
 
@@ -557,17 +543,15 @@ $$
 
 当 $\Delta_s$ 在代码任务、科学问答或长文本任务上明显变化时，数据团队才能把能力变化回溯到 source mix，而不是泛泛归因于“模型参数”。
 
-图38-4展示了相应的流程或结构。
+![图38-4：Dolma source mix 与训练诊断回路](../../images/part12/Mu-Chap38-Fig04-ZH.svg)
 
-![图38-4 Dolma source mix 与训练诊断回路](../../images/part12/Mu-Chap38-Fig04-ZH.svg)
-
-*图38-4：Dolma source mix 与训练诊断回路*
+*图38-4：Dolma source mix 与训练诊断回路。来源：本书自绘；Alt text：回路图，展示训练 manifest 中的 source mix 和采样比例驱动训练，评测结果经 source ablation 回溯到具体来源。*
 
 #### 案例B.5.2 诊断清单
 
-表38-10汇总了相应的对比和工程要点。
+评估问题、所需记录与可能动作如表38-10所示。
 
-*表38-10：Dolma 类透明语料评估和诊断表*
+*表38-10：Dolma 类透明语料评估和诊断表。来源：本书整理。*
 
 | 评估问题 | 所需记录 | 指标或证据 | 可能动作 |
 | --- | --- | --- | --- |
@@ -579,9 +563,9 @@ $$
 
 #### 案例B.5.3 常见失败模式
 
-表38-11汇总了相应的对比和工程要点。
+常见失败模式、表现与治理方式如表38-11所示。
 
-*表38-11：Dolma 类透明语料常见失败与修复动作*
+*表38-11：Dolma 类透明语料常见失败与修复动作。来源：本书整理。*
 
 | 失败模式 | 表现 | 可能根因 | 治理方式 |
 | --- | --- | --- | --- |
@@ -596,7 +580,7 @@ $$
 
 ### 38.2.7 透明语料的复用边界
 
-Dolma 适合用于开放语言模型预训练研究、source mix 实验、透明数据治理教学、训练数据审计方法验证，以及企业内部 manifest 设计参照。它尤其适合回答“训练数据如何影响模型能力和局限”这类研究问题，因为它把数据、数据卡和处理工具一起公开。
+Dolma 适合用于开放语言模型预训练研究、source mix 实验、透明数据治理实践、训练数据审计方法验证，以及企业内部 manifest 设计参照。它尤其适合回答“训练数据如何影响模型能力和局限”这类研究问题，因为它把数据、数据卡和处理工具一起公开。
 
 Dolma 不应被理解为所有来源都可无条件商用。Hugging Face 数据卡说明 Dolma 按 ODC-BY 发布，同时使用者仍受原始数据来源的许可协议和使用条款约束。也就是说，Dolma 的发布许可不自动抹平 Common Crawl、Reddit、代码、论文、书籍等原始来源的边界。
 
