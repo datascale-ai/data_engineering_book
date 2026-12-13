@@ -89,7 +89,7 @@ Latent-Switch-69K 正是在这一工程背景下构建的专项数据集。它�
 
 Latent-Switch-69K 的上游构建起点是从艾伦人工智能研究所（AI2）公开的 [Dolci-Think-SFT-32B](https://huggingface.co/datasets/allenai/Dolci-Think-SFT-32B)（采用 ODC-BY 许可）中采样得到的推理轨迹。这些原始记录构成源推理轨迹，包含用户问题、一条或多条助手回复、潜在的标准答案或可抽取结论，以及来源元数据。构建流水线并未直接通过长度阈值筛选短答案，而是将原始长轨迹解耦为两个互补目标：高层解题意图与紧凑的显式验证链。
 
-代码清单43-1给出了从 Dolci-Think-SFT-32B 抽样并归一化源推理轨迹的最小教学化 Python 示例：脚本读取公开数据集，利用固定随机种子打乱并截取样本子集，再将多轮消息结构整理为下游蒸馏所需的最小字段集合。在 Latent-Switch MindSpore 仓库的职责边界内，本步骤与后续教师模型接口调用均属于上游离线数据准备阶段；MindSpore 训练侧数据管线直接消费已完成蒸馏并带有 `stage1.correct_insight`、`stage2.distilled_cot` 和 `stage2.answer` 字段的结构化记录。
+代码清单43-1给出了从 Dolci-Think-SFT-32B 抽样并归一化源推理轨迹的最小参考 Python 示例：脚本读取公开数据集，利用固定随机种子打乱并截取样本子集，再将多轮消息结构整理为下游蒸馏所需的最小字段集合。在 Latent-Switch MindSpore 仓库的职责边界内，本步骤与后续教师模型接口调用均属于上游离线数据准备阶段；MindSpore 训练侧数据管线直接消费已完成蒸馏并带有 `stage1.correct_insight`、`stage2.distilled_cot` 和 `stage2.answer` 字段的结构化记录。
 
 ```python
 from datasets import load_dataset
@@ -191,7 +191,7 @@ record = asyncio.run(
 
 *代码清单43-2：基于 OpenAI 兼容接口的两阶段解题直觉与压缩思维链蒸馏*
 
-在生产级数据管线中，上述教学代码还需要补齐三类工程防护：一是对第一阶段返回的 JSON 文本实施格式清洗、字段模式校验与解析失败重试，避免非严格 JSON 输出中断批处理；二是增加并发限流、超时重试与断点续跑落盘，并将教师模型原始响应日志与最终筛选记录分开保存以便审计；三是对不同兼容接口的思考模式参数（如 `extra_body` 字段规范）做适配测试，确保 `distilled_cot` 与 `answer` 不会因标签缺失而发生串位。
+在生产级数据管线中，上述参考代码还需要补齐三类工程防护：一是对第一阶段返回的 JSON 文本实施格式清洗、字段模式校验与解析失败重试，避免非严格 JSON 输出中断批处理；二是增加并发限流、超时重试与断点续跑落盘，并将教师模型原始响应日志与最终筛选记录分开保存以便审计；三是对不同兼容接口的思考模式参数（如 `extra_body` 字段规范）做适配测试，确保 `distilled_cot` 与 `answer` 不会因标签缺失而发生串位。
 
 图43-3展示了原始推理轨迹经信号拆分后形成的目标训练样本结构，以及隐式展开区间、压缩思维链和监督掩码之间的对应关系。
 
@@ -318,7 +318,7 @@ for batch in dataset.create_dict_iterator(output_numpy=True, num_epochs=1):
 
 *代码清单43-4：将 SFT 记录封装为 MindSpore `GeneratorDataset` 训练批次*
 
-为了直观展示各特殊标记与内容区间的排布，代码清单43-5给出了一条教学化简化样本。该示例仅用于说明样本 schema 与掩码区间的对应关系，并非 Latent-Switch-69K 中的某条真实记录。
+为了直观展示各特殊标记与内容区间的排布，代码清单43-5给出了一条简化示意样本。该示例仅用于说明样本 schema 与掩码区间的对应关系，并非 Latent-Switch-69K 中的某条真实记录。
 
 ```text
 <|im_start|>user

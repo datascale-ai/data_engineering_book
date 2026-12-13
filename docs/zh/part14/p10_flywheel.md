@@ -76,7 +76,7 @@ P10 聚焦把数据、监督、训练、应用、平台治理和反馈回流组�
 
 ## 可复现资源说明
 
-本项目配套代码位于仓库 `code/zh/project_10_llm_flywheel/` 目录，包含 `src/` 下 5 个核心 Python 脚本、`README.md`、`environment.yml` 与完整依赖锁定文件 `environment.lock.yml`；配套源码讲义 Notebook 位于 `code/zh/ipynb/p10_project_10_llm_flywheel_full_pipeline.ipynb`。按 `environment.yml` 配置的 `p10-flywheel` 环境采用 `Python 3.12`，P10 自身脚本仅依赖 Python 标准库（`json`、`pathlib`、`collections`、`subprocess`），无需 GPU 或外部模型 API 即可运行。需注意，仓库精简发布版移除了上游原始数据与中间产物，完整运行前需先在同级目录 `project_1_mini_c4` 至 `project_9_privacy_pipeline` 中备齐各自的 `data/reports/p*_metrics.json` 与 `p*_test_results.json`，再进入 `code/zh/project_10_llm_flywheel/` 依次执行 `python src/collect_upstream_projects.py`、`python src/build_flywheel.py`、`python src/evaluate_flywheel.py` 与 `python src/run_p10_checks.py`，生成 `data/processed/`、`data/console/` 与 `data/reports/` 产物并得到 `13/13` 项检查 `PASS`。若仅需在无上游数据时做代码可用性验证，可在仓库根目录执行 `python scripts/run_all_project_smoke_tests.py --project P10`（默认执行 `py_compile src/*.py`，预期输出 `P10: PASS`；补齐上游产物后可附加 `--full` 执行产物级检查）。在工程抽象上，总装层需统一记录数据集元信息、并行处理任务、实验追踪与质量校验规则，可参考 Hugging Face Datasets (Hugging Face 2026)、Ray Data (Ray Project 2026)、MLflow (MLflow Authors 2026) 与 Great Expectations (Great Expectations Contributors 2026) 的对象设计；基础语料进入飞轮前，也应保留类似 C4/T5 数据处理中的来源与过滤说明 (Raffel et al. 2020)。
+本项目配套代码位于仓库 `code/zh/project_10_llm_flywheel/` 目录，包含 `src/` 下 5 个核心 Python 脚本、`README.md`、`environment.yml` 与完整依赖锁定文件 `environment.lock.yml`；配套交互式代码 Notebook 位于 `code/zh/ipynb/p10_project_10_llm_flywheel_full_pipeline.ipynb`。按 `environment.yml` 配置的 `p10-flywheel` 环境采用 `Python 3.12`，P10 自身脚本仅依赖 Python 标准库（`json`、`pathlib`、`collections`、`subprocess`），无需 GPU 或外部模型 API 即可运行。需注意，仓库精简发布版移除了上游原始数据与中间产物，完整运行前需先在同级目录 `project_1_mini_c4` 至 `project_9_privacy_pipeline` 中备齐各自的 `data/reports/p*_metrics.json` 与 `p*_test_results.json`，再进入 `code/zh/project_10_llm_flywheel/` 依次执行 `python src/collect_upstream_projects.py`、`python src/build_flywheel.py`、`python src/evaluate_flywheel.py` 与 `python src/run_p10_checks.py`，生成 `data/processed/`、`data/console/` 与 `data/reports/` 产物并得到 `13/13` 项检查 `PASS`。若仅需在无上游数据时做代码可用性验证，可在仓库根目录执行 `python scripts/run_all_project_smoke_tests.py --project P10`（默认执行 `py_compile src/*.py`，预期输出 `P10: PASS`；补齐上游产物后可附加 `--full` 执行产物级检查）。在工程抽象上，总装层需统一记录数据集元信息、并行处理任务、实验追踪与质量校验规则，可参考 Hugging Face Datasets (Hugging Face 2026)、Ray Data (Ray Project 2026)、MLflow (MLflow Authors 2026) 与 Great Expectations (Great Expectations Contributors 2026) 的对象设计；基础语料进入飞轮前，也应保留类似 C4/T5 数据处理中的来源与过滤说明 (Raffel et al. 2020)。
 
 ## 1. 项目背景：端到端 LLM 数据飞轮的必要性
 
@@ -132,7 +132,7 @@ P10 关注跨项目集成度、阶段完成率、控制点覆盖、系统瓶颈�
 
 #### 4）组织边界
 
-本项目已显式纳入组织分工、共享平台收益与治理边界，但仍属于教学型最小参考实现，不应夸大为完整企业级生产平台方案。
+本项目已显式纳入组织分工、共享平台收益与治理边界，但仍属于最小参考实现，不应夸大为完整企业级生产平台方案。
 
 ### 2.3 边界说明的作用
 
@@ -296,7 +296,7 @@ PROJECT_SPECS = [
 
 端到端数据链路常被简化为一条线性流水线：原始数据 → 清洗 → 训练 → 上线 → 反馈。这种表述能够说明先后顺序，却无法回答**各环节归属哪个阶段、由谁承担主责，以及通过何种里程碑准入下一阶段**。
 
-P10 将飞轮拆分为清晰的五阶段推进体系。在配套源码 `src/build_flywheel.py` 的 P01-P09 离线基线快照中，全链路包含 `5` 个阶段，基线运行记录标记的阶段完成率为 `100.00%`，平均阶段评分为 `0.924`（五个阶段基线评分分别为 `0.87`、`0.95`、`0.89`、`0.97` 与 `0.94`）。该结果说明飞轮已形成可度量的阶段主线；进入准生产环境时，各阶段状态与评分应由自动化评测流水线实时回写，替代教学基线中的静态配置值。
+P10 将飞轮拆分为清晰的五阶段推进体系。在配套源码 `src/build_flywheel.py` 的 P01-P09 离线基线快照中，全链路包含 `5` 个阶段，基线运行记录标记的阶段完成率为 `100.00%`，平均阶段评分为 `0.924`（五个阶段基线评分分别为 `0.87`、`0.95`、`0.89`、`0.97` 与 `0.94`）。该结果说明飞轮已形成可度量的阶段主线；进入准生产环境时，各阶段状态与评分应由自动化评测流水线实时回写，替代离线基线中的静态配置值。
 
 ### 7.1 阶段化与流水线化的区别
 
@@ -548,7 +548,7 @@ bottlenecks = [
 
 *代码清单 P10-4：系统级指标汇总与瓶颈登记片段*
 
-这段逻辑将系统级判断转化为结构化指标与结构化结论，使汇总报告依托注册表、运行记录与中间产物生成，而非依赖主观归纳。需说明的是，在 P01-P09 教学基线源码中，`bottlenecks` 列表基于上游评测快照以结构化条目登记；在准生产环境中，建议改为基于阈值规则读取上游 `metrics` 自动生成瓶颈告警，再由总装层复核确认。
+这段逻辑将系统级判断转化为结构化指标与结构化结论，使汇总报告依托注册表、运行记录与中间产物生成，而非依赖主观归纳。需说明的是，在 P01-P09 离线基线源码中，`bottlenecks` 列表基于上游评测快照以结构化条目登记；在准生产环境中，建议改为基于阈值规则读取上游 `metrics` 自动生成瓶颈告警，再由总装层复核确认。
 
 ### 14.1 系统级指标的计算基础
 
@@ -626,7 +626,7 @@ def run_command(command: list[str], name: str) -> dict:
 * 通过与失败的详细信息（含返回码、标准输出与标准错误）都应进入测试报告；
 * 系统验收状态必须可追踪、可复核。
 
-在失败处理方面，上述教学精简实现直接调用 `subprocess.run` 并在主函数开头顺序加载多份 JSON 产物。实际部署至持续集成流水线时，建议为 `subprocess.run` 显式配置 `timeout` 参数并捕获 `subprocess.TimeoutExpired` 异常，同时在读取中间文件前执行存在性与格式预检，确保缺失文件或超时子进程能够返回清晰的失败诊断报告，而非中途抛出未捕获异常导致报告缺写。
+在失败处理方面，上述精简参考实现直接调用 `subprocess.run` 并在主函数开头顺序加载多份 JSON 产物。实际部署至持续集成流水线时，建议为 `subprocess.run` 显式配置 `timeout` 参数并捕获 `subprocess.TimeoutExpired` 异常，同时在读取中间文件前执行存在性与格式预检，确保缺失文件或超时子进程能够返回清晰的失败诊断报告，而非中途抛出未捕获异常导致报告缺写。
 
 进一步看，主函数联动校验了注册表、架构、边界、阶段计划、运行记录、指标与管理看板等多类产物，实现面向总装层全局一致性的交叉检查，而非孤立的单个文件抽查。
 
@@ -819,7 +819,7 @@ P10 处理的则是上述能力之间的系统级组织关系：
 
 ### 23.5 交付物与代码索引的用途
 
-上述文件均对应配套目录 `code/zh/project_10_llm_flywheel/`（环境配置见同目录 `environment.yml` 与 `environment.lock.yml`，源码讲义见 `code/zh/ipynb/p10_project_10_llm_flywheel_full_pipeline.ipynb`）。设置交付物与代码索引的目标是让读者清晰定位：
+上述文件均对应配套目录 `code/zh/project_10_llm_flywheel/`（环境配置见同目录 `environment.yml` 与 `environment.lock.yml`，交互式代码 Notebook 见 `code/zh/ipynb/p10_project_10_llm_flywheel_full_pipeline.ipynb`）。设置交付物与代码索引的目标是让读者清晰定位：
 
 * 复现与阅读时应优先查阅哪些文件；
 * 哪些脚本分别对应哪一节的架构与指标逻辑；
@@ -959,7 +959,7 @@ P10 这类总装层项目面临一项现实约束：它会同时暴露大量值�
 
 ## 专题：总装层年度推进路线
 
-P10 当前展示的是离线、教学型但结构完整的飞轮总装层。若要将其逐步推进至成熟的组织级实践，一条稳妥可行的年度推进路线可按“先统一、再门禁、后在线”的节奏分四阶段展开。
+P10 当前展示的是离线、轻量但结构完整的飞轮总装层。若要将其逐步推进至成熟的组织级实践，一条稳妥可行的年度推进路线可按“先统一、再门禁、后在线”的节奏分四阶段展开。
 
 ### 一、第一阶段：统一资产与契约
 
