@@ -297,7 +297,7 @@ Table 32-6 summarizes the corresponding comparison and engineering consideration
 | Metric | Before: manual | After: agent-assisted | Change |
 | --- | --- | --- | --- |
 | New source onboarding time | 3-5 days | 4-8 hours | -80% |
-| Parsing accuracy | 85% | 96% | +11% |
+| Parsing accuracy | 85% | 96% | +11 percentage points |
 | Rule maintenance staffing | 5 full-time engineers | 1.5 full-time engineers | -70% |
 | Human review volume | 100% full review | 15% after routing | -85% |
 | Data release cycle | 2 weeks | 3 days | -78% |
