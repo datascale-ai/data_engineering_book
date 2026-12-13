@@ -20,11 +20,11 @@ Video data; audio data; ASR; WhisperX; shot-boundary detection; temporal alignme
 
 After the processing chain from natural-language text in Parts I and II to static image-text parsing in Chapters 8 and 9, this chapter enters **temporal video and audio data engineering**.
 
-In training based on image-text pairs or frame snapshots, a model can learn object categories, scenes, and static relationships. It still struggles to understand the motion trajectory, sound-image synchronization, and temporal causality contained in an apple "falling from a table, rolling under a bed, and making an impact sound." To train models such as Sora (Brooks et al. 2024) or Gemini 1.5 Pro (Gemini Team 2024), which can process long temporal input, one must build samples that express time, action, and sound association.
+In training based on image-text pairs or frame snapshots, a model can learn object categories, scenes, and static relationships. It still struggles to understand the motion trajectory, sound-image synchronization, and temporal causality contained in an apple "falling from a table, rolling under a bed, and making an impact sound." Long-video understanding models such as Gemini 1.5 Pro (Gemini Team 2024) need understanding and retrieval samples with temporal anchors; video-generation models such as Sora (Brooks et al. 2024) need video-text conditioning pairs and data that preserves motion, shot, and temporal consistency. Their training objectives and interfaces differ, but both require explicit representations of time, action, and sound association.
 
 That means the data-engineering problem expands from two-dimensional image-text data to time and audio dimensions. Cost, quality, and alignment difficulty all rise sharply.
 
-## 10.1 Why Audio and Video Data Looks Abundant but Yields Few Usable Samples
+## 10.1 Difference Between Raw and Usable Audio-Video Data Scale
 
 Architects new to multimodal projects often assume that the web's daily supply of public video naturally forms a trainable data pool. In real pretraining preprocessing, however, teams often find that only a portion of the raw video library can enter the training framework. The usable ratio depends on source licensing, content type, resolution, audio-video synchronization, quality thresholds, and sampling standards, and cannot be estimated directly from raw storage volume.
 
@@ -61,11 +61,11 @@ Figure 10-1 illustrates the corresponding workflow or structure.
 
 ### 10.2.1 Visual Extraction: Shot-Boundary Detection and Scene Slicing
 
-Before training, very long videos, such as two-hour films, must be cut into clips of 10 to 30 seconds that are logically and visually continuous. Simple fixed-time splitting, such as cutting every 10 seconds, is undesirable because it may cut an action or sentence in half and create semantic incompleteness.
+Before training, very long videos usually need to be divided into clips that are relatively continuous in logic and camera sequence. Ten to thirty seconds can serve as an initial range for some tasks, but the range must be calibrated against event density, model context, and annotation goals. Fixed-time splitting alone is undesirable because it may cut an action or sentence in half and create semantic incompleteness.
 
 1. **Shot-boundary detection**
 
-The visual pipeline needs a fast detection node, such as dual-threshold color-histogram comparison, with a high threshold for hard cuts and a low threshold for fades or dissolves, or lightweight optical-flow difference between adjacent frames. The goal is to capture hard and soft transitions caused by camera movement or editing. Only continuous frames within the same shot are suitable as one complete knowledge concept, or event grounding unit, for pretraining a visual model.
+The visual pipeline needs a fast detection node, such as dual-threshold color-histogram comparison, with a high threshold for hard cuts and a low threshold for fades or dissolves, or lightweight optical-flow difference between adjacent frames. The goal is to capture hard and soft transitions caused by camera movement or editing. Shot boundaries are candidate cut points, not event boundaries: one event may span several shots, and one long shot may contain several events. Final segmentation should also use ASR sentence boundaries, action changes, minimum and maximum duration constraints, and cross-shot semantic similarity so that causal chains are not cut apart.
 
 Figure 10-2 illustrates the corresponding workflow or structure.
 
@@ -91,17 +91,17 @@ Figure 10-3 illustrates the corresponding workflow or structure.
 
 *Figure 10-3: Large-scale ASR extraction and temporal calibration*
 
-#### B. Denoiser layer
+#### B. Source separation and speech enhancement
 
-Not every video has studio-grade isolation. Large amounts of field data contain strong wind noise or mechanical resonance. Demucs (Défossez et al. 2019) and deep-learning source-separation algorithms can separate background music, environmental noise, and vocals from reverberant spectra.
+Not every video has studio-grade isolation. Large amounts of field data contain strong wind noise or mechanical resonance. These tasks must be separated: Demucs (Défossez et al. 2019) primarily targets music source separation, commonly producing vocals, drums, bass, and other stems; speech denoising, dereverberation, and wind-noise suppression require speech-enhancement models; environmental-sound separation requires corresponding sound-event models. Evaluation should use task-appropriate metrics such as SI-SDR, PESQ/STOI, or DNSMOS rather than treating Demucs as the default repair for every low-SNR track.
 
 #### C. Speaker diarization: who is speaking?
 
 For podcasts or multi-person meeting videos, compressing all speech into a single string prevents the model from distinguishing who asks and who answers. Diarization splits a long audio stream into speaker segments such as `[Speaker A]: 01:23-01:30` and `[Speaker B]: 01:31-01:40`.
 
-#### D. LLM-driven subtitle correction
+#### D. LLM-assisted subtitle correction candidates
 
-Raw ASR often misrecognizes specialized vocabulary in code, medicine, finance, and other domains. Industrial pipelines commonly add an LLM correction step after WhisperX output. A strong LLM receives timestamped raw ASR and a prompt such as "repair typos and punctuation according to context, but never change the original timestamps." This can reduce final word error rate. Concrete gains depend on language, noise, domain vocabulary, and ASR model version, and must be evaluated on a small sample with human-transcribed gold labels.
+Raw ASR often misrecognizes specialized vocabulary in code, medicine, finance, and other domains. An LLM can propose contextual corrections, but without the audio it may also rewrite names, numbers, or colloquial speech, so a lower word error rate cannot be assumed. The pipeline should keep timestamps in immutable structured fields, retain the original ASR, candidate text, and edit diff, and report word error rate (WER), character error rate (CER), number/entity accuracy, and timestamp error on a human-transcribed gold set before accepting corrections.
 
 ### 10.2.3 Multi-Track Temporal Alignment: Binding Subtitles, Speech, and Frames
 
@@ -149,7 +149,7 @@ Table 10-1 summarizes the corresponding comparison and engineering consideration
 
 | Defect type and manifestation | Root cause | Detection and remediation | Severity |
 | :--- | :--- | :--- | :--- |
-| **Severe audio-video mismatch**: a silent forest view while the speech track explains an FPS game. | Incorrect secondary editing or audio track bleeding during automated encoding. | **Compute feature cosine scores with pretrained discriminators**: extract CLIP visual vectors from middle frames and semantic vectors from speech/audio. If cross-modal similarity is below the warning threshold, isolate the segment and discard that time-window label. | P0: must not enter the data lake |
+| **Severe audio-video mismatch**: a silent forest view while the speech track explains an FPS game. | Incorrect secondary editing or audio track bleeding during automated encoding. | Use a jointly trained audio-video model, or a text bridge that compares an image caption with ASR or an audio caption; do not directly compare a CLIP visual vector with an arbitrary audio-encoder vector. Detect synchronized sound sources separately from semantic relatedness, and calibrate thresholds by content type. | P0: must not enter the data lake |
 | **Flicker, black screen, or extreme mosaic** | Original bitrate is too low, or transmission loss is severe. | Calculate brightness-histogram range and sharpness score, such as Laplacian variance, over the segment. If long-term black screen or blur overflow is detected, block it, log the anomaly, and trace frame extraction and decoding operators. | P1: isolate for review |
 | **Background noise overwhelms speech** | Broken microphone or high-frequency mechanical noise that cannot be separated. | Use a small model on the full-band spectrogram for SNR estimation. Speech tracks below the floor threshold should be downweighted or removed; dialogue projects usually discard them. | P2: depends on use case |
 
@@ -176,7 +176,7 @@ To decide whether a decompressed video is worth sending to the next stage, we ne
 - **Motion blur and optical-flow overload**: a violently shaking camera has high optical-flow displacement variance, lowering visual encoding quality; such clips should be removed or downweighted.
 - **SNR and clipping ratio**: detect whether environmental noise masks speech and remove harsh distorted clips.
 
-### 10.4.3 Industrial Processing Cost Breakdown
+### 10.4.3 Stage-Based Processing Cost Model
 
 Data engineers need a clear view of unit cost at each layer. Table 10-2 summarizes cost drivers and cost-reduction strategies for long-temporal audio-video processing.
 
@@ -205,19 +205,19 @@ When this temporally misaligned data was used for model training, audio-video as
 
 This case reinforces the core conclusion of Chapter 1: **without strict data preprocessing, algorithmic investment cannot compensate for fundamental data defects**.
 
-### 10.5.2 Chapter Summary and Bridge
+### 10.5.2 Connection to the Next Chapter
 
-From text cleaning in Parts I and II, to image-pixel alignment in Chapters 8 and 9, and now long-temporal video and audio data, we have systematically covered preprocessing methods for heterogeneous data: video frame extraction, ASR transcription, audio-video alignment, event labeling, and quality filtering.
+The progression from text cleaning in Parts I and II, through image-text alignment in Chapters 8 and 9, to long-temporal video and audio data in this chapter establishes a common preprocessing path for heterogeneous data, including frame extraction, ASR transcription, audio-video alignment, event labeling, and quality filtering.
 
 Video and audio pipelines solve slicing, transcription, and temporal synchronization for long-temporal samples. Multimodal training still needs to answer another question: how do image, text, audio, and video signals form stable correspondences in the same semantic space? The next chapter, **Chapter 11: Cross-Modal Alignment and Fusion**, discusses object-level, segment-level, and document-level aligned sample construction.
 
 ---
 
-## 10.6 Appendix: Frequent Audio-Video Pipeline Error Logs and Troubleshooting
+## 10.6 Common Audio-Video Pipeline Faults and Troubleshooting
 
 > The following anonymized error logs cover five core links in large-scale audio-video preprocessing: I/O, decoding, ASR alignment, diarization, and storage writing. Host names, paths, batch IDs, and metrics are illustrative and do not correspond to public incidents. Each category includes root-cause analysis and remediation, followed by a quick-reference table.
 
-### 10.6.1 I/O Avalanche: S3 Concurrent Streaming Limit Causes DataLoader Deadlock [TMP_ERR_CODE_1001]
+### 10.6.1 I/O Avalanche: S3 Concurrent Streaming Limit Causes DataLoader Deadlock [AVP_IO_TIMEOUT_001]
 
 **Symptom**: when a large GPU cluster starts, hundreds of DataLoader workers simultaneously request large MP4 chunks from S3 object storage, exhausting backbone bandwidth and node file descriptors. Training processes enter a wait state.
 
@@ -237,12 +237,12 @@ AVSync_Module: Subtitle timestamp [1.21s] completely drifts out of matched acous
 
 The log content is anonymized; metrics and paths do not correspond to a public incident.
 
-**Root cause and fix**
+**Root cause and remediation example**
 
-- **Root cause**: no randomized exponential backoff; all workers request large chunks in the same millisecond.
-- **Fix**: add `jitter_sleep(0-500ms)` retry logic in the PyTorch DataLoader; raise file descriptor limits with `ulimit -n 1048576`; reduce S3 block size from 128 MB to 2 MB and prewarm data to local NVMe through an edge caching layer.
+- **Root cause**: the workers use no randomized exponential backoff and issue large requests at nearly the same time.
+- **Remediation**: add randomized retry backoff to the PyTorch DataLoader; adjust file-descriptor limits together with operating-system and container-runtime settings; replace large concurrent reads with smaller chunks and, where appropriate, prewarm data to local NVMe through an edge cache. Backoff windows, descriptor limits, and chunk sizes must be determined from cluster scale, storage throttling policy, and stress tests.
 
-### 10.6.2 NVDEC OOM: GPU Hardware Decoder Out of Memory [TMP_ERR_CODE_2001]
+### 10.6.2 NVDEC OOM: GPU Hardware Decoder Out of Memory [AVP_NVDEC_OOM_002]
 
 **Symptom**: when NVIDIA NVDEC decodes high-resolution 4K videos concurrently, GPU memory is exhausted, decoding stops, and training nodes are affected.
 
@@ -253,7 +253,7 @@ Listing 10-2 shows an example error log for NVDEC concurrent decoding OOM.
 ```text
 [FATAL] node-007.gpu-cluster.internal:
 NVDecCreateDecoder failed: CUDA_ERROR_OUT_OF_MEMORY (error 2)
-Video resolution 3840x2160 exceeds NVDEC hardware capability on A100-40GB.
+Video resolution 3840x2160; concurrent decode surfaces and frame buffers exceed the configured memory budget.
 cudaMemcpy failed during frame copy: cudaErrorIllegalAddress
 Decoder context invalidated. All queued frames dropped (estimated loss: 2.3TB).
 ```
@@ -264,12 +264,12 @@ The log content is anonymized; hardware limits must be based on actual device sp
 
 **Root cause and fix**
 
-- **Root cause**: 4K resolution exceeds the per-instance NVDEC capacity; concurrent decoding has no memory quota isolation.
-- **Fix**: force downsampling to 1080p before decoding, such as `-vf scale=1920:1080`; limit maximum concurrent decode streams per GPU, with H100 often using <= 24 1080p streams as an illustrative guideline; use DALI `VideoReader` instead of OpenCV to gain built-in memory quota management.
+- **Root cause**: 4K resolution does not by itself exceed A100 NVDEC capability. More commonly, concurrent decode surfaces, output frame buffers, color conversion, and post-processing tensors jointly exhaust the memory budget. The actual limit also depends on codec, profile, bit depth, resolution, frame rate, and driver or SDK version.
+- **Remediation**: check the hardware combination against the NVIDIA Video Codec SDK support matrix and stress-test concurrency on the target video set; limit in-flight decode surfaces and queue length. If the workflow needs only 1080p, decode first and then apply `scale=1920:1080`; ordinary `scale` must not be described as running before decode. DALI `VideoReader` can pipeline reads, but the application must still monitor and constrain memory use.
 
-### 10.6.3 ASR Temporal Drift: WhisperX Timestamp Offset in Long Videos [TMP_ERR_CODE_3001]
+### 10.6.3 ASR Temporal Drift: WhisperX Timestamp Offset in Long Videos [AVP_ASR_DRIFT_003]
 
-**Symptom**: when ASR is run on videos longer than 30 minutes, WhisperX timestamps drift in the second half, sometimes by 8-12 seconds, making audio-video alignment fail.
+**Symptom**: during ASR transcription of long videos, WhisperX timestamps can accumulate an offset in later segments and may eventually invalidate audio-video alignment.
 
 Listing 10-3 shows an example error log for WhisperX timestamp drift.
 
@@ -288,12 +288,12 @@ The log content is anonymized; drift thresholds should be calibrated through sam
 
 **Root cause and fix**
 
-- **Root cause**: WhisperX uses VAD to slice speech; silence may be skipped incorrectly, causing cumulative timestamp drift. BGM mixing in long videos interferes with VAD decisions.
-- **Fix**: force videos longer than 15 minutes into 10-minute subsegments before transcription; run Demucs vocal separation before VAD; use a 30-second sliding window to validate timestamp anchors and trigger realignment when drift exceeds 0.5 seconds.
+- **Root cause**: VAD silence removal should not itself create cumulative drift when segment offsets are correctly mapped back to the original audio timeline. Investigation should cover segment-start offset restoration, container presentation timestamps and time base, resampling clocks, sample-rate metadata, and forced-alignment failures. Background music is only one possible interference factor.
+- **Remediation**: record the original presentation timestamps and time base, sample rate, global start time of every segment, and alignment-model output. Use audible playback anchors to locate the first offset, and then choose evidence-based resegmentation, coordinate correction, speech enhancement, or realignment. Window size and drift thresholds require calibration through sampled playback and downstream evaluation.
 
-### 10.6.4 Diarization Crash: Memory Leak Causes OOM [TMP_ERR_CODE_4001]
+### 10.6.4 Diarization Crash: Persistent Memory Growth Causes OOM [AVP_DIAR_OOM_004]
 
-**Symptom**: when pyannote-audio (Bredin et al. 2020) diarization runs in bulk for a long time, process memory increases linearly by batch. After roughly four hours, the system OOM killer terminates the process and all processed results are lost.
+**Symptom**: during long-running bulk pyannote-audio (Bredin et al. 2020) diarization, process memory grows across batches until the system OOM killer terminates the worker.
 
 Listing 10-4 shows an example error log for diarization memory leakage.
 
@@ -302,8 +302,8 @@ Listing 10-4 shows an example error log for diarization memory leakage.
 ```text
 [ERROR] diarization_worker_12: Killed by OOM Killer (signal 9).
 Process memory at kill time: 187.3 GB / 192 GB RAM.
-pyannote.audio: SpeakerDiarization pipeline not released between batches.
-torch.nn.Module references retained in embedding cache (est. leak: 2.1 GB/batch).
+Memory growth observed across batches; allocation source not yet identified.
+Inspect CPU objects, GPU allocator state, retained graphs, caches, and queue depth.
 Unprocessed queue depth at crash: 3,421 audio segments (est. 68h audio).
 ```
 
@@ -313,10 +313,10 @@ The log content is anonymized; memory watermarks and batch sizes should be stres
 
 **Root cause and fix**
 
-- **Root cause**: the pyannote pipeline object is not explicitly destroyed between batches, embedding cache accumulates, and PyTorch graphs are not released.
-- **Fix**: after each batch, call `del pipeline; torch.cuda.empty_cache(); gc.collect()`; run each diarization batch in an independent subprocess with `multiprocessing.spawn` so the process exit releases memory; cap audio duration per batch, for example at two hours.
+- **Root cause**: resident-memory growth alone does not establish a pyannote leak or prove that the pipeline was not destroyed. Memory profiling must distinguish CPU objects, GPU allocator caching, retained computation graphs, result caches, and queue backlogs, and confirm that inference or no-gradient mode is active.
+- **Remediation**: reuse the loaded pipeline, bound caches, queue depth, and audio volume per batch, and record memory watermarks at each stage. Process isolation and scheduled worker restarts are appropriate only after a version-specific third-party leak has been demonstrated. Rebuilding the pipeline after every batch materially reduces throughput and should not be the default.
 
-### 10.6.5 WebDataset Write Collision: Concurrent Writes Corrupt a Shard [TMP_ERR_CODE_5001]
+### 10.6.5 WebDataset Write Collision: Concurrent Writes Corrupt a Shard [AVP_SHARD_CORRUPT_005]
 
 **Symptom**: in final packaging, multiple worker processes concurrently write to the same `.tar` shard, corrupting its structure. Training-time DataLoader then fails to parse it.
 
@@ -337,9 +337,9 @@ The log content is anonymized; production environments should combine shard writ
 **Root cause and fix**
 
 - **Root cause**: no write lock or per-shard assignment; multiple processes write to one file, interleaving byte streams.
-- **Fix**: allocate an independent shard file per worker, named by `worker_id`; merge in the main process after writing or upload directly to S3; use `wids` (WebDataset Indexed Shards) instead of `.tar` when safe random writes and indexing are needed.
+- **Remediation**: assign each worker an independent temporary shard, let one writer finalize it, and use an atomic rename. Generate a checksum and manifest before uploading to object storage, then verify both. An index may be generated after shard completion when random access is needed, but an index format does not make concurrent writes to the same TAR safe.
 
-## 10.6.6 Frequent Error Quick Reference
+### 10.6.6 Common Fault Types and Remediation Strategies
 
 Table 10-3 summarizes the corresponding comparison and engineering considerations.
 
@@ -349,20 +349,19 @@ The error codes and remediation strategies summarize anonymized engineering patt
 
 | Error code | Error type | Trigger | One-line fix |
 | :--- | :--- | :--- | :--- |
-| TMP_ERR_CODE_1XXX | S3/I/O timeout | Large-scale concurrent streaming without jittered backoff | Add jitter sleep and edge-cache prewarming |
-| TMP_ERR_CODE_2XXX | NVDEC OOM | Unlimited concurrent 4K decoding | Downsample to 1080p and cap stream concurrency |
-| TMP_ERR_CODE_3XXX | ASR temporal drift | Long-video VAD incorrectly skips silence | Segment transcription and sliding-window timestamp validation |
-| TMP_ERR_CODE_4XXX | Diarization OOM | Pipeline object not released between batches | Subprocess isolation and explicit `gc.collect` per batch |
-| TMP_ERR_CODE_5XXX | Shard corruption | Multiple processes write one `.tar` | One shard per worker, then main-process merge |
-| TMP_ERR_CODE_6XXX | Audio-video mismatch hallucination | BGM mixed into training corpus | Set CLIP/SigLIP cross-modal cosine filtering watermarks according to the project baseline |
-| TMP_ERR_CODE_7XXX | Decoded frames out of order | ffmpeg seek precision issue | Put `-ss` before the input argument |
-| TMP_ERR_CODE_8XXX | Low-SNR audio track | Field noise exceeds the project noise watermark | Demucs separation and task-specific SNR discard thresholds |
+| AVP_IO_TIMEOUT | S3/I/O timeout | Large-scale concurrent streaming without jittered backoff | Add randomized backoff and edge-cache prewarming |
+| AVP_NVDEC_OOM | NVDEC OOM | Decode surfaces, frame buffers, and post-processing tensors exceed the budget | Stress-test codec settings and bound in-flight surfaces and concurrency |
+| AVP_ASR_DRIFT | ASR temporal drift | Time-base, sample-rate, segment-offset, or forced-alignment error | Record global anchors and locate the first offset |
+| AVP_DIAR_OOM | Diarization OOM | Cache, graph, object, or queue growth | Profile memory; use inference mode and bound caches and queues |
+| AVP_SHARD_CORRUPT | Shard corruption | Multiple processes write one `.tar` | One temporary shard per worker, atomic finalization, and checksum verification |
 
 ## Chapter Summary
 
-This chapter extended data engineering from static image-text data to long-temporal data with time and audio dimensions. The core conclusion is that video and audio "look abundant but yield few usable samples": dimensionality grows from $(W{\times}H{\times}C)$ to $(T{\times}W{\times}H{\times}C)$, and static redundancy, audio-video separation, and decoding I/O bottlenecks make the truly usable share of raw material quite low. To address this, the chapter built a three-track parallel pipeline across visual, acoustic, and text streams: on the visual side, shot-boundary detection slices semantically continuous segments and DINOv2 feature displacement drives adaptive frame sampling; on the acoustic side, WhisperX transcription, Demucs denoising, speaker diarization, and LLM subtitle correction extract and clean speech; finally, temporal anchors lock subtitles, waveforms, and key frames onto the same timeline and package them as multi-track mixed JSONL samples.
+This chapter decomposed video and audio preprocessing into visual, acoustic, and text tracks. The visual track performs shot segmentation and key-frame extraction; the acoustic track performs denoising, speech recognition, and speaker diarization; the text track performs subtitle correction, event description, and timestamp normalization. Stable sample identifiers, a shared time base, and explicit linkage fields reunite the three tracks.
 
-On this basis, the chapter added dense event labeling, audio-video mismatch detection, and engineering governance around decoding hardware (NVDEC/DALI), visual/acoustic quality scoring, and staged cost drivers. The anonymized postmortem of a 30 ms reading-offset accumulation showed how missing temporal alignment can damage training signals. The three-track samples in this chapter solve slicing and synchronization for long-temporal signals, but how images, text, audio, and video form stable correspondences in one semantic space still requires dedicated alignment and fusion design. That is the topic of the next chapter.
+Quality evaluation must cover decode integrity, static redundancy, acoustic quality, transcription quality, audio-video synchronization, and cross-modal semantic consistency. Hardware decoding, batching, and sharded formats can increase throughput, but they do not replace rights review, privacy checks, or sampled human inspection. Cost estimates should record decoding, frame extraction, ASR, model scoring, storage, network transfer, and retry costs separately.
+
+The anonymized composite case and fault logs show that temporal drift, resource exhaustion, random-access requirements, and concurrent writes are distinct failure classes. They require separate controls based on timeline validation, resource monitoring, read strategy, and shard ownership. Chapter 11 builds on these unimodal outputs to examine cross-modal alignment and fusion.
 
 ## References
 

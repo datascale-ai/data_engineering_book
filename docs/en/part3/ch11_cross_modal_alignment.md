@@ -83,7 +83,7 @@ The purpose is to establish a stable correspondence between visual regions and t
 
 This is the level emphasized in Chapter 10. It introduces **unequal-length cross-modal conversion**: a 3.5-second video segment may contain 105 frames and 3.5 seconds of audio, but correspond to only one short sentence such as `"The white car drives down the street."`
 
-How do 105 visual frames correspond to 7 English words? Data engineers often use compute-intensive DTW (Dynamic Time Warping) or complex attention-map-based soft association to cut the sequence. Standard DTW (Sakoe and Chiba 1978) has time and space complexity of O(N x M): when both the frame sequence and word sequence are long, matrix memory grows rapidly with their product. Production systems therefore commonly use **FastDTW** (Salvador and Chan 2007), a linear-complexity approximation, and limit segment length or downsample according to memory budget; see the OOM case in Section 11.6.4. This alignment layer allows small temporal tolerance, but the tolerance window must be calibrated by task type and manual playback, and it must not tolerate causal reversal or time-order confusion.
+Frame sequences, audio segments, and text tokens usually have different lengths. Dynamic time warping (DTW), forced alignment, or attention-based soft association can establish segment mappings. Standard DTW (Sakoe and Chiba 1978) has time and space complexity of O(N x M), so matrix cost grows rapidly with sequence length. Approximate methods such as FastDTW (Salvador and Chan 2007) can reduce computation and storage for particular configurations, but approximation error and implementation-specific complexity claims must be validated rather than treated as universal linear guarantees. Window constraints, downsampling, and segmentation can also reduce resource use; see Section 11.6.4. Permitted temporal offsets require task-specific calibration and explicit checks for causal reversal.
 
 #### 3. Document-level / macro-alignment: long-context interleaved fusion
 
@@ -107,7 +107,7 @@ After alignment levels are clear, the next step is to package signals into data 
 
 ### 11.3.1 Unified Representation and Placeholder Engineering
 
-The LLM backbone usually interfaces through discrete token sequences, so image, audio, and video features must enter the training stream through placeholder engineering and quantization. After features are extracted by VQ-VAE (van den Oord et al. 2017) or a discrete autoencoder, continuous visual or acoustic tensors can be represented as discrete IDs, such as mapping image patches to `<IMG_TK_451>`.
+The LLM backbone usually interfaces through discrete token sequences, but multimodal architectures do not use one uniform mechanism for visual and acoustic inputs. Some generative architectures use VQ-VAE (van den Oord et al. 2017) or a discrete autoencoder to represent continuous signals as discrete IDs. Many understanding models retain continuous features and inject them through projection layers, cross-attention, or modality adapters. Placeholders identify modality positions and boundaries; they must not be conflated with the underlying feature representation.
 
 In synthetic training streams, JSON samples usually do not directly store massive floating-point matrices. Instead, they use explicit placeholders. Listing 11-1 shows a multimodal JSONL schema fragment.
 
@@ -116,7 +116,7 @@ In synthetic training streams, JSON samples usually do not directly store massiv
 {
   "id": "mm_00483921",
   "modalities": ["image", "text"],
-  "content": "<|image_start|> <IMG_TK_451> <IMG_TK_882> <|image_end|> This is a cute cat.",
+  "content": "<|image_start|><|image_feature|><|image_end|> This is a cat.",
   "visual_features_path": "s3://multimodal-bucket/features/cat_001.pt"
 }
 ```
@@ -218,7 +218,7 @@ Before sending a multimodal dataset to the training cluster, review the followin
 - [ ] **Alignment leakage prevention**: when augmentations such as flipping or cropping are applied, are text descriptions such as left/right relations and BBox coordinates updated at the same time?
 - [ ] **Temporal-anchor validation**: after audio-video segmentation, have global timestamps been sampled to ensure there is no offset or reversal?
 - [ ] **Negative-sample difficulty distribution**: has the similarity distribution of in-batch negatives been checked? Is the threshold so high that true positives are killed as false negatives?
-- [ ] **Format sentinel integrity**: are placeholders such as `<IMG_TK>` in JSONL accidentally HTML-escaped? Does every segment contain `<|image_start|>`?
+- [ ] **Format sentinel integrity**: do JSONL modality placeholders match the model interface contract? Are start and end sentinels paired, and do feature paths, modality order, and feature counts agree?
 - [ ] **Data-mix safety net**: does the training package retain high-quality pure-text, code, or mathematical corpora to monitor and mitigate cross-modal forgetting?
 
 ### 11.5.5 Part III Summary and Bridge to Part IV
@@ -229,7 +229,7 @@ Perception is only the first step. A pretrained model still needs explicit instr
 
 ---
 
-## 11.6 Appendix: Frequent Cross-Modal Alignment Error Logs and Troubleshooting
+## 11.6 Common Cross-Modal Alignment Faults and Troubleshooting
 
 > The following anonymized logs cover five core links: alignment loss divergence, BBox coordinate mismatch, negative-sample contamination, DTW memory overflow, and multimodal token-format errors. Host names, paths, batch IDs, and metrics are illustrative and do not point to public reproducible incidents.
 
@@ -256,8 +256,8 @@ The log content is anonymized and is intended to illustrate troubleshooting patt
 
 **Root cause and fix**
 
-- **Root cause**: a tiny number of abnormal samples with squealing noise or all-black frames enter the batch, triggering zero-division polarization in cross-attention weights. Noisy negatives also interfere with contrastive loss.
-- **Fix**: add a high-pass cosine clipping filter before fusion and force L2 norm clipping, for example max norm 10; remove all corrupted samples from the hard-negative pool, such as CLIP-Score < 0.1 or audio SNR < 5 dB; enable gradient clipping with `max_norm=1.0`.
+- **Root cause**: the log is insufficient to attribute NaN uniquely to all-black frames, squealing audio, or noisy negatives. Investigation must also cover zero or non-finite input features, missing epsilon in normalization, temperature parameters and loss scaling, mixed precision, masks, gradients, and the exact anomalous batch.
+- **Remediation**: apply `isfinite`, minimum-norm, and modality-completeness checks before fusion; add a tested epsilon to normalization; isolate the anomalous batch and reproduce data, forward, and backward paths separately. Feature clipping, sample thresholds, and gradient clipping should be adopted only after validation, with values calibrated for the target model and dataset rather than treated as universal constants.
 
 ### 11.6.2 BBox Coordinate Flip Causes Object-Level Alignment Failure [ERR_CROSS_MDL_OBJ_FLIP_002]
 
@@ -331,7 +331,7 @@ The log content is anonymized; window size and downsampling strategy should be s
 **Root cause and fix**
 
 - **Root cause**: standard DTW has O(N x M) time and space complexity. A matrix for 4500 frames by 6200 words reaches about 94 GB; input length was not capped.
-- **Fix**: force clips longer than 60 seconds to be cut into 30-second subsegments before DTW; use FastDTW, a linear-complexity approximation; set a maximum memory quota, such as 32 GB, per DTW worker and trigger downsampling rather than direct OOM.
+- **Remediation**: split long sequences according to memory budget and playback-quality requirements; evaluate constrained-window DTW or an approximate method such as FastDTW; and enforce per-worker memory limits that trigger downsampling or quarantine before OOM. Segment length, memory quota, and approximation tolerance must be determined through stress testing.
 
 ### 11.6.5 Multimodal Token Format Error Causes Placeholder Parsing Failure [ERR_CROSS_MDL_TOKEN_FMT_005]
 
@@ -343,7 +343,7 @@ Listing 11-6 shows an anonymized placeholder parsing failure log.
 ```text
 [ERROR] multimodal_dataloader_worker_3:
 Token index 152104 out of vocabulary range (vocab_size=128256).
-<IMG_TK_451> placeholder decoded as raw text token, bypassing vision encoder.
+<|image_feature|> placeholder decoded as raw text token, bypassing vision encoder.
 JSONL sample malformed: missing <|image_start|> sentinel in sample_id: mm_00483921.
 Affected batch: 256 samples. Training step 28,441 aborted.
 ```
@@ -354,10 +354,10 @@ The log content is anonymized; production environments should freeze placeholder
 
 **Root cause and fix**
 
-- **Root cause**: the JSONL packing script HTML-escaped placeholders containing special characters such as `<`, `>`, and `|`, producing `&lt;` and similar strings that the tokenizer cannot recognize. Some samples also missed the `<|image_start|>` prefix.
-- **Fix**: serialize placeholder fields with `ensure_ascii=False` and skip HTML escaping; add assertions in DataLoader `__getitem__` to ensure each multimodal sample contains paired `<|image_start|>...<|image_end|>` sentinels; build an ingestion linter that scans 100% of JSONL files for placeholder integrity.
+- **Root cause**: a web-template stage or generic sanitizer escaped or rewrote placeholders containing `<`, `>`, and `|`; some samples also omitted start or end sentinels. `ensure_ascii=False` only controls how non-ASCII characters are represented in JSON and does not prevent HTML escaping.
+- **Remediation**: declare placeholders as protected schema fields and exclude them from generic HTML sanitization; validate paired sentinels, modality counts, feature paths, and feature shapes in the DataLoader; scan the complete dataset with a contract linter and run serialization-deserialization round-trip tests before release.
 
-### 11.6.6 Frequent Error Quick Reference
+### 11.6.6 Common Fault Types and Remediation Strategies
 
 Table 11-4 summarizes the corresponding comparison and engineering considerations.
 
@@ -367,17 +367,17 @@ The error types and remediation strategies summarize anonymized engineering patt
 
 | Error code | Error type | Trigger | One-line fix |
 | :--- | :--- | :--- | :--- |
-| ERR_CROSS_MDL_FUSION_7XXXX | Contrastive Loss NaN | Noise samples trigger attention zero-division | Feature norm clipping plus gradient clipping |
+| ERR_CROSS_MDL_FUSION_7XXXX | Contrastive Loss NaN | Non-finite features, normalization, precision, mask, or gradient anomaly | Isolate the batch; validate finite values, normalization, and precision settings |
 | ERR_CROSS_MDL_OBJ_FLIP | BBox coordinate flip | BBox not updated after geometric augmentation | Bind transforms with Albumentations BboxParams |
 | ERR_CROSS_MDL_HARD_NEG | False-negative contamination | Hard-negative threshold too aggressive | Two-stage filtering and ratio cap |
-| ERR_CROSS_MDL_DTW_OOM | DTW OOM | Long segment creates O(N x M) matrix beyond memory | Slice clips and use FastDTW approximation |
-| ERR_CROSS_MDL_TOKEN_FMT | Placeholder parsing failure | Placeholder was HTML-escaped | `ensure_ascii=False` plus ingestion linter |
+| ERR_CROSS_MDL_DTW_OOM | DTW OOM | Long segment creates O(N x M) matrix beyond memory | Use bounded windows, segmentation, downsampling, or a validated approximation |
+| ERR_CROSS_MDL_TOKEN_FMT | Placeholder parsing failure | Placeholder escaped, rewritten, or missing | Protected field, contract validation, and round-trip test |
 | ERR_CROSS_MDL_TEMPORAL | Temporal causal reversal | Offset from eventually consistent database writes | Strongly consistent storage and global timestamp constraints |
 | ERR_CROSS_MDL_MIRROR | Medical-image mirror pollution | Scanner physical output not corrected | Orientation metadata validation and fixed direction |
 
 ## Chapter Summary
 
-As the closing chapter of Part III, this chapter argued that cleaning each modality separately does not automatically create cross-modal reasoning ability: if images, text, and audio lack rigid semantic, spatial, or temporal bindings, contrastive learning reinforces false associations and triggers cross-modal hallucination. To address the heterogeneity gap, the chapter established a three-level alignment framework across object, segment, and document levels. Object-level alignment anchors BBox coordinates to words; segment-level alignment uses DTW/FastDTW to map unequal-length frames, waveforms, and text; document-level alignment interleaves image, text, and audio signals within long-context windows. In engineering implementation, placeholders and feature paths decouple representations, ablation studies determine multimodal mixing to suppress cross-modal forgetting, and five hard-negative mining methods expose their false-negative risks.
+As the closing chapter of Part III, this chapter showed that cleaning each modality separately does not establish cross-modal supervision. It organized alignment into object, segment, and document levels. Object-level alignment connects regions and words; segment-level alignment maps unequal-length frames, waveforms, and text through validated temporal methods; document-level alignment preserves interleaved order and references across long contexts. In implementation, representation interfaces, placeholders, feature versions, data mixing, and hard-negative policies require explicit validation and provenance records.
 
 On the quality side, this chapter mapped cross-modal recall, temporal continuity, hallucination rate (CHAIR), and entailment conflict rate to governance actions. Through three postmortems, it showed how geometric augmentation, weakly consistent storage, and templated annotations can pollute alignment relationships through body-side mismatch, segment offset, and intersection semantic mismatch. At this point, multimodal data engineering has moved from "are the samples clean" to "do modalities have verifiable supervision relationships"; the next part turns to instruction-alignment data systems such as SFT, preference data, and human feedback.
 

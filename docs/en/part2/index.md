@@ -16,7 +16,7 @@ The goal is not to list tools, but to establish a reusable engineering judgment 
 
 ## Prerequisites
 
-Readers should understand the data lifecycle, quality dimensions, cost governance, and stack layering introduced in Part I. Readers with traditional ETL, data lake, or machine-learning data processing experience may focus on the differences introduced here: copyright and license boundaries for training corpora, benchmark contamination, offline tokenization, sequence packing, cross-node data loaders, and data-version rollback.
+Readers should understand the data lifecycle, quality dimensions, cost governance, and stack layering introduced in Part I. Readers with traditional extract-transform-load (ETL), data lake, or machine-learning data processing experience may focus on the differences introduced here: copyright and license boundaries for training corpora, benchmark contamination, offline tokenization, sequence packing, cross-node data loaders, and data-version rollback.
 
 ## Chapter Logic
 
@@ -26,7 +26,7 @@ This part grounds the quality framework from Part I in the production flow of te
 
 ## Terminology Conventions
 
-This part uses "pre-training corpus" to refer to text data assets before they enter foundation-model training, "data source" to refer to corpus origins and their licensing boundaries, and "cleaning, deduplication, and decontamination" to distinguish quality filtering, duplicate control, and benchmark-contamination removal. When discussing tokens, tokenization, serialization, and efficient loading, the purpose should be understood as converting text assets into inputs that training systems can consume stably, not reducing data engineering to file processing.
+This part uses "pre-training corpus" to refer to text data assets before they enter foundation-model training, "data source" to refer to corpus origins and their licensing boundaries, and "cleaning, deduplication, and decontamination" to distinguish quality filtering, duplicate control, and benchmark-contamination removal. When discussing tokens, tokenization, serialization, and efficient loading, the purpose should be understood as converting text assets into inputs that training systems can consume stably, not reducing data engineering to file processing. Each chapter expands a technical abbreviation at its first occurrence before using the abbreviation alone.
 
 ## Part Contents
 

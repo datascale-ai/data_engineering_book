@@ -196,19 +196,29 @@ from datasketch import MinHash, MinHashLSH
 def build_minhash(text: str, num_perm: int = 128) -> MinHash:
     m = MinHash(num_perm=num_perm)
     tokens = re.findall(r"[\u4e00-\u9fff]|[A-Za-z0-9_]+", text.lower())
-    for token in tokens:
-        m.update(token.encode('utf-8'))
+    if not tokens:
+        raise ValueError("text contains no valid tokens")
+    if len(tokens) < 5:
+        shingles = {" ".join(tokens)}
+    else:
+        shingles = {" ".join(tokens[i:i + 5]) for i in range(len(tokens) - 4)}
+    for shingle in shingles:
+        m.update(shingle.encode("utf-8"))
     return m
 
 # Example threshold is for demonstration only; production thresholds must be calibrated
 # by language, task, and false-rejection cost.
 calibrated_threshold = 0.8
 lsh = MinHashLSH(threshold=calibrated_threshold, num_perm=128)
+documents = {"doc-a": "model training requires stable data quality", "doc-b": "stable data quality supports model training"}
+for doc_id, text in documents.items():
+    lsh.insert(doc_id, build_minhash(text))
+candidate_ids = lsh.query(build_minhash("stable data quality supports model training"))
 ```
 
 *Listing 2-3: Example of approximate duplicate detection using MinHash LSH*
 
-In production, record the threshold, partitioning strategy, and sampling review results.
+If a short text produces an empty shingle set, it receives the same empty MinHash signature as every other such text and can be misclassified as a duplicate. The example treats a non-empty sequence shorter than five tokens as one shingle. Production systems should calibrate a separate short-text policy and record why empty texts were filtered.
 
 **3. Benchmark Contamination**
 

@@ -72,19 +72,19 @@ The three-layer taxonomy positions mainstream sources by processing complexity, 
 
 **Open web** is the largest and most difficult source category, represented by Common Crawl. Since 2008, Common Crawl has continuously crawled the web and released monthly snapshots containing billions of pages. Its accumulated scale is beyond the petabyte level, and many large pre-training corpora use it as an upstream source. Raw web quality varies dramatically: according to FineWeb, a limited portion of raw Common Crawl is dense body text, while large portions are navigation, ads, SEO spam, JavaScript, and boilerplate. Strict cleaning is mandatory.
 
-**Forums and Q&A** include Reddit, StackOverflow, Zhihu, Quora, and similar platforms. Their value is natural interaction around real questions: follow-ups, corrections, debate, and community explanations. This is useful for conversational ability and question-understanding. StackOverflow remains especially important for code and technical reasoning. The practical caveat is access: many platforms tightened or monetized APIs in 2023-2024, making acquisition more difficult.
+**Forums and Q&A** include Reddit, StackOverflow, Zhihu, Quora, and similar platforms. Their questions, follow-ups, corrections, and community discussions can provide candidate material for conversational and technical question-answering tasks. Before collection, teams must check platform terms of service, API policies, post-level licenses, and user-privacy requirements; these conditions vary by platform and can change over time.
 
 **Encyclopedias and structured knowledge** include Wikipedia, Wikidata, and domain wikis. Wikipedia is a near-universal component of pre-training mixtures because it is multilingual, dense, and relatively fact-oriented. It may only represent 1-3% of a training corpus by volume, yet it often contributes disproportionately to factual reliability.
 
-**Code** comes from open-source repositories on GitHub/GitLab and from curated datasets such as The Stack. Code data improves code generation and often transfers positively to natural-language reasoning, likely because code forces structured logic. The Stack is valuable because it organizes hundreds of languages and provides license-filtered versions that retain permissive licenses such as MIT and Apache-2.0.
+**Code** comes from repositories on GitHub or GitLab and from curated datasets such as The Stack. Code data can improve code generation and understanding; transfer to natural-language reasoning depends on the training and evaluation setting. Different versions and subsets of The Stack use different license-detection, filtering, and opt-out mechanisms, so the project cannot be described as containing only MIT- or Apache-2.0-licensed material. A production pipeline should pin the dataset version, retain repository- and file-level provenance, and review license compatibility, dependencies, platform terms, and redistribution conditions.
 
 **Academic papers** include arXiv, PubMed Central, and Semantic Scholar-derived collections. Their knowledge density is extremely high, especially for science, medicine, mathematics, and engineering. arXiv is accessible through an API, but commercial training use still requires careful license review because paper-level licenses differ and have tightened over time.
 
-**Books** offer high language quality, long-context structure, narrative continuity, and deep knowledge. They also carry the highest copyright risk. The Books3 subset in The Pile triggered multiple lawsuits, including litigation involving Meta's LLaMA. Safer approaches include Project Gutenberg for public-domain works or direct licensing from publishers.
+**Books** offer high language quality, long-context structure, narrative continuity, and deep knowledge, but they also present substantial copyright risk. Historical collections such as Books3 are useful as risk cases rather than default source recommendations. Candidate public-domain works from Project Gutenberg or Internet Archive still require item-, edition-, jurisdiction-, and platform-term review; alternatively, teams can obtain explicit licenses from publishers or rights holders.
 
-**Enterprise proprietary data** is the key differentiator for vertical models. Technical documents, knowledge bases, support tickets, compliance manuals, and SOPs are often dense, structured, and highly relevant. They also contain trade secrets and internal privacy risks, so they require authorization, permission review, and PII removal before training use.
+**Enterprise proprietary data** can differentiate vertical models. Technical documents, knowledge bases, support tickets, compliance manuals, and SOPs are often dense and task-relevant, but internal accessibility does not itself authorize model training. Such data requires purpose-specific approval, access control, contract and third-party-content review, and personal-information handling before use.
 
-**User feedback and online interaction** form the core of a data flywheel after a model is deployed. Real user conversations, corrections, dissatisfaction signals, and preference labels can feed SFT or RLHF. These records are scarce and valuable, but they are also highly privacy-sensitive and must be governed by consent and redaction.
+**User feedback and online interaction** may support post-deployment improvement. Conversations, corrections, dissatisfaction signals, and preference labels can enter SFT or RLHF datasets only when notice, authorization or another valid processing basis, purpose limitation, data minimization, and redaction requirements are satisfied. These records must not be assumed to be available for training by default.
 
 ### 4.2.2 Source Type, License, and Risk Matrix
 
@@ -94,17 +94,17 @@ License risk should be assessed against specific source terms, robots.txt, servi
 
 *Table 4-1: Source type, license, and risk matrix*
 
-| Source type | Representative sources | License pattern | Commercial risk | Knowledge density | Scale potential |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Open web | Common Crawl, RefinedWeb | CC-BY / mixed page licenses | Medium: page-specific | Low to medium | PB-level |
-| Forums and Q&A | Reddit, StackOverflow, Zhihu | Platform terms | Medium: APIs tightened | Medium | TB-level |
-| Encyclopedias | Wikipedia, Wikidata | CC-BY-SA 4.0 | Low | High | Hundreds of GB |
-| Open-source code | GitHub, The Stack | MIT / Apache-2.0 after filtering | Low with license filtering | High | Several TB |
-| Academic papers | arXiv, PubMed | CC-BY / OA with restrictions | Medium: paper-level review | Very high | Hundreds of GB |
-| Copyright books | Books3, Z-Library | Protected by default | High | Very high | Hundreds of GB |
-| Public-domain books | Project Gutenberg, Archive.org | Public domain | Very low | High | Several GB |
-| Enterprise data | Knowledge bases, docs, tickets | Private authorization | Low after internal approval | Very high | Project-specific |
-| User conversations | Product feedback, logs | Consent/privacy terms | Medium: PII-sensitive | High | Product-specific |
+| Source type | Representative sources | Platform or container conditions | Item-level rights status | Primary risk | Knowledge density | Scale potential |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Open web | Common Crawl, RefinedWeb | Dataset-access terms do not replace page-level rights | Copyright, privacy, and contract restrictions require page-level assessment | High: mixed provenance and rights status | Low to medium | PB-level |
+| Forums and Q&A | Reddit, StackOverflow, Zhihu | Platform terms and API policies | Post licenses, user authorization, and privacy require separate checks | Medium to high: changing terms and personal information | Medium | TB-level |
+| Encyclopedias | Wikipedia, Wikidata | Project license and attribution/share-alike conditions | Entries and media files may use different licenses | Medium: license compatibility and notice obligations | High | Hundreds of GB |
+| Open-source code | GitHub, The Stack | Hosting or dataset terms | Repository, file, and dependency licenses require separate checks | Medium: detection error and redistribution conditions | High | Several TB |
+| Academic papers | arXiv, PubMed Central | Platform-access conditions | Per-paper license, version, and third-party figure rights | Medium to high: open access does not imply one uniform license | Very high | Hundreds of GB |
+| Copyrighted books | Licensed collections or third-party compilations | Database-access terms | Work-level rights or separate authorization must be confirmed | High: work copyright and compilation provenance | Very high | Hundreds of GB |
+| Public-domain candidates | Project Gutenberg, Internet Archive | Platform-access and territorial conditions | Public-domain status, edition, and jurisdiction require item-level checks | Medium: repository inclusion is not a public-domain guarantee | High | Project-specific |
+| Enterprise data | Knowledge bases, document systems, tickets | Internal policy and contractual authorization | May contain employee data, trade secrets, and third-party material | Medium to high: internal access does not authorize training | Very high | Project-specific |
+| User conversations | Product feedback and dialogue logs | Privacy notice, consent or other processing basis, and purpose limitation | Personal information and authorization require record-level controls | High: sensitive data and purpose changes | High | Project-specific |
 
 ### 4.2.3 From Business Goals to Data Mix Plans
 
@@ -129,7 +129,7 @@ After the source strategy is set, the engineering question becomes: how do we in
 
 ### 4.3.1 Distributed Asynchronous Crawling and robots.txt Compliance
 
-For tens of millions of URLs, a single-threaded crawler is insufficient. Production systems usually use distributed asynchronous crawling based on `aiohttp`, `Scrapy`, Ray, or Spark. The scheduler must enforce robots.txt checks before request dispatch, both to reduce legal risk and to avoid stressing source sites.
+For tens of millions of URLs, a single-threaded crawler is usually insufficient. Scalable systems commonly use distributed asynchronous crawling based on `aiohttp`, `Scrapy`, Ray, or Spark. The scheduler should check `robots.txt` as a site-level crawl-control signal and should also enforce rate limits, platform terms, contractual authorization, copyright policy, and personal-information rules. `robots.txt` does not replace those compliance determinations.
 
 Listing 4-1 gives a lightweight asynchronous concurrent ingestion framework based on `aiohttp`. It uses `urllib.robotparser` to automatically check compliance before sending requests; production environments should also add rate limiting, audit logs, exception retries, and legally maintained source policies.
 
@@ -300,7 +300,7 @@ Copyright is one of the most underestimated risks in LLM data engineering. Many 
 
 ### 4.4.1 Three License Categories
 
-**Open licenses** are relatively safe sources, including CC0, CC-BY, and CC-BY-SA. Wikipedia uses CC-BY-SA 4.0; Project Gutenberg content is generally public domain. These sources may require attribution in model reports or documentation, but they have fewer commercial restrictions. CC-BY-NC is different: the non-commercial clause generally excludes commercial products.
+**Open licenses** can reduce some authorization uncertainty when their specific conditions are satisfied. Examples include CC0, CC BY, and CC BY-SA, but each version may impose attribution, share-alike, database-right, or notice obligations. Media and other third-party material within a collection may use different terms. Project Gutenberg and similar repositories also require item-level and jurisdiction-specific public-domain review. CC BY-NC restricts use to non-commercial purposes unless separate authorization is obtained; the application of any license to a concrete training workflow should not be reduced to a universal engineering rule.
 
 **Commercial licenses** are purchased through explicit agreements with publishers, media organizations, or data vendors. They are usually the safest legally, but expensive and full of specific clauses: a license may apply only to one model version, forbid derivative training data, or restrict redistribution. Legal review must inspect each agreement, and vendors should be required to provide source proof and copyright inventories.
 
@@ -310,11 +310,11 @@ Copyright is one of the most underestimated risks in LLM data engineering. Many 
 
 The most practical engineering control is a three-list source-governance system.
 
-**Whitelist.** Sources confirmed by legal review with clear permission. Each entry should record license version, usage restrictions, and last review date. Examples: Wikipedia under CC-BY-SA 4.0 with attribution, The Stack v2 after permissive-license filtering, and Project Gutenberg public-domain works.
+**Whitelist.** Sources approved through legal or data-governance review for a defined purpose and set of conditions. Each entry should record the content or dataset version, license text, applicable jurisdiction, permitted uses, attribution or redistribution obligations, third-party-content exceptions, and last review date. Wikipedia, The Stack, and Project Gutenberg may become organization-specific whitelist entries only after these conditions have been checked; a dataset name is not a blanket permission grant.
 
 **Graylist.** Sources with disputed or restrictive terms. They require case-by-case legal review and a recorded decision before use. Examples include paper-level arXiv data and platform API data governed by changing terms of service.
 
-**Blacklist.** Sources that must not be used, including litigated datasets, domains that explicitly disallow AI training, robots.txt-disallowed sites when policy forbids use, or any source marked "not for AI training." The crawler should block these at the ingestion entrance.
+**Blacklist.** Sources prohibited for the target use under legal advice, contract terms, rights-holder notices, or organizational policy. Litigation history, `robots.txt`, and site notices are risk signals, but they are not interchangeable and do not individually determine every copyright, contract, or privacy question. The ingestion pipeline can block confirmed blacklist entries through normalized domain matching and a reviewed policy registry.
 
 Listing 4-4 shows a simplified implementation:
 
@@ -322,18 +322,25 @@ Listing 4-4 shows a simplified implementation:
 ```python
 # Copyright blacklist: intercept prohibited sources at the ingestion entrance
 COPYRIGHT_BLACKLIST_DOMAINS = {
-    "nytimes.com",       # explicitly prohibits AI-training use
-    "wsj.com",           # explicitly requires paid authorization
-    "theguardian.com",   # terms of service updated to prohibit AI training
-    # ... continuously updated by the legal team
+    "blocked-source.example",  # Example; production values come from an approved policy registry.
 }
 
 
 def is_url_allowed(url: str) -> bool:
     from urllib.parse import urlparse
 
-    domain = urlparse(url).netloc.lstrip("www.")
-    return not any(domain.endswith(blocked) for blocked in COPYRIGHT_BLACKLIST_DOMAINS)
+    hostname = urlparse(url).hostname
+    if hostname is None:
+        return False
+    try:
+        hostname = hostname.rstrip(".").encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return False
+    hostname = hostname.removeprefix("www.")
+    return not any(
+        hostname == blocked or hostname.endswith("." + blocked)
+        for blocked in COPYRIGHT_BLACKLIST_DOMAINS
+    )
 ```
 
 *Listing 4-4: Example code for copyright blacklist interception at the ingestion entrance*
@@ -359,23 +366,24 @@ LICENSE_PATTERNS = {
     "Proprietary": r"(?i)(all rights reserved|proprietary|confidential)",
 }
 
-COMMERCIAL_SAFE = {"MIT", "Apache-2.0", "CC0", "Public Domain"}
-
-
 def classify_license(license_text: str) -> dict:
     for name, pattern in LICENSE_PATTERNS.items():
         if re.search(pattern, license_text):
             return {
                 "license": name,
-                "commercial_safe": name in COMMERCIAL_SAFE,
-                "risk_level": "low" if name in COMMERCIAL_SAFE else "high",
+                "detection_status": "candidate_match",
+                "review_required": True,
             }
-    return {"license": "Unknown", "commercial_safe": False, "risk_level": "high"}
+    return {
+        "license": "Unknown",
+        "detection_status": "unresolved",
+        "review_required": True,
+    }
 ```
 
 *Listing 4-5: Example code for automatic license-type classification*
 
-This snippet is only used to illustrate rule-based recognition; production environments should use mature license-parsing libraries and retain a manual review chain.
+This snippet only extracts a candidate license type; it cannot determine whether a complete work, repository, or dataset is cleared for commercial training. Production environments should use mature license-parsing libraries and retain manual review of file-level notices, dependencies, platform terms, dataset versions, and intended uses.
 
 ---
 
@@ -413,7 +421,7 @@ Three directly applicable practices follow from this case. First, **establish a 
 
 ## Chapter Summary
 
-This chapter began from how source quality constrains model capability and established a cognitive framework for the pretraining data-source system. It built a layered map covering eight core data-source categories and provided operational quantitative tools for engineering decisions through the risk matrix (Table 4-1) and mixing-strategy matrix (Table 4-2). In the ingestion-pipeline section, this chapter explained the risk of directly using WET, presented a high-quality WARC parsing implementation based on Trafilatura, and established the provenance standard that "every record has a birth certificate." The copyright-governance section introduced the three-tier whitelist, graylist, and blacklist management mechanism, together with license auto-classification code, providing an implementable compliance-engineering solution for commercial LLM teams. The two cases showed from technical and legal perspectives that source governance is the first quality gate of pretraining data engineering.
+This chapter explained how source quality constrains model capability and organized eight core source categories through a rights-and-risk matrix and a data-mixing matrix. The ingestion section compared WET and WARC parsing routes, presented a Trafilatura-based implementation, and defined the provenance records required for each data item. The governance section connected whitelist, graylist, and blacklist controls with candidate license detection while preserving legal and human review. The two anonymized composite cases show why source governance is the first quality gate of pretraining data engineering.
 
 In the next chapter, we will build on the raw data collected in this chapter and discuss **Chapter 5: Cleaning, Deduplication, and Decontamination**. Source governance determines the upper bound of the corpus that can enter the cleaning pipeline, while the cleaning pipeline determines which samples eventually enter the training set. Together, the two chapters form the quality gatekeeping system for text pretraining data engineering.
 

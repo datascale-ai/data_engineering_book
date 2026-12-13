@@ -4,7 +4,7 @@
 
 ## Abstract
 
-This chapter discusses the fundamental engineering problems behind image-text pairs and interleaved image-text data, with a particular focus on why visual data cannot simply reuse the cleaning paradigm of pure text. It first explains the engineering challenges created by visual noise, semantic mismatch, resolution cost, and image representation. It then compares three sample paradigms: image-caption pairs, interleaved image-text documents, and document-grounded screenshots. The cleaning section begins with image decoding, resolution and aspect-ratio filtering, and not-safe-for-work (NSFW) content, watermark, and privacy blocking, then introduces Contrastive Language-Image Pretraining (CLIP) / Sigmoid Language-Image Pretraining (SigLIP)-based semantic matching and multi-granularity recaptioning. The second half of the chapter discusses any-resolution (AnyRes) dynamic patching, aspect-ratio grouping, multimodal data mixing, and quality risks. An anonymized composite case illustrates why stock-photo watermark contamination and secondary cleaning are necessary. By the end, readers should be able to design a traceable, measurable, and cost-controlled image-text preprocessing pipeline.
+This chapter discusses the fundamental engineering problems behind image-text pairs and interleaved image-text data, with a particular focus on why visual data cannot simply reuse the cleaning paradigm of pure text. It first explains the engineering challenges created by visual noise, semantic mismatch, resolution cost, and image representation. It then compares three sample paradigms: image-caption pairs, interleaved image-text documents, and document-grounded screenshots. The cleaning section begins with image decoding, resolution and aspect-ratio filtering, and not-safe-for-work (NSFW) content, watermark, and privacy blocking, then introduces Contrastive Language-Image Pretraining (CLIP) and Sigmoid Loss for Language Image Pre-Training (SigLIP)-based semantic matching and multi-granularity recaptioning. The second half of the chapter discusses any-resolution (AnyRes) dynamic patching, aspect-ratio grouping, multimodal data mixing, and quality risks. An anonymized composite case illustrates why stock-photo watermark contamination and secondary cleaning are necessary. By the end, readers should be able to design a traceable, measurable, and cost-controlled image-text preprocessing pipeline.
 
 ## Keywords
 
@@ -32,7 +32,7 @@ In a pure-text data factory, "dirty data" or corrupted text can often be detecte
 
 These forms of hidden visual noise cannot be removed through ordinary hash fingerprints or MD5 file comparisons. In multimodal data streams, teams usually need to deploy and maintain several pretrained visual classifiers, such as a ResNet-50-based binary watermark detector or an LAION Aesthetics-style scorer, for dense inference. Image cleaning itself therefore consumes meaningful GPU compute.
 
-### 8.1.2 Semantic Absence and Cross-Modal Polysemy: WebTox
+### 8.1.2 Semantic Absence and Web Image-Text Mismatch
 
 Multimodal alignment learning relies on a premise: the crawled `(Image, Text)` pair should describe the same thing. Yet massive quantities of web images and alt text are not naturally aligned.
 
@@ -65,14 +65,14 @@ Figure 8-1 illustrates the corresponding workflow or structure.
 
 ## 8.2 Image-Text Sample Paradigms: From Pairs to Interleaving
 
-Different training objectives require different data formats. Based on recent frontier architectures such as Flamingo (Alayrac et al. 2022), LLaVA (Liu et al. 2023), and GPT-4V, typical multimodal text data includes three major paradigms.
+Different training objectives require different data formats. Representative architectures such as Flamingo (Alayrac et al. 2022) and LLaVA (Liu et al. 2023) use several major multimodal sample paradigms.
 
 ### 8.2.1 Image-Caption Pairs
 
 This is the most basic and scalable paradigm.
 
 - **Format**: exactly one image mapped to one independent descriptive text, such as `{ "image": "dog.jpg", "text": "A golden retriever playing fetch in the park." }`.
-- **Representative open datasets**: LAION-5B (Schuhmann et al. 2022), COYO-700M.
+- **Representative open dataset**: LAION-5B (Schuhmann et al. 2022).
 - **Applicable stage**: mainly used during cold-start **contrastive pretraining**, such as training a CLIP precursor model or building a baseline visual-perception capability for a newly connected vision encoder.
 - **Main limitation**: it is difficult to teach reasoning through image-caption pairs alone; they are better at building basic object recognition and cross-modal retrieval.
 
@@ -147,20 +147,18 @@ If the pipeline uses CPU `Pillow` or `OpenCV-Python` to resize and normalize ima
 
 **Engineering solution: an end-to-end NVIDIA DALI pipeline**
 
-Large enterprise image-text processing arrays often force the pipeline onto **NVIDIA DALI (Data Loading Library)** (NVIDIA 2023), an accelerated GPU-memory-level workflow. The core idea is **push bits into the GPU as early as possible and decompress inside GPU memory**:
+Large image-text processing systems can use **NVIDIA DALI (Data Loading Library)** (NVIDIA 2023) to build a pipelined loading and preprocessing path. Depending on the image format, operator, and hardware, DALI selects CPU, mixed, or GPU execution paths. JPEG decoding can use the nvJPEG library and acceleration available on supported GPUs, but not every format, GPU, and operator runs entirely in device memory.
 
-1. **CPU only moves bytes**: the CPU reads undecoded JPEG byte streams and does not decode them.
-2. **NVJPEG hardware decoding**: after the bytes are sent through PCIe to the GPU, the GPU's dedicated JPEG decoder (NVJPEG) decompresses them directly in GPU memory.
-3. **Fused operator transforms**: cropping, resizing, mean-variance normalization, and related operations are compiled into a CUDA graph and run directly on tensors.
+A typical path reads compressed bytes on the CPU, decodes them according to the configured backend, and organizes cropping, resizing, and normalization as a pipelined operator graph. That graph is not equivalent to compiling every operator into one CUDA graph; performance depends on data format, operator placement, batch size, and host-to-device movement.
 
-With GPU-side decoding and fused preprocessing, image decoding, resizing, and normalization can be pushed into the GPU-side pipeline, reducing waits caused by CPU decoding and host-to-device copies. DALI's official documentation and examples emphasize end-to-end pipeline-throughput optimization rather than universal per-image latency numbers across all hardware; production environments should re-benchmark under the target GPU, image format, batch size, DALI version, and object-storage access pattern.
+DALI can therefore reduce waits caused by CPU decoding and data copies and improve end-to-end throughput, but it does not guarantee a fixed speedup across hardware. Production environments should re-benchmark under the target GPU, image format, batch size, DALI version, and object-storage access pattern.
 
 ### 8.3.2 Resolution and Aspect-Ratio Control
 
 One of the fastest ways to improve the raw-cleaning stage is to define size-filtering rules:
 
 - **Reject pixel islands**: images with an extremely short shorter side or very small file size should be discarded directly or isolated for review. These are usually UI icons, such as like buttons or arrows, and provide little semantic signal for large models. Concrete thresholds should be calibrated according to the target vision encoder's input size and the characteristics of the data source.
-- **Identify extreme aspect ratios**: web long images, such as full-length e-commerce promotional posters, can be extreme, for example width 500 and height 9000. If such an image is forced into a fixed square for a normal ViT encoder, the content is severely compressed and shape features are lost. Pipelines therefore usually need aspect-ratio thresholds; images outside the threshold should be flagged and routed to a targeted dynamic-slicing bypass; see Section 8.4.
+- **Identify extreme aspect ratios**: web long images, such as full-length e-commerce promotional posters, can be extreme, for example width 500 and height 9000. If such an image is forced into a fixed square for a normal ViT encoder, the content is severely compressed and shape features are lost. Pipelines therefore usually need aspect-ratio thresholds; images outside the threshold should be flagged and routed to a targeted dynamic-slicing bypass; see Section 8.5.1.
 
 ### 8.3.3 Targeted Blocking of NSFW Content, Face Privacy, and Watermarks
 
@@ -170,7 +168,7 @@ At this stage, the pipeline usually chains three or four small visual classifier
 
 1. **NSFW classifier**: images whose probability exceeds a threshold, such as 0.4, are deleted or isolated for review.
 2. **Watermark detector**: many web images come from stock-photo sites such as Getty Images or Shutterstock. If a model absorbs image-text pairs with watermarks or template promotional copy, it may reproduce watermark text or promotional phrasing in generated responses and create copyright and commercial compliance risk. High-risk watermark samples should be filtered, isolated for review, or downweighted.
-3. **Blur/aesthetic threshold**: an aesthetic predictor similar to the LAION team's AES model can remove heavily defocused, extremely dark, or color-noisy low-quality images.
+3. **Blur and perceptual-quality checks**: a sharpness detector or a perceptual-quality model calibrated on the target data can identify heavily defocused, extremely dark, or color-noisy images. Aesthetic preference should not replace sharpness and task-usability checks.
 
 **Multimodal sensitive-data filtering checklist, industrial version:**
 
@@ -201,11 +199,11 @@ We usually run a stable pretrained CLIP, such as open-source `OpenCLIP ViT-L/14`
 
 > **Note**: CLIP/SigLIP thresholds are not universal across models. If a different vision encoder, text encoder, or language data mix is used, the score distribution for the same batch of samples can change significantly. Thresholds must be recalibrated on the target data and should not be reused blindly.
 
-**2. From CLIP to SigLIP: abandoning global Softmax**
+**2. Differences between CLIP and SigLIP training objectives**
 
-In large enterprise data pipelines, traditional CLIP models are increasingly replaced by **SigLIP (Sigmoid Loss for Language Image Pre-Training)** (Zhai et al. 2023). Traditional CLIP computes a global Softmax probability over all image-text pairs inside the batch. This creates an engineering issue: with a very large distributed batch size, the model must distinguish many fine-grained pair differences and may become overly sensitive to certain hard negatives, making inference-time CLIP Scores unstable. Figure 8-2 illustrates the image semantic alignment and filtering flow.
+CLIP applies a symmetric softmax contrastive objective to the batch image-text similarity matrix. **SigLIP (Sigmoid Loss for Language Image Pre-Training)** (Zhai et al. 2023) instead applies a pairwise sigmoid loss without global softmax normalization. The objectives have different engineering characteristics for batch scaling, distributed communication, and score calibration, but this difference alone does not establish that SigLIP universally replaces CLIP or is inherently more tolerant of partial matches and complex backgrounds.
 
-SigLIP converts this global multi-class problem into **pairwise binary sigmoid prediction**. This gives SigLIP better tolerance for partial matches and complex-background image-text pairs, and a more stable score distribution. Engineering teams can set more consistent cutoffs, while still calibrating them on the target data.
+For either model, inference scores depend on the checkpoint, text template, language, and data domain. Teams should inspect score distributions and ROC/PR curves on a manually labeled validation set before choosing a cutoff.
 
 Listing 8-2 shows a simplified SigLIP/CLIP image-text alignment filter.
 
@@ -220,7 +218,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 processor = AutoProcessor.from_pretrained("google/siglip-base-patch16-224")
 model = AutoModel.from_pretrained("google/siglip-base-patch16-224").to(device)
 
-def filter_by_semantic_score(image, text_caption, threshold=0.25):
+def filter_by_semantic_score(image, text_caption, threshold=0.5):
     inputs = processor(
         text=[text_caption],
         images=image,
@@ -229,20 +227,16 @@ def filter_by_semantic_score(image, text_caption, threshold=0.25):
     ).to(device)
     with torch.no_grad():
         outputs = model(**inputs)
-        # Extract features and compute dot-product similarity
-        image_embeds = outputs.image_embeds / outputs.image_embeds.norm(p=2, dim=-1, keepdim=True)
-        text_embeds = outputs.text_embeds / outputs.text_embeds.norm(p=2, dim=-1, keepdim=True)
+        # Use the model's native match logit; the sigmoid value is model-specific
+        logit = outputs.logits_per_image[0, 0]
+        match_score = torch.sigmoid(logit).item()
 
-        # Obtain logits scaled by the model's temperature factor
-        logits_per_image = image_embeds @ text_embeds.T * model.logit_scale.exp()
-        similarity = logits_per_image.item()
-
-    return similarity >= threshold, similarity
+    return match_score >= threshold, match_score
 ```
 
 *Listing 8-2: Example code for SigLIP/CLIP image-text alignment filtering*
 
-The threshold is illustrative; production environments should calibrate it by model version, data domain, and manual spot-check results.
+The threshold is illustrative. A SigLIP raw logit or sigmoid score is not on the same scale as a normalized CLIP cosine score; production environments should calibrate them separately by model version, data domain, and manual labels.
 
 ### 8.4.2 Saving Valuable Images: Multi-Granularity Synthetic Recaptioning
 
@@ -275,7 +269,7 @@ After cleaning, image-text samples still need slicing, packing, and ratio mixing
 
 ### 8.5.1 Image Token Occupancy and AnyRes Dynamic Patching
 
-In common pure-text packing, 1,000 written characters may require only 300 tokens. In multimodal training, images consume many sequence positions. For example, a normal $336 \times 336$ image processed by ViT-L/14 occupies 576 token slots.
+Text-token counts depend on language, tokenizer, and content and should not be estimated from a fixed character ratio. Images also consume sequence or feature positions. For example, a $336 \times 336$ image processed with patch size 14 produces $24 \times 24=576$ patch representations if every patch is retained; extra markers or feature merging depend on the model.
 
 Early VLMs, including CLIP-era models, usually resized all input images to a fixed square size: a landscape photo and a vertical long document were both compressed to $224 \times 224$, causing severe aspect-ratio distortion. To solve this, modern data factories widely introduce **AnyRes**, or dynamic high-resolution preservation, in preprocessing.
 
@@ -289,9 +283,9 @@ Figure 8-3 illustrates the corresponding workflow or structure.
 
 1. **Zero-padding / letterboxing**: for images whose original aspect ratio should be preserved and whose resolution does not overflow, add black or mean-color borders around the image to form a square, allowing the model to learn undistorted geometry.
 2. **Multi-patch splitting / grid cropping**: dynamically match a $336 \times 1008$ vertical image to a $1 \times 3$ grid and cut it into three $336 \times 336$ local sub-patches. To preserve global context, add a heavily downsampled **global context patch**. One original image is therefore input as four matrices of 576 tokens each, consuming 2,304 tokens in total.
-3. **Positional embedding injection**: sub-patches cannot be passed to the model arbitrarily. During DataLoader assembly, each patch must receive relative two-dimensional position codes such as `[<row_1>, <col_1>]`, so that the model knows which patch is on the left or right.
+3. **Position and ordering records**: sub-patches must preserve grid position and assembly order. Models may use two-dimensional position embeddings, row-separator tokens, patch-order metadata, or other mechanisms. Codes such as `[<row_1>, <col_1>]` are illustrative, not a universal AnyRes interface.
 
-If interleaved image-text data is not tightly controlled, GPU memory is consumed by image tokens and text-logic learning becomes inefficient. Pipelines therefore need **aspect-ratio grouping-based sequence packing**: place image-text pairs of similar shape into the same 4096-token sequence window, insert special boundary markers `<image>` and `</image>` between images and image patches, and use an attention mask to block cross-document contamination, reducing memory waste.
+If interleaved image-text data is not tightly controlled, GPU memory is consumed by image tokens and text-logic learning becomes inefficient. Pipelines can use **aspect-ratio grouping-based sequence packing**: place image-text pairs of similar shape into a sequence window supported by the target model, insert image-boundary markers required by that model, and use an attention mask to block cross-document leakage. Window length, markers, and position encoding must match the specific implementation.
 
 ### 8.5.2 Tuning the Three-Way Data Mix
 
@@ -308,7 +302,7 @@ Table 8-2 summarizes the corresponding comparison and engineering considerations
 | Cleaning strategy | Compute cost | Core function and benefit | Residual risks and side effects |
 | :--- | :--- | :--- | :--- |
 | **Basic resolution cutoff** | Very low, I/O intensive | Remove meaningless color blocks and reduce storage and downstream decoding overhead | May wrongly remove historically meaningful documentary images that only survived in low resolution |
-| **DALI hardware-accelerated decoding** | Low to medium, GPU intensive | Relieve DataLoader bottlenecks and improve decoding by an order of magnitude | High business integration cost; malformed JPEG files can trigger low-level library exceptions |
+| **DALI pipelined decoding and preprocessing** | Low to medium; resource type depends on the execution path | Reduce DataLoader waits and improve end-to-end throughput in decode-bound workloads | Integration and tuning cost; gains depend on hardware, format, operator placement, and storage path |
 | **NSFW / watermark detection** | Medium, CNN forward pass | Enforce commercial compliance boundaries and prevent safety risk | Adversarial tiny watermarks are hard to eliminate; detectors need continuous evolution |
 | **SigLIP/CLIP alignment** | High, dual-tower features | Directly reduce semantic mismatch and form the basis of cognitive quality | High-score regions may become semantically over-smoothed and may wrongly reject metaphorical or ironic images |
 | **VLM synthetic recaptioning** | Very high, LLM generation | Add details to low-information original captions | Expensive and may introduce hallucinations or repetitive style from the previous model |
@@ -335,7 +329,7 @@ This data asset is not just a JSON file on disk. It is a long-term engineering c
 
 ## Chapter Summary
 
-As the opening chapter of Part III, this chapter systematically described four types of challenges that distinguish multimodal data from pure text, then introduced three major structural paradigms for image-text engineering. To reduce the throughput pressure caused by image archives, it discussed GPU-side decoding and preprocessing with DALI.
+As the opening chapter of Part III, this chapter first described three front-end challenges: visual noise, image-text semantic mismatch, and resolution cost. It then addressed image representation and training adaptation later in the chapter and introduced three major structural paradigms for image-text engineering. To reduce the throughput pressure caused by image archives, it discussed pipelined decoding and preprocessing with DALI.
 
 For complex semantic alignment, the chapter used a diagram to explain the combined workflow of CLIP Score filtering and VLM recaptioning (see Figure 8-2). Finally, through data-mix tuning and an anonymized composite case, it described the quality boundaries that enterprise-grade vision-language model training must maintain.
 
