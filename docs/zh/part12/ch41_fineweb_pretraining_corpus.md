@@ -4,9 +4,9 @@
 
 ## 摘要
 
-FineWeb 是 Hugging Face 团队基于 Common Crawl 构建的大规模英文 Web 预训练语料。它的价值不只在于规模，而在于把“如何把网页快照变成训练数据”这件事拆成了可复现的工程链路：从 WARC 原始网页读取、URL 风险过滤、Trafilatura 正文抽取、FastText 语言识别、Gopher/C4/FineWeb 质量过滤，到按 crawl 独立 MinHash 去重、PII 格式化和版本发布。FineWeb 论文同时公开了处理代码、DataTrove 处理库和消融模型，使数据处理选择可以被训练结果回验，而不是停留在人工抽检或经验判断上。
+FineWeb 是 Hugging Face 团队基于 Common Crawl 构建的大规模英文 Web 预训练语料。它的价值不只在于规模，而在于把“如何把网页快照变成训练数据”这件事拆成了可复现的工程链路：从 WARC 原始网页读取、URL 风险过滤、Trafilatura 正文抽取、FastText 语言识别、Gopher/C4/FineWeb 质量过滤，到按 crawl 独立 MinHash 去重、PII 匿名化和版本发布。FineWeb 论文同时公开了处理代码、DataTrove 处理库和消融模型，使数据处理选择可以被训练结果回验，而不是停留在人工抽检或经验判断上。
 
-FineWeb 这一章的主线是 Web 预训练语料的“炼制过程”。Common Crawl 给出的只是网页快照，离可训练 token stream 还差正文抽取、语言识别、质量过滤、去重、隐私处理和评估消融。FineWeb 的价值不只在 15T tokens 的规模，而在它把这些选择做成可执行代码和可比较实验：正文抽取和过滤要由下游训练结果验证，去重范围要看分布影响而不是只看删除比例，公开语料要同时交代数据、代码、字段注释和使用边界。
+本章把 Web 预训练语料视为一个“炼制过程”。Common Crawl 给出的只是网页快照，离可训练 token stream 还差正文抽取、语言识别、质量过滤、去重、隐私处理和评估消融。其方法价值在于把这些选择做成可执行代码和可比较实验：正文抽取和过滤要由下游训练结果验证，去重范围要看分布影响而不是只看删除比例，公开语料要同时交代数据、代码、字段注释和使用边界。
 
 ## 关键词
 
@@ -14,13 +14,11 @@ FineWeb；Common Crawl；DataTrove；WARC；Trafilatura；FastText；MinHash；�
 
 ## 学习目标
 
-通过本章学习，读者应能够：
-
 - 区分 Common Crawl WARC 文件、WET 文本文件、抽取后的网页正文、过滤后的 FineWeb 文档和最终 token stream。
 - 解释 FineWeb 为什么选择从 WARC 重新抽取正文，而不是直接使用 Common Crawl WET 文本。
 - 理解 FineWeb 官方处理脚本中 `WarcReader`、`URLFilter`、`Trafilatura`、`LanguageFilter`、`GopherRepetitionFilter`、`GopherQualityFilter`、`C4QualityFilter`、`FineWebQualityFilter`、`MinhashDedup*` 和 `PIIFormatter` 的数据工程位置。
 - 设计 Web 预训练文档记录 schema，使每条样本能追溯到来源、过滤、去重、token 统计和隐私处理状态。
-- 用固定模型规模、固定 token 预算、固定评测集和重复随机种子比较不同数据处理策略。
+- 以固定模型规模、固定 token 预算、固定评测集和重复随机种子比较不同数据处理策略。
 - 将 FineWeb 的处理方式迁移到企业或研究项目时，识别版权、隐私、撤回、评测污染和跨语言迁移边界。
 
 ## 场景引入
@@ -63,30 +61,30 @@ $$
 U(F)=S_{eval}(D_F)-\lambda \cdot R_{risk}(D_F)-\mu \cdot \max(0, T_{target}-T_F)
 $$
 
-其中，$F$ 表示过滤策略，$D_F$ 是过滤后数据集，$S_{eval}$ 是固定评测协议下的模型得分，$R_{risk}$ 是隐私、版权、毒性和污染风险，$T_F$ 是保留 token 数，$T_{target}$ 是训练预算需要的 token 下限。这个公式不是 FineWeb 论文中的原始公式，而是对 FineWeb 实验思路的工程化抽象：最终选择过滤器时，不能只看样本“干净不干净”，还要看固定训练预算下模型是否变好，以及风险是否下降。
+其中，$F$ 表示过滤策略，$D_F$ 是过滤后数据集，$S_{eval}$ 是固定评测协议下的模型得分，$R_{risk}$ 是隐私、版权、毒性和污染风险，$T_F$ 是保留 token 数，$T_{target}$ 是训练预算需要的 token 下限，$\lambda$ 和 $\mu$ 分别是风险项与 token 不足项的权重。这个公式不是 FineWeb 论文中的原始公式，而是对 FineWeb 实验思路的工程化抽象：最终选择过滤器时，不能只看样本“干净不干净”，还要看固定训练预算下模型是否变好，以及风险是否下降。
 
 ## 41.2 FineWeb 的数据定义和公开形态
 
-FineWeb 的公开形态包括完整数据集、按 Common Crawl dump 切分的数据配置，以及较小的 sample 版本。官方数据卡说明，可以加载全量数据，也可以指定某个 crawl/dump；dump 名称采用 `CC-MAIN-(year)-(week number)` 格式。样本版本包括约 350B、100B 和 10B GPT-2 tokens 的随机子集，便于研究者在较低成本下复现实验或调试处理代码。
+FineWeb 的公开形态包括完整数据集、按 Common Crawl dump 切分的数据配置，以及较小的 sample 版本。官方数据卡说明，可以加载全量数据，也可以指定某个 crawl/dump；dump 名称采用 `CC-MAIN-YYYY-WW` 格式，例如 `CC-MAIN-2023-50`。样本版本包括约 350B、100B 和 10B GPT-2 tokens 的随机子集，便于研究者在较低成本下复现实验或调试处理代码。FineWeb 的公开数据形态和工程用途见表41-1。
 
-*表41-1 FineWeb 公开数据形态和工程用途*
+*表41-1：FineWeb 公开数据形态和工程用途*
 
 | 形态 | 公开口径 | 工程用途 | 使用注意 |
 | --- | ---: | --- | --- |
-| FineWeb full dataset | 论文初版报告 15T tokens，官方数据卡持续列出后续 dump | 大规模英文 Web 预训练、数据消融、过滤策略研究 | 数据持续更新，引用规模时要说明数据卡访问时间和口径 |
+| FineWeb full dataset | 论文初版报告约 15T tokens，官方数据卡持续列出后续 dump | 大规模英文 Web 预训练、数据消融、过滤策略研究 | 数据持续更新，引用规模时要说明数据卡访问时间和口径 |
 | Per-dump config | 以 `CC-MAIN-YYYY-WW` 组织 | 按时间窗口抽样、复现实验、定位分布变化 | 不同 dump 的站点覆盖和质量不同，不能默认同分布 |
-| `sample-350BT` | 约 350B GPT-2 tokens | 中等规模数据实验、去重和过滤策略验证 | 适合较大 ablation，不等于完整 FineWeb |
+| `sample-350BT` | 约 350B GPT-2 tokens | 中等规模数据实验、去重和过滤策略验证 | 适合较大规模消融实验，不等于完整 FineWeb |
 | `sample-100BT` | 约 100B GPT-2 tokens | 原型训练、快速评估、成本受限实验 | 需要记录抽样来源和随机性 |
 | `sample-10BT` | 约 10B GPT-2 tokens | 管线调试、字段检查、读写性能测试 | 不适合得出最终数据质量结论 |
 
-数据来源 Hugging Face FineWeb 数据卡的下载配置、sample 版本说明和 dump 命名规则；FineWeb 论文的初版规模口径。
+数据来源：Hugging Face FineWeb 数据卡的下载配置、sample 版本说明和 dump 命名规则；FineWeb 论文的初版规模口径。
 
 ### 41.2.1 任务定义
 
 FineWeb 的任务不是标注一个监督学习标签，而是为自回归语言模型构建预训练 token stream。给定 Common Crawl 的网页快照集合 $C=\{c_i\}$，目标是学习一条数据处理函数：
 
 $$
-P_\theta: C \rightarrow D=\{d_j\}
+P: C \rightarrow D=\{d_j\}
 $$
 
 其中每条输出文档 $d_j$ 至少包含抽取文本、来源元数据、语言信息、token 统计、过滤状态和去重状态。随后 tokenizer 将文档集合映射为训练序列：
@@ -101,7 +99,7 @@ $$
 \mathcal{L}(\theta)=-\sum_{t=1}^{N}\log p_\theta(x_t|x_{<t})
 $$
 
-FineWeb 关注的是这个目标函数之前的部分：如何选择 $P_\theta$，使得同样的模型、同样的训练 token 和同样的评测集下，训练出的模型更好。
+FineWeb 关注的是这个目标函数之前的部分：如何选择 $P$，使得同样的模型、同样的训练 token 和同样的评测集下，训练出的模型更好。
 
 FineWeb 留给工程团队的判断主要有三类。第一类是正文抽取问题。WET 文本已经是“文本”，但未必是“可训练正文”。FineWeb 用 WARC+Trafilatura 取代 WET，说明正文抽取本身需要被视为影响模型能力的核心变量。
 
@@ -111,9 +109,9 @@ FineWeb 留给工程团队的判断主要有三类。第一类是正文抽取问
 
 ## 41.3 FineWeb 文档记录的关键字段
 
-FineWeb 官方数据卡说明，样本会带有 `language`、`language_score` 和 `token_count` 注释；这些字段分别来自语言过滤器和 GPT-2 tokenizer 统计。若在企业内部复刻 FineWeb 类流程，还需要把处理状态、来源、去重和风险字段一起保留下来。否则一旦训练结果异常，就无法判断问题来自抽取、过滤、去重还是采样。
+FineWeb 官方数据卡说明，样本会带有 `language`、`language_score` 和 `token_count` 注释；这些字段分别来自语言过滤器和 GPT-2 tokenizer 统计。若在企业内部复刻 FineWeb 类流程，还需要把处理状态、来源、去重和风险字段一起保留下来。否则一旦训练结果异常，就无法判断问题来自抽取、过滤、去重还是采样。FineWeb 类 Web 文档的推荐字段见表41-2。
 
-*表41-2 FineWeb 类 Web 文档记录 schema*
+*表41-2：FineWeb 类 Web 文档记录 schema*
 
 | 字段组 | 典型字段 | 来源或生成方式 | 工程用途 |
 | --- | --- | --- | --- |
@@ -125,7 +123,9 @@ FineWeb 官方数据卡说明，样本会带有 `language`、`language_score` �
 | 统计字段 | `token_count`、`char_count`、`line_count` | TokensCounter 和文档统计 | 估算训练预算，分析过滤影响 |
 | 隐私字段 | `pii_email_replaced`、`pii_ip_replaced` | PIIFormatter | 记录邮箱和公网 IP 匿名化状态 |
 
-表中 `gopher_flags`、`c4_flags`、`fineweb_flags` 等字段是作者为解释工程结构补充的字段组，不代表 FineWeb 官方数据卡逐项发布了这些列。FineWeb 官方明确发布的注释包括 `language`、`language_score` 和 `token_count`。
+除 `language`、`language_score`、`token_count` 等官方注释外，表中的哈希、过滤标志、去重和 PII 字段是作者为说明工程结构补充的字段组，不代表 FineWeb 官方数据卡逐项发布了这些列。
+
+数据来源：FineWeb 数据卡字段说明；其余字段为本章作者按工程审计需求补充。
 
 ### 41.3.1 一条样本不能只保存 text
 
@@ -182,13 +182,13 @@ $$
 
 ## 41.4 FineWeb 的代码化处理流程
 
-FineWeb 的一个重要特点是处理过程有公开脚本。DataTrove 仓库中的 `examples/fineweb.py` 声明该文件用于处理和创建 FineWeb 数据集。脚本分为两大部分：先对每个 dump 做主处理，再对处理后的输出做 MinHash 去重和 PII 格式化。
+FineWeb 的一个重要特点是处理过程有公开脚本。DataTrove 仓库中的 `examples/fineweb.py` 是处理和创建 FineWeb 数据集的示例脚本。脚本分为两大部分：先对每个 dump 做主处理，再对处理后的输出做 MinHash 去重和 PII 匿名化。
 
 ### 41.4.1 主处理流水线
 
-主处理流水线可抽象为以下顺序。类名来自 DataTrove 的 FineWeb 示例脚本，文字说明为本章整理。
+主处理流水线可抽象为表41-3 中的顺序。类名来自 DataTrove 的 FineWeb 示例脚本，文字说明为本章整理。
 
-*表41-3 FineWeb 主处理流水线中的关键模块*
+*表41-3：FineWeb 主处理流水线中的关键模块*
 
 | 顺序 | DataTrove 模块 | 输入 | 输出 | 作用 |
 | ---: | --- | --- | --- | --- |
@@ -202,7 +202,7 @@ FineWeb 的一个重要特点是处理过程有公开脚本。DataTrove 仓库�
 | 8 | `FineWebQualityFilter` | 文本统计 | 自定义过滤结果 | 移除列表化、重复行和异常换行文档 |
 | 9 | `JsonlWriter` | 保留文档 | JSONL 分片 | 写出进入去重阶段的文档 |
 
-数据来源 DataTrove `examples/fineweb.py` 的导入模块和主处理 pipeline；FineWeb 数据卡的 data processing steps。
+数据来源：DataTrove `examples/fineweb.py` 的模块导入与主处理 pipeline；FineWeb 数据卡的数据处理步骤。
 
 主处理阶段的代码结构可以概括为：
 
@@ -220,7 +220,7 @@ pipeline = [
 ]
 ```
 
-这段是概念化伪代码，用于说明 FineWeb 示例脚本中的模块顺序；真实参数、日志目录、S3 路径、任务数和 Slurm 资源配置以 DataTrove 仓库脚本为准。
+这段是概念化示意代码，用于说明 FineWeb 示例脚本中的模块顺序；真实参数、日志目录、S3 路径、任务数和 Slurm 资源配置以 DataTrove 仓库脚本为准。
 
 ### 41.4.2 去重和隐私处理流水线
 
@@ -232,9 +232,11 @@ $$
 
 MinHash 用多个哈希函数近似这个相似度。FineWeb 论文说明其去重参数为 5-grams、112 个哈希函数，拆成 14 个 bucket，每个 bucket 8 个 hash；任一 bucket 的 8 个 MinHash 相同即可判为重复候选。DataTrove 示例脚本中的 `MinhashConfig` 也对应 `n_grams=5`、`num_buckets=14`、`hashes_per_bucket=8`。
 
+FineWeb 的 MinHash 去重和 PII 处理流程见图41-1。
+
 ![图41-1 FineWeb MinHash 去重和 PII 处理流程](../../images/part12/ch41_01_fineweb_minhash_pii_flow.svg)
 
-*图41-1 FineWeb MinHash 去重和 PII 处理流程。Source: original illustration based on Hugging Face DataTrove `examples/fineweb.py` and FineWeb dataset card.*
+*图41-1：FineWeb MinHash 去重和 PII 处理流程。来源：本书自绘，基于 Hugging Face DataTrove `examples/fineweb.py` 和 FineWeb 数据卡；Alt text：流程图，展示 WARC 文档经 MinHash 分桶去重后进入 PII 匿名化并输出语料的路径。*
 
 ### 41.4.3 FineWeb 按 crawl 独立去重的判断
 
@@ -242,23 +244,25 @@ MinHash 用多个哈希函数近似这个相似度。FineWeb 论文说明其去�
 
 这个结果对工程实践很重要。去重不是数学上越彻底越好，而是要看它如何改变数据分布。全局去重会让新旧 crawl 之间的时间分布、站点覆盖和重复簇结构发生复杂变化；如果只看“删除了多少重复”，可能误删更有价值的样本，保留低质量长尾。
 
+FineWeb 数据处理选择的消融评估回路见图41-2。
+
 ![图41-2 FineWeb 数据处理选择的消融评估回路](../../images/part12/ch41_02_fineweb_ablation_loop.svg)
 
-*图41-2 FineWeb 数据处理选择的消融评估回路。Source: original illustration based on FineWeb paper Section 3.1.*
+*图41-2：FineWeb 数据处理选择的消融评估回路。来源：本书自绘，基于 FineWeb 论文 3.1 节；Alt text：回路图，展示数据处理配置、消融训练、固定评测和下一轮数据决策之间的循环。*
 
 ## 41.5 FineWeb 的数据处理选择评估
 
-FineWeb 的评估方法与一般数据集介绍不同。它把数据处理步骤当成实验变量，通过训练 ablation models 比较不同数据版本。论文说明，数据消融模型在模型参数、架构超参数、训练 token 数和训练步数上保持一致；为了降低随机抽样影响，每个数据版本训练两个模型，使用不同随机子集和不同初始化种子，然后比较平均分。
+FineWeb 的评估方法与一般数据集介绍不同。它把数据处理步骤当成实验变量，通过训练消融模型比较不同数据版本。论文说明，数据消融模型在模型参数、架构超参数、训练 token 数和训练步数上保持一致；为了降低随机抽样影响，每个数据版本训练两个模型，使用不同随机子集和不同初始化种子，然后比较平均分。
 
 ### 41.5.1 固定变量
 
 FineWeb 的评估协议可以抽象为表41-4。
 
-*表41-4 FineWeb 数据消融评估协议*
+*表41-4：FineWeb 数据消融评估协议*
 
 | 控制项 | FineWeb 论文做法 | 数据工程意义 |
 | --- | --- | --- |
-| 模型规模 | ablation 模型为 1.82B 参数，Llama 架构 | 避免模型规模变化掩盖数据差异 |
+| 模型规模 | 消融模型为 1.82B 参数，Llama 架构 | 避免模型规模变化掩盖数据差异 |
 | tokenizer | GPT-2 tokenizer | 固定 token 统计口径 |
 | 训练预算 | 过滤消融约 28B tokens，部分去重和累计改进实验为 350B tokens | 区分快速筛选和高成本验证 |
 | 重复实验 | 每个数据版本训练两个模型，随机子集和初始化种子不同 | 降低抽样和初始化噪声 |
@@ -266,7 +270,7 @@ FineWeb 的评估协议可以抽象为表41-4。
 | 评测框架 | lighteval | 固定评测实现 |
 | 评测任务 | CommonSense QA、HellaSwag、OpenBook QA、PIQA、SIQA、WinoGrande、ARC、MMLU | 用多任务信号评估数据处理效果 |
 
-数据来源 FineWeb paper Section 3.1 Experimental setup。
+数据来源：FineWeb 论文 3.1 节实验设置。
 
 若第 $v$ 个数据版本训练两次，得到模型 $M_{v,1}$ 和 $M_{v,2}$，每个模型在 $k$ 个任务上得分，则版本得分可以写为：
 
@@ -276,19 +280,21 @@ $$
 
 这个公式同样是对 FineWeb 评估协议的工程化表达。它强调评估对象不是单个样本，而是“处理策略生成的数据版本”。
 
+### 41.5.2 过滤器选择的三步法
+
 过滤器不能只靠规则直觉一次决定。FineWeb 的过滤器选择可以分为三步。
 
 第一步，建立基础过滤。FineWeb 从 WARC 抽取文本后，先做 URL block-list、英文语言识别和 Gopher/MassiveText 风格质量过滤。论文报告，在对 96 个 snapshot 的 WARC 抽取文本应用这些基础步骤后，得到约 36T GPT-2 tokens 的数据。
 
 第二步，比较已有规则。FineWeb 研究 C4 规则时发现，terminal punctuation 规则单独带来明显提升，但会删除约 30% tokens；最终 FineWeb 采用除 terminal punctuation 外的 C4 规则子集，因为后者删除更少数据并取得更合适的训练收益。
 
-第三步，设计自定义过滤器。FineWeb 收集 50 多个文档级和跨文档统计指标，比较“较高质量”和“较低质量”数据分布，选择能区分两者的阈值，再用 28B token ablation runs 验证。最终被采用的自定义过滤器关注三类问题：行尾标点比例过低、重复行字符比例过高、短行比例异常。
+第三步，设计自定义过滤器。FineWeb 收集 50 多个文档级和跨文档统计指标，比较“较高质量”和“较低质量”数据分布，选择能区分两者的阈值，再用 28B token 的消融实验验证。最终被采用的自定义过滤器关注三类问题：行尾标点比例过低、重复行字符比例过高、短行比例异常。
 
 ### 41.5.3 常见失败和修复动作
 
-FineWeb 的经验可以转化为一张 Web 预训练语料错误归因表。它不是 FineWeb 官方表格，而是本章根据 FineWeb 论文和数据卡整理的工程复盘。
+FineWeb 的经验可以转化为一张 Web 预训练语料错误归因表，见表41-5。它不是 FineWeb 官方表格，而是本章根据 FineWeb 论文和数据卡整理的工程复盘。
 
-*表41-5 FineWeb 类 Web 语料常见失败与修复动作*
+*表41-5：FineWeb 类 Web 语料常见失败与修复动作*
 
 | 错误类型 | 现象 | 可能根因 | 数据工程修复动作 |
 | --- | --- | --- | --- |
@@ -296,14 +302,16 @@ FineWeb 的经验可以转化为一张 Web 预训练语料错误归因表。它�
 | 非英文混入 | 英文模型训练中出现多语乱码和混排 | 语言识别阈值过宽或段落混语未处理 | 保留 `language_score`，按分桶抽检，必要时段落级过滤 |
 | 重复簇过大 | loss 虚高稳定但下游无提升 | 模板站点、镜像站点、跨月重复 | 使用 MinHash 去重，并记录重复簇和去重范围 |
 | 全局去重伤害分布 | 删除大量旧 crawl 内容后模型不变好 | 全局去重改变时间和质量分布 | 比较 per-crawl 与 global dedup，固定训练预算回验 |
-| 过滤器过严 | token 规模下降，长尾知识被删 | 单条规则删除比例过高 | 记录每个过滤器 token removal rate，用 ablation 决定阈值 |
+| 过滤器过严 | token 规模下降，长尾知识被删 | 单条规则删除比例过高 | 记录每个过滤器 token removal rate，用消融实验决定阈值 |
 | 隐私样本残留 | 邮箱、公网 IP 等可识别信息进入发布数据 | PII 处理缺失或误检漏检 | 使用 PIIFormatter 或同类规则，记录替换策略和边界 |
+
+数据来源：作者根据 FineWeb 论文第 3 节的消融结果和数据卡整理。
 
 ## 41.6 公开 Web 语料的使用边界
 
-FineWeb 是开放 Web 预训练语料工程的强案例，但它不能被简单理解成“可以直接商用的一切网页文本”。公开数据集、开放代码和 ODC-By 许可证降低了研究复现门槛，却不自动消除使用者所在司法辖区、业务场景和下游模型发布中的版权、隐私、安全与撤回责任。
+FineWeb 是开放 Web 预训练语料工程的典型案例，但它不能被简单理解成“可以直接商用的一切网页文本”。公开数据集、开放代码和 ODC-By 许可证降低了研究复现门槛，却不自动消除使用者所在司法辖区、业务场景和下游模型发布中的版权、隐私、安全与撤回责任。
 
-FineWeb 适合用于英文基础模型预训练、Web 数据过滤策略研究、去重策略消融、DataTrove 类大规模文本处理管线调试，以及预训练语料版本治理教学。它尤其适合回答“某个数据处理步骤是否让模型变好”这类问题，因为 FineWeb 的公开资料提供了代码、数据卡、论文消融和评估协议。
+FineWeb 适合用于英文基础模型预训练、Web 数据过滤策略研究、去重策略消融、DataTrove 类大规模文本处理管线调试，以及预训练语料版本治理研究。它尤其适合回答“某个数据处理步骤是否让模型变好”这类问题，因为 FineWeb 的公开资料提供了代码、数据卡、论文消融和评估协议。
 
 FineWeb 不适合直接回答所有语言、所有领域、所有合规环境下的训练数据问题。它主要由 Common Crawl 英文 Web 内容构成，不等价于中文语料、专业版权语料、医疗法律财务领域语料，也不等价于面向对话助手的 SFT 或偏好数据。
 
@@ -311,7 +319,7 @@ FineWeb 不适合直接回答所有语言、所有领域、所有合规环境下
 
 第一，处理代码要版本化。`code_commit`、过滤器参数、tokenizer、抽样种子和 dump 列表都应进入 manifest。第二，过滤器要有排除日志。每个被删除样本最好能说明被哪个规则删除。第三，去重要保留范围和参数。per-dump、per-domain、global dedup 的影响不同，不能只记录“已去重”。第四，评估要固定变量。模型结构、训练 token、训练步数、评测集和随机种子不固定，数据处理结论就不可比。
 
-FineWeb 不应被用作无审查商业训练全集。对于商业模型，仍需做许可证、robots/terms、数据撤回、隐私和敏感内容审查。FineWeb 也不应被当作“高质量英文语料”的唯一标准；它的质量定义来自固定 ablation 模型和一组学术 benchmark，不必然覆盖产品真实使用中的帮助性、安全性、事实更新和指令遵循需求。
+FineWeb 不应被用作无审查商业训练全集。对于商业模型，仍需做许可证、`robots.txt`、服务条款、数据撤回、隐私和敏感内容审查。FineWeb 也不应被当作“高质量英文语料”的唯一标准；它的质量定义来自固定消融模型和一组学术基准，不必然覆盖产品真实使用中的帮助性、安全性、事实更新和指令遵循需求。
 
 对于中文或多语训练，不能直接照搬 FineWeb 的英文 FastText 阈值、英文 tokenizer 统计和英文页面格式假设。迁移时需要重新校准语言识别、繁简处理、站点模板、域名分布、低质量页面规则和评估任务。
 
@@ -319,14 +327,14 @@ FineWeb 不应被用作无审查商业训练全集。对于商业模型，仍需
 
 FineWeb 讲清楚了一个常被低估的问题：Web 预训练语料不是 Common Crawl 的下载结果，而是代码、过滤器、去重策略、评估协议和发布说明共同构成的数据资产。本章的核心结论有三点。
 
-第一，网页正文抽取是模型能力变量。FineWeb 从 WARC 使用 Trafilatura 重新抽取正文，正是因为 WET 文本会残留过多模板和菜单噪声。第二，去重策略必须用训练结果验证。FineWeb 的实验表明，全局 MinHash 去重不一定优于按 crawl 独立去重，删除更多重复不等于得到更好的训练数据。第三，过滤器选择应当进入固定评估协议。FineWeb 通过同构 ablation 模型、固定 token 预算、lighteval 评测和重复随机种子，把数据处理选择变成可复查的工程实验。
+第一，网页正文抽取是模型能力变量。FineWeb 从 WARC 使用 Trafilatura 重新抽取正文，正是因为 WET 文本会残留过多模板和菜单噪声。第二，去重策略必须用训练结果验证。FineWeb 的实验表明，全局 MinHash 去重不一定优于按 crawl 独立去重，删除更多重复不等于得到更好的训练数据。第三，过滤器选择应当进入固定评估协议。FineWeb 通过同构消融模型、固定 token 预算、lighteval 评测和重复随机种子，把数据处理选择变成可复查的工程实验。
 
-对本书读者而言，FineWeb 最值得学习的不是照搬某个 token 规模，而是把预训练语料工程做成一套可追溯、可复现、可评估、可审计的系统。
+对工程实践而言，FineWeb 最值得学习的不是照搬某个 token 规模，而是把预训练语料工程做成一套可追溯、可复现、可评估、可审计的系统。
 
 ## 参考文献
 
-- Penedo, G., Kydlíček, H., Allal, L. B., Lozhkov, A., Mitchell, M., Raffel, C., von Werra, L., & Wolf, T. (2024). The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale. NeurIPS 2024 Datasets and Benchmarks Track. https://arxiv.org/abs/2406.17557.
-- Hugging Face. (2026). HuggingFaceFW/fineweb Dataset Card. https://huggingface.co/datasets/HuggingFaceFW/fineweb.
 - Hugging Face. (2026). DataTrove FineWeb Processing Script. https://github.com/huggingface/datatrove/blob/main/examples/fineweb.py.
-- Penedo, G., Kydlíček, H., Cappelli, A., Sasko, M., & Wolf, T. (2024). DataTrove large scale data processing. https://github.com/huggingface/datatrove.
+- Hugging Face. (2026). HuggingFaceFW/fineweb Dataset Card. https://huggingface.co/datasets/HuggingFaceFW/fineweb.
 - Luccioni, S., & Viviano, J. (2021). What's in the Box? A Preliminary Analysis of Undesirable Content in the Common Crawl Corpus. https://arxiv.org/abs/2105.02732.
+- Penedo, G., Kydlíček, H., Cappelli, A., Sasko, M., & Wolf, T. (2024). DataTrove large scale data processing. https://github.com/huggingface/datatrove.
+- Penedo, G., Kydlíček, H., Allal, L. B., Lozhkov, A., Mitchell, M., Raffel, C., von Werra, L., & Wolf, T. (2024). The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale. NeurIPS 2024 Datasets and Benchmarks Track. https://arxiv.org/abs/2406.17557.
