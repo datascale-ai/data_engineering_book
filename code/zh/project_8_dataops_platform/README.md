@@ -47,7 +47,6 @@ conda env create -f environment.preview.yml
 python src/build_platform_specs.py
 python src/simulate_platform_ops.py
 python src/evaluate_platform.py
-python src/render_p8_chapter.py
 python src/run_p8_checks.py
 ```
 
@@ -69,8 +68,6 @@ python src/run_p8_checks.py
 - `data/processed/sla_report.json`
 - `data/console/ui_panels.json`
 - `data/reports/p8_report.md`
-- `data/reports/p8_chapter_preview.pdf`
-- `data/reports/p8_preview_stats.json`
 - `data/reports/p8_metrics.json`
 - `data/reports/p8_test_results.json`
 - `data/reports/p8_test_report.md`

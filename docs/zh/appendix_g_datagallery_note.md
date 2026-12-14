@@ -2,7 +2,7 @@
 
 ## G.1 附录定位
 
-本附录用于说明 DataGallery 在本书项目十五及相关 Agent 数据工程实践中的位置。DataGallery 的公开开源入口位于 GitCode：[https://gitcode.com/datagallery](https://gitcode.com/datagallery)。本附录不是 DataGallery 或 DataAgent 的安装手册，也不替代对应仓库中的 README、示例配置、依赖说明和发布记录；读者在复现实验或接入工程系统时，应以公开仓库、具体 tag、commit 和项目文档为准。
+本附录说明 DataGallery 与[项目十五](part14/p15_dataagent_semantic_nl2sql_agent.md)的关系，介绍 DataAgent 的配置、运行产物与复现条件。复现时先选定发布标签或提交编号，再查阅该版本的 README、示例配置、依赖说明和发布记录。[DataGallery 组织入口](https://gitcode.com/datagallery)
 
 在本书语境中，DataGallery 更适合被理解为围绕 Data + AI 实践组织的一组开源工程入口，而不是单一工具名称。项目十五使用 DataAgent 构建企业级语义问数助手，其核心问题并不是“如何调用一个模型生成 SQL”，而是如何把业务问题、语义层、自然语言到 SQL（Natural Language to SQL，NL2SQL）子 Agent、工具调用、workspace 资产、运行轨迹和服务接口组织成可复查的数据工程系统。DataGallery 提供公开组织和项目入口，DataAgent 则是本书最直接引用的工程项目。
 
@@ -44,11 +44,11 @@ DataAgent 是当前较适合读者复现 DataGallery 工程思想的开源项目
 
 结合仓库结构和文档，DataAgent 可以拆成五层理解。
 
-第一层是 **接口层**。DataAgent 提供 CLI、Python SDK、REST 服务组件和 A2A Server 模式，使同一项能力可以用于本地实验、测试脚本、内部应用或多 Agent 平台。
+第一层是**接口层**。DataAgent 提供命令行接口（Command-Line Interface，CLI）、Python 软件开发工具包（Software Development Kit，SDK）、REST 服务组件和智能体间通信（Agent-to-Agent，A2A）服务模式，供本地验证、内部应用和多智能体系统调用。
 
 第二层是 **配置与运行时层**。“YAML 即 Agent”的设计让团队可以在配置文件中声明模型、工具、记忆、工作流、workspace 路径、环境变量引用和场景提示词。对本书复现来说，配置文件比隐藏在 notebook 状态里的脚本更容易审查、diff、固定版本和共享。
 
-第三层是 **Agent 编排层**。项目包含灵活 Agent 运行时、规划与执行节点、hooks、上下文管理、历史持久化、轨迹工具和 workspace 组织能力。对读者来说，这些组件解释了为什么企业数据助手不是一个 LLM prompt，而是一个需要决策、调用、观察、修正和保留证据的运行时系统。
+第三层是**智能体编排层**。运行时管理规划与执行节点、回调钩子、会话上下文、持久化历史、运行轨迹和工作区。例如，处理问数请求时，运行时需要记录调用了哪个工具、查询如何被校验，以及生成的结果保存在哪里。调试和审计可以据此复查一次问答的中间步骤。
 
 第四层是 **数据行动层**。仓库中包含本地工具、模型上下文协议（Model Context Protocol，MCP）工具、A2A 工具、语义工具、SQL reader、sandbox、文档召回，以及 NL2SQL 专用的 perceptor、generator、validator、reflector、executor、selector 等节点。这些模块把自然语言意图连接到受控的数据操作。
 
