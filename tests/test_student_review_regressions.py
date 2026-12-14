@@ -110,6 +110,45 @@ class StudentReviewRegressionTests(unittest.TestCase):
         self.assertIn("Ray Core 任务 API", zh)
         self.assertIn("Ray Core task API", en)
 
+    def test_batch4_uses_monograph_headings(self) -> None:
+        batch4_paths = [
+            "docs/zh/part10/index.md",
+            "docs/zh/part10/ch31_agent_architecture.md",
+            "docs/zh/part10/ch32_auto_collection_parsing_cleaning.md",
+            "docs/zh/part10/ch33_labeling_synthesis_evaluation.md",
+            "docs/zh/part10/ch34_dataops_agent.md",
+            "docs/zh/part10/ch35_security_permission_collaboration.md",
+            "docs/zh/part11/index.md",
+            "docs/zh/part11/ch36_compliance_framework_and_governance.md",
+            "docs/zh/part11/ch37_federated_learning_and_privacy_preserving_technologies.md",
+        ]
+        forbidden_headings = (
+            "## 学习目标",
+            "## 学习目标（Learning Objectives）",
+            "## 本篇学习目标",
+            "## 读者前置知识",
+            "## 建议阅读顺序",
+            "## 场景引入",
+        )
+
+        for path in batch4_paths:
+            content = read(path)
+            for heading in forbidden_headings:
+                self.assertNotIn(heading, content, f"{path} still contains {heading}")
+
+    def test_batch4_uses_engineering_checklists(self) -> None:
+        for chapter in range(31, 36):
+            path = next(
+                (ROOT / "docs" / "zh" / "part10").glob(f"ch{chapter}_*.md")
+            )
+            content = path.read_text(encoding="utf-8")
+            self.assertIn("检查清单", content, f"{path} lacks an engineering checklist")
+            self.assertNotIn("Checklist：", content, f"{path} retains a mixed-language heading")
+
+        ch34 = read("docs/zh/part10/ch34_dataops_agent.md")
+        self.assertIn("数据供给异常的自动分析方法", ch34)
+        self.assertNotIn("数据供给异常异常", ch34)
+
 
 if __name__ == "__main__":
     unittest.main()
