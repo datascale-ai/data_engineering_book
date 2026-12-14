@@ -801,7 +801,7 @@
     <text class="st10" transform="translate(267 257)"><tspan x="0" y="0">the flywheel with an initial reasoning</tspan></text>
     <text class="st10" transform="translate(267 284)"><tspan x="0" y="0">template and language style.</tspan></text>
     <text class="st5" transform="translate(312 350)"><tspan x="0" y="0">Core script:</tspan></text>
-    <text class="st4" transform="translate(420 350)"><tspan x="0" y="0">sample_traces.py</tspan></text>
+    <text class="st4" transform="translate(420 350)"><tspan x="0" y="0">cold_start_data.py</tspan></text>
     <text class="st8" transform="translate(716.42 42)"><tspan x="0" y="0">Component 2: Multi-Path Reasoning Sampling</tspan></text>
     <text class="st8" transform="translate(833.39 66)"><tspan x="0" y="0">(Exploration Stage)</tspan></text>
     <text class="st4" transform="translate(698.73 191.38)"><tspan x="0" y="0">Prompt</tspan></text>
@@ -819,19 +819,19 @@
     <text class="st6" transform="translate(979 274)"><tspan x="0" y="0">• trace ID</tspan></text>
     <text class="st6" transform="translate(979 297)"><tspan x="0" y="0">• raw output</tspan></text>
     <text class="st5" transform="translate(781 350)"><tspan x="0" y="0">Core script:</tspan></text>
-    <text class="st4" transform="translate(890 350)"><tspan x="0" y="0">batch_infer.py</tspan></text>
+    <text class="st4" transform="translate(890 350)"><tspan x="0" y="0">sample_traces.py</tspan></text>
     <text class="st8" transform="translate(1224.8 52)"><tspan x="0" y="0">Component 3: Verifier Pool (Automated Judging)</tspan></text>
     <text class="st9" transform="translate(1267.84 118)"><tspan x="0" y="0">Math</tspan></text>
     <text class="st9" transform="translate(1255.54 141)"><tspan x="0" y="0">Verifier:</tspan></text>
-    <text class="st4" transform="translate(1257 165)"><tspan x="0" y="0">symbolic</tspan></text>
-    <text class="st4" transform="translate(1248.01 188)"><tspan x="0" y="0">comparison</tspan></text>
+    <text class="st4" transform="translate(1257 165)"><tspan x="0" y="0">answer</tspan></text>
+    <text class="st4" transform="translate(1248.01 188)"><tspan x="0" y="0">extraction</tspan></text>
     <text class="st4" transform="translate(1238.77 211)"><tspan x="0" y="0">and numerical</tspan></text>
     <text class="st4" transform="translate(1263.51 235)"><tspan x="0" y="0">parsing</tspan></text>
     <text class="st9" transform="translate(1418.89 118)"><tspan x="0" y="0">Code</tspan></text>
     <text class="st9" transform="translate(1405.54 141)"><tspan x="0" y="0">Verifier:</tspan></text>
-    <text class="st7" transform="translate(1394.91 165)"><tspan x="0" y="0">unit tests in a</tspan></text>
-    <text class="st7" transform="translate(1411.67 189)"><tspan x="0" y="0">sandbox</tspan></text>
-    <text class="st7" transform="translate(1397.04 213)"><tspan x="0" y="0">environment</tspan></text>
+    <text class="st7" transform="translate(1394.91 165)"><tspan x="0" y="0">execution</tspan></text>
+    <text class="st7" transform="translate(1411.67 189)"><tspan x="0" y="0">of unit</tspan></text>
+    <text class="st7" transform="translate(1397.04 213)"><tspan x="0" y="0">tests</tspan></text>
     <text class="st9" transform="translate(1552.45 120.18)"><tspan x="0" y="0">Format</tspan></text>
     <text class="st9" transform="translate(1551.42 145.34)"><tspan x="0" y="0">Verifier:</tspan></text>
     <text class="st7" transform="translate(1555.17 175.42)"><tspan x="0" y="0">structural</tspan></text>
@@ -849,10 +849,10 @@
     <text class="st4" transform="translate(1449 587)"><tspan x="0" y="0">verifier_pass and</tspan></text>
     <text class="st4" transform="translate(1449 611)"><tspan x="0" y="0">reward score</tspan></text>
     <text class="st8" transform="translate(1388 663)"><tspan x="0" y="0">Output:</tspan></text>
-    <text class="st10" transform="translate(1470 663)"><tspan x="0" y="0">rejection_selected.jsonl</tspan></text>
+    <text class="st10" transform="translate(1470 663)"><tspan x="0" y="0">Selected traces</tspan></text>
     <text class="st10" transform="translate(1354 716)"><tspan x="0" y="0">Filtered curated data</tspan></text>
     <text class="st5" transform="translate(1302 756)"><tspan x="0" y="0">Core script:</tspan></text>
-    <text class="st4" transform="translate(1412 756)"><tspan x="0" y="0">rejection_filter.py</tspan></text>
+    <text class="st4" transform="translate(1412 756)"><tspan x="0" y="0">rejection_sampling.py</tspan></text>
     <text class="st5" transform="translate(710.9 530)"><tspan x="0" y="0">Component 5: Second-Round SFT Data Merging</tspan></text>
     <text class="st5" transform="translate(846.25 555)"><tspan x="0" y="0">(Data Fusion)</tspan></text>
     <text class="st5" transform="translate(737 630)"><tspan x="0" y="0">Content:</tspan></text>
@@ -861,15 +861,15 @@
     <text class="st5" transform="translate(728 700)"><tspan x="0" y="0">Output:</tspan></text>
     <text class="st7" transform="translate(807 700)"><tspan x="0" y="0">generate the final training manifest</tspan></text>
     <text class="st5" transform="translate(781 756)"><tspan x="0" y="0">Core script:</tspan></text>
-    <text class="st4" transform="translate(890 756)"><tspan x="0" y="0">data_merge.py</tspan></text>
+    <text class="st4" transform="translate(890 756)"><tspan x="0" y="0">merge_sft_data.py</tspan></text>
     <text class="st8" transform="translate(246 529)"><tspan x="0" y="0">Component 6: Training and Evaluation</tspan></text>
     <text class="st8" transform="translate(341.5 554)"><tspan x="0" y="0">(Feedback Loop)</tspan></text>
     <text class="st5" transform="translate(260 632)"><tspan x="0" y="0">Operation:</tspan></text>
     <text class="st4" transform="translate(358 632)"><tspan x="0" y="0">run lightweight LoRA training</tspan></text>
     <text class="st4" transform="translate(314.28 661)"><tspan x="0" y="0">and immediately connect to</tspan></text>
     <text class="st4" transform="translate(315.76 690)"><tspan x="0" y="0">GSM8K/MATH evaluation</tspan></text>
-    <text class="st5" transform="translate(280 756)"><tspan x="0" y="0">Core script:</tspan></text>
-    <text class="st4" transform="translate(388 756)"><tspan x="0" y="0">train_and_eval.py</tspan></text>
+    <text class="st5" transform="translate(300 756)"><tspan x="0" y="0">train_lora.py</tspan></text>
+    <text class="st4" transform="translate(423 756)"><tspan x="0" y="0">eval_gsm8k_math.py</tspan></text>
     <text class="st4" transform="translate(466.06 413)"><tspan x="0" y="0">Human / strong-model extraction of cold-start data</tspan></text>
     <text class="st7" transform="translate(936 415)"><tspan x="0" y="0">Closed-loop</tspan></text>
     <text class="st7" transform="translate(936 438)"><tspan x="0" y="0">feedback</tspan></text>

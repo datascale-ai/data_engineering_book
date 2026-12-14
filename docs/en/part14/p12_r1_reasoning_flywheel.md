@@ -33,8 +33,6 @@ Reasoning seeds -> Long-CoT generation -> Multi-candidate sampling -> Verificati
 
 *Listing P12-1: Process or path example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 The sample schema should retain at minimum the fields `id`, `source`, `content_or_payload`, `metadata`, `quality_signals`, `split_or_stage`, and `audit_trace`; specific fields are further refined by the data types, downstream tasks, and acceptance methods of this project.
 
 ## Core Implementation Excerpts
@@ -73,7 +71,7 @@ The insight brought by reasoning models such as R1 / QwQ (Guo et al. 2025; Qwen 
 
 For small and medium-sized teams, fully reproducing large-scale RL training is often impractical. Large-scale online sampling, reward modeling, multi-round policy updates, and long-context inference all require continuous GPU resources and complex training-framework governance. A more actionable approach is to first build the "data flywheel" itself: cold-start data can be generated, multi-path sampling can run, the verifier can score automatically, rejection sampling can select high-quality traces, second-round SFT data can be merged, and evaluation scripts can compare changes before and after training. As long as this pipeline is stable, subsequent integration of larger models, more complex rewards, or migration to industry tasks all have a reusable engineering foundation.
 
-This project is built around the code in `code/zh/project_12_r1_flywheel`. The goal is to implement a pedagogical, small-scale, minimal-runnable version of an R1-style reasoning data flywheel. It does not aim to reproduce the complete reinforcement learning process of R1-Zero in one shot, nor is it equivalent to reproducing the full training system of DeepSeek-R1. This chapter retains only the data engineering stages — cold start, candidate sampling, verification and filtering, rejection sampling, and SFT recirculation — and positions benchmark scores in the role of closed-loop validation rather than treating them as the sole objective. The project uses `Qwen2.5-7B-Instruct` (Hui et al. 2024) as the base model by default, and `OpenThoughts` (Guha et al. 2025), `GSM8K` (Cobbe et al. 2021), `MATH-500` (Hendrycks et al. 2021), and `HumanEval` (Chen et al. 2021) as the primary data sources, constructing a closed loop from cold-start SFT to rejection-sampling recirculation.
+This project is built around the code in `code/zh/project_12_r1_flywheel`. The goal is to implement a pedagogical, small-scale, minimal-runnable version of an R1-style reasoning data flywheel. It does not aim to reproduce the complete reinforcement learning process of R1-Zero in one shot, nor is it equivalent to reproducing the full training system of DeepSeek-R1. This chapter retains only the data engineering stages — cold start, candidate sampling, verification and filtering, rejection sampling, and SFT recirculation — and positions benchmark scores in the role of closed-loop validation rather than treating them as the sole objective. The project uses `Qwen2.5-7B-Instruct` (Qwen 2024) as the base model by default, and `OpenThoughts` (Guha et al. 2025), `GSM8K` (Cobbe et al. 2021), `MATH-500` (Hendrycks et al. 2021), and `HumanEval` (Chen et al. 2021) as the primary data sources, constructing a closed loop from cold-start SFT to rejection-sampling recirculation.
 
 The entire pipeline can be summarized as:
 
@@ -89,8 +87,6 @@ OpenThoughts / GSM8K / MATH-500 / HumanEval
 ```
 
 *Listing P12-2: Process or path example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 Upon completing this project, readers should understand three things. First, the key engineering objects in an R1-style system are not individual model weights but the task pool, sampled traces, verifier, rejection-sampling results, and training data manifest. Second, the reasoning data flywheel can be validated first using rule-based rewards and supervised recirculation, without entering full RL from the outset. Third, as long as the target task can construct an automatic verifier, this structure can be transferred to SQL generation, code repair, structured extraction, tool calls, or an enterprise-internal question bank.
 
@@ -151,8 +147,6 @@ conda activate p12-r1-flywheel
 
 *Listing P12-3: Command-line run example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 Before formal sampling, run the tests first to confirm that the mock pipeline and base modules are intact:
 
 Listing P12-4 provides a command-line run example illustrating the input/output relationships, structural constraints, or execution modes in this section.
@@ -161,8 +155,6 @@ pytest -q
 ```
 
 *Listing P12-4: Command-line run example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 The current `tests/test_pipeline.py` covers cold-start extraction, math/code/format verifiers, mock sampling, rejection sampling, SFT merging, mock LoRA training, and mock evaluation. A passing test only indicates that the engineering skeleton is intact; it does not mean that real vLLM sampling or large-scale training has been completed. However, if the tests do not pass, one should not proceed directly to long-running tasks.
 
@@ -185,8 +177,6 @@ python cold_start_data.py \
 
 *Listing P12-5: Command-line run example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 The default output files are:
 
 Listing P12-6 provides a process or path example illustrating the input/output relationships, structural constraints, or execution modes in this section.
@@ -196,8 +186,6 @@ data/processed/cold_start_summary.json
 ```
 
 *Listing P12-6: Process or path example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 Each cold-start sample contains `record_id`, `source_dataset`, `domain`, `prompt`, `reference_reasoning`, `reference_answer`, and `messages`. The `messages` field is what training actually consumes; its structure is approximately as follows:
 
@@ -220,8 +208,6 @@ record = {
 
 *Listing P12-7: Python implementation excerpt*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 For coding tasks, the `assistant` content becomes:
 
 Listing P12-8 shows the assistant-response format used for code tasks.
@@ -236,8 +222,6 @@ def solve(...):
 ````
 
 *Listing P12-8: Code-task assistant-response format example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 There is an easily overlooked detail here. The `canonical_solution` in `HumanEval` often contains only the function body; if used directly for training, the model may learn incomplete code fragments. The project implements `render_humaneval_solution(...)` in `pipeline_utils.py`, which concatenates the function signature from the prompt with the `canonical_solution` to form a complete function definition, making `reference_answer` more suitable for training and verification.
 
@@ -262,8 +246,6 @@ python sample_traces.py \
 
 *Listing P12-9: Command-line run example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 The mock backend is not used for evaluating real model capability; it is used only to check whether the data pipeline can continue flowing downstream. For real sampling, the vLLM service can be started and called via the OpenAI-compatible API:
 
 Listing P12-10 provides a command-line run example illustrating the input/output relationships, structural constraints, or execution modes in this section.
@@ -272,8 +254,6 @@ bash scripts/serve_qwen_vllm.sh
 ```
 
 *Listing P12-10: Command-line run example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 Then run the sampling script:
 
@@ -289,8 +269,6 @@ python sample_traces.py \
 ```
 
 *Listing P12-11: Command-line run example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 The core fields of a sampling record are as follows:
 
@@ -314,8 +292,6 @@ sample = {
 ```
 
 *Listing P12-12: Python implementation excerpt*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 The most important aspect of the sampling stage is retaining the complete `raw_trace` rather than keeping only the final answer. The complete trace has three downstream uses: first, it is passed to the verifier to determine correctness; second, high-quality candidates are recirculated for training; third, it serves as an error analysis sample to help identify whether the model failed due to format errors, answer errors, or reasoning-path errors.
 
@@ -352,8 +328,6 @@ verdict = {
 
 *Listing P12-13: Python implementation excerpt*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 This structure is more valuable than a single score. If the rejection-sampling pass rate drops suddenly later on, the `verification_reason` field allows one to diagnose whether the problem originates from format drift, answer parsing, code execution, or the task itself being too difficult. For a data flywheel, interpretable failure reasons are just as important as successful samples.
 
 ---
@@ -373,8 +347,6 @@ python rejection_sampling.py \
 
 *Listing P12-14: Command-line run example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 The filtering priority is:
 
 1. `verifier_pass`
@@ -390,8 +362,6 @@ data/processed/rejection_selected_10k_30k.jsonl
 
 *Listing P12-15: Process or path example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 Meanwhile, the verification results for each prompt are written to:
 
 Listing P12-16 provides a process or path example illustrating the input/output relationships, structural constraints, or execution modes in this section.
@@ -400,8 +370,6 @@ data/verified_candidates/*.jsonl
 ```
 
 *Listing P12-16: Process or path example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 The output samples from rejection sampling are reorganized into SFT format:
 
@@ -424,8 +392,6 @@ selected = {
 
 *Listing P12-17: Python implementation excerpt*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 One misconception must be avoided here: rejection sampling is not simply "deleting all failed samples." The current training data uses only successful traces, but failed traces are still saved in `verified_candidates`. They can be used to analyze the model's common errors, fix verifier bugs, build a hard-case pool, or train a reward model in subsequent stages.
 
 If the goal is to generate `10K+` recirculated samples, the candidate volume must be back-calculated from the pass rate. For example, when sampling 4 traces per question with a 25% pass rate and retaining at most 1 trace per question, the final number of selected samples will be noticeably lower than the total number of candidates. When scaling up, one should not simply relax `min_reward`; the pass rate, format failure rate, and task difficulty distribution should also be examined.
@@ -443,8 +409,6 @@ python merge_sft_data.py
 
 *Listing P12-18: Command-line run example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 Default output:
 
 Listing P12-19 provides a process or path example illustrating the input/output relationships, structural constraints, or execution modes in this section.
@@ -454,8 +418,6 @@ data/training/training_manifest.json
 ```
 
 *Listing P12-19: Process or path example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 During merging, deduplication is performed on prompt and assistant content, and the source distribution is recorded. Cold-start data and recirculated data should retain different `source_stage` values in training, because the two serve different roles. Cold-start samples primarily provide a stable format and baseline reasoning style, while recirculated samples come from model sampling and verifier filtering, representing successful traces already explored by the current policy.
 
@@ -472,8 +434,6 @@ python train_lora.py \
 
 *Listing P12-20: Command-line run example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 The evaluation command is:
 
 Listing P12-21 provides a command-line run example illustrating the input/output relationships, structural constraints, or execution modes in this section.
@@ -488,8 +448,6 @@ python eval_gsm8k_math.py \
 
 *Listing P12-21: Command-line run example*
 
-This excerpt translates the above process into an inspectable, structured representation.
-
 Evaluation results are written by default to:
 
 Listing P12-22 provides a process or path example illustrating the input/output relationships, structural constraints, or execution modes in this section.
@@ -498,8 +456,6 @@ data/reports/eval_results_gsm8k_math.json
 ```
 
 *Listing P12-22: Process or path example*
-
-This excerpt translates the above process into an inspectable, structured representation.
 
 It should be emphasized that LoRA and the evaluation script in this project are primarily used to validate the data closed loop, not to guarantee stable metric gains from a single training run. Final gains depend heavily on sample scale, sampling quality, verifier strictness, training data proportions, learning rate, and evaluation set isolation. Engineering closed-loop validation and model performance improvement are two related but non-equivalent outcomes.
 
@@ -561,6 +517,6 @@ Guha E, Marten R, Keh S, Raoof N, Smyrnis G, Bansal H, Nezhurina M, Mercat J, Vu
 
 Hendrycks D, Burns C, Kadavath S, Arora A, Basart S, Tang E, Song D, Steinhardt J (2021) Measuring Mathematical Problem Solving with the MATH Dataset. In: Advances in Neural Information Processing Systems 34:24262-24273. arXiv:2103.03874.
 
-Hui B, Yang J, Cui Z, Yang J, Liu D, Zhang L, Liu B, Yu B, Lu K, Chi K, others (2024) Qwen2.5 Technical Report. arXiv preprint arXiv:2412.15115.
+Qwen (2024) Qwen2.5 Technical Report. arXiv preprint arXiv:2412.15115.
 
 Qwen Team (2025) QwQ-32B: Embracing the Power of Reinforcement Learning for Reasoning Models. Qwen Blog. https://qwenlm.github.io/blog/qwq-32b/.

@@ -72,7 +72,7 @@ Outcome supervision is therefore problematic not only because it "cannot see the
 
 ### Why Outcome Supervision Misleads Data Analysis
 
-In practical engineering, data analysis often relies on macro-level metrics such as accuracy, pass rate, whole-problem success rate, or average score. These metrics are certainly useful, but when a task is inherently process-dependent, they can only reflect final performance and cannot reveal internal mechanisms; while APPS, HumanEval, and SWE-bench all use executable tests to measure results (Chen et al. 2021; Jimenez et al. 2024), they also expose the problem that pass rate is difficult to explain in terms of specific failure root causes. Teams easily fall into an illusion: as long as overall metrics are rising, the system is continuously improving.
+In practical engineering, data analysis often relies on macro-level metrics such as accuracy, pass rate, whole-problem success rate, or average score. These metrics are certainly useful, but when a task is inherently process-dependent, they can only reflect final performance and cannot reveal internal mechanisms; while APPS, HumanEval, and SWE-bench all use executable tests to measure results (Hendrycks et al. 2021b; Chen et al. 2021; Jimenez et al. 2024), they also expose the problem that pass rate is difficult to explain in terms of specific failure root causes. Teams easily fall into an illusion: as long as overall metrics are rising, the system is continuously improving.
 
 The problem is that rising metrics may stem from entirely different reasons. Sometimes the model has genuinely learned more stable reasoning pathways; other times it has merely memorized more high-frequency patterns or developed stronger template-matching ability on certain fixed benchmarks. Without a process-level perspective, the team cannot distinguish these two cases. As a result, data analysis looks positive while the model has not actually gained sufficient generalization capability.
 
@@ -233,7 +233,7 @@ Execution verification applies to intermediate processes that can be "run." Exam
 
 The following snippet focuses on Execution Verification for "Arithmetic/Expression Steps" (Safe Simplified Version).
 
-Without introducing additional dependencies, a "controlled expression" executor can first be implemented: allowing only numerals and `+ - * / ( )`, verifying whether the right-hand side of each step's equation can be evaluated and matches the given target.
+The following example checks whether the right-hand side of an equation can be evaluated using numeric literals, parentheses, and the operators `+ - * /`. It does not check the left-hand side or compare the result with a target value.
 
 Listing 18-2 provides a process flow example.
 
@@ -254,10 +254,8 @@ def safe_eval(expr: str) -> float:
     def _eval(node):
         if isinstance(node, ast.Expression):
             return _eval(node.body)
-        if isinstance(node, ast.Num):  # py<3.8
-            return node.n
-        if isinstance(node, ast.Constant):  # py>=3.8
-            if isinstance(node.value, (int, float)):
+        if isinstance(node, ast.Constant):
+            if type(node.value) in (int, float):
                 return node.value
             raise ValueError("Illegal constant")
         if isinstance(node, ast.BinOp) and type(node.op) in OPS:
@@ -272,23 +270,24 @@ def safe_eval(expr: str) -> float:
 
 
 def verify_step(step_expr: str) -> bool:
-    # Demonstration only: validates expressions of the form "x = 10 - 3"
-    if "=" not in step_expr:
+    _, sep, right = step_expr.partition("=")
+    if not sep:
         return False
-    left, right = [s.strip() for s in step_expr.split("=", 1)]
-    _ = left  # variable name check can be added here
-    safe_eval(right)  # passes this layer of verification if evaluable
+    try:
+        safe_eval(right.strip())
+    except (SyntaxError, ValueError, ArithmeticError):
+        return False
     return True
 
 
 if __name__ == "__main__":
     print(verify_step("x = 10 - 3"))  # True
-    print(verify_step("x = __import__('os').system('rm -rf /')"))  # False
+    print(verify_step("x = abs(-7)"))  # False
 ```
 
 *Listing 18-2: Process flow example*
 
-Unit tests primarily serve code repair, program synthesis, and structured tool-invocation tasks; HumanEval, APPS, and MBPP all treat test cases or program behavior as important criteria for evaluating code generation (Chen et al. 2021; Austin et al. 2021). They check not only whether the final program runs, but whether the fix truly satisfies expected behavior. For code tasks, looking at the generated text alone is often insufficient; the true quality standard lies in whether the program behavior is correct, whether edge conditions are covered, and whether new side effects have been introduced. Unit tests serve the role of "behavioral ground truth" here—they are closer to real-world usage standards than text similarity or superficial explanation quality.
+Unit tests primarily serve code repair, program synthesis, and structured tool-invocation tasks; HumanEval, APPS, and MBPP all treat test cases or program behavior as important criteria for evaluating code generation (Hendrycks et al. 2021b; Chen et al. 2021; Austin et al. 2021). They check not only whether the final program runs, but whether the fix truly satisfies expected behavior. For code tasks, looking at the generated text alone is often insufficient; the true quality standard lies in whether the program behavior is correct, whether edge conditions are covered, and whether new side effects have been introduced. Unit tests serve the role of "behavioral ground truth" here—they are closer to real-world usage standards than text similarity or superficial explanation quality.
 
 Judge models (Zheng et al. 2023; Liu et al. 2023) are used to supplement semantic judgments that rules and execution together cannot cover. For example: whether an explanation truly supports the next conclusion, whether a logic step constitutes a jump, whether a code repair rationale is consistent with the patch behavior, and whether a self-reflection has genuinely identified the root cause of an error. Such questions are often impossible to fully formalize, yet cannot be left unchecked. The value of judge models is that they provide an approximate semantic review capability at scale. They are not absolutely reliable, of course, and should therefore generally be used in conjunction with rule-based and execution verification, rather than serving alone as the final criterion.
 
@@ -495,9 +494,9 @@ This use-case splitting is important because different data suits different lear
 
 ### Case Study: Code Repair and Program Synthesis Reasoning Data
 
-The engineering workflow for code tasks is similar to mathematics, but the verification mechanism relies more heavily on the program execution environment; HumanEval, APPS, and MBPP all use program execution or test cases to evaluate the functional correctness of generated code (Chen et al. 2021; Austin et al. 2021). A high-quality code repair dataset cannot simply store "buggy code–fixed code" pairs; it should also include the test that triggered the defect, the error log, the localization process, the repair rationale, the patch content, and the test results after repair; Defects4J and SWE-bench both treat defects, tests, and repair context as important data objects for software repair research (Jimenez et al. 2024; Just et al. 2014). This way the model learns the complete problem-solving closed loop rather than merely a static text mapping.
+The engineering workflow for code tasks is similar to mathematics, but the verification mechanism relies more heavily on the program execution environment; HumanEval, APPS, and MBPP all use program execution or test cases to evaluate the functional correctness of generated code (Hendrycks et al. 2021b; Chen et al. 2021; Austin et al. 2021). A high-quality code repair dataset cannot simply store "buggy code–fixed code" pairs; it should also include the test that triggered the defect, the error log, the localization process, the repair rationale, the patch content, and the test results after repair; Defects4J and SWE-bench both treat defects, tests, and repair context as important data objects for software repair research (Jimenez et al. 2024; Just et al. 2014). This way the model learns the complete problem-solving closed loop rather than merely a static text mapping.
 
-Program synthesis tasks also require process representation; MBPP, APPS (Austin et al. 2021), and CodeGen's multi-turn program synthesis research (Nijkamp et al. 2023) all show that the path from natural-language specification to code implementation contains an intermediate structure that can be decomposed and evaluated. For a sample mapping a natural language requirement to a code implementation, the team can retain requirement analysis, intermediate design, key function sketches, edge condition descriptions, and the final implementation, then complete verification through unit tests, static checks, and run-result alignment. Omitting all these intermediate states and keeping only requirement and code makes it easy for the model to learn surface patterns without being able to stably plan program structure in new tasks.
+Program synthesis tasks also require process representation; MBPP, APPS (Hendrycks et al. 2021b; Austin et al. 2021), and CodeGen's multi-turn program synthesis research (Nijkamp et al. 2023) all show that the path from natural-language specification to code implementation contains an intermediate structure that can be decomposed and evaluated. For a sample mapping a natural language requirement to a code implementation, the team can retain requirement analysis, intermediate design, key function sketches, edge condition descriptions, and the final implementation, then complete verification through unit tests, static checks, and run-result alignment. Omitting all these intermediate states and keeping only requirement and code makes it easy for the model to learn surface patterns without being able to stably plan program structure in new tasks.
 
 Code data is also particularly well-suited for constructing correction samples, because the programming environment naturally supports the closed loop of "failure–localization–repair–re-verification," which is easier to form high-value process data than in purely natural-language scenarios. Teams can fully build a continuously expanding reasoning repair data pipeline based on existing code repositories, online judge problems, test sets, and failure logs.
 
@@ -537,7 +536,7 @@ In this sense, the data value of code tasks comes not only from "successful repa
 
 Code reasoning data sources can be broadly divided into two types. One comes from real engineering environments—such as issues in code repositories, historical bug fix records, pull requests, CI failure logs, and regression test reports; SWE-bench constructs software engineering tasks from real GitHub issues and pull requests (Jimenez et al. 2024). The advantage of this type of data is high authenticity, natural errors, rich context, and particular suitability for training repair and analysis capabilities close to real development workflows. Its problem is also apparent: context may be very long, noise relatively high, dependencies complex, and annotation and cleaning costs generally high.
 
-The other type comes from problem libraries and controlled environments—such as online judge problems, teaching cases, manually constructed bug sets, and constrained programming tasks; APPS's 10,000 programming problems, MBPP's introductory-level Python tasks, and Defects4J's controlled real defects are all important representatives of this type of evaluable data resource (Austin et al. 2021; Just et al. 2014). This type of data is easier to control in terms of task boundaries, test environments, and difficulty levels, and is better suited for program synthesis and foundational code repair training. Its limitation is that real-world complexity is relatively limited, and error distributions may differ from real engineering scenarios.
+The other type comes from problem libraries and controlled environments—such as online judge problems, teaching cases, manually constructed bug sets, and constrained programming tasks; APPS's 10,000 programming problems, MBPP's introductory-level Python tasks, and Defects4J's controlled real defects are all important representatives of this type of evaluable data resource (Hendrycks et al. 2021b; Austin et al. 2021; Just et al. 2014). This type of data is easier to control in terms of task boundaries, test environments, and difficulty levels, and is better suited for program synthesis and foundational code repair training. Its limitation is that real-world complexity is relatively limited, and error distributions may differ from real engineering scenarios.
 
 Mature teams typically combine both types rather than relying on either alone. Library data is suitable as the primary source for foundational capability training and process format standardization; real engineering data is suitable as a supplement for higher-level robustness, complex context handling, and real repair behavior learning. Through this combination, the code reasoning data system maintains controllability while not losing touch with real development scenarios.
 
@@ -555,7 +554,7 @@ A mature team's methods are therefore continuous rather than abrupt transitions 
 
 ### The Progressive Relationship Between This Chapter and Earlier Content
 
-In the book's structure, reasoning data engineering is easily misread as a "more advanced new chapter," as if once it appears, earlier SFT and synthetic data methods no longer matter. This is not the case. Reasoning data engineering exists precisely because earlier parts have already solved several foundational problems: how to define input–output interfaces, how to unify style and format, how to stably generate initial samples, how to establish basic quality control. Without these prerequisites, the reasoning process itself is also difficult to organize into stable data artifacts.
+Reasoning data engineering builds on SFT and synthetic data engineering. Teams first define input and output interfaces, standardize style and formatting, generate initial samples consistently, and establish basic quality controls. These foundations allow teams to represent reasoning processes as consistently structured data.
 
 This chapter therefore stands in a progressive relationship with earlier content. SFT provides the foundation of behavioral boundaries and output form; synthetic data provides the capability of coverage expansion and scale production; reasoning data engineering builds on these two to further answer "how to make the process itself a training object." If the three are separated from one another, teams often fall into local optimization: either only unifying surface format without process quality control; or only doing large-scale generation without verification and curriculum organization; or only emphasizing the reasoning process while neglecting the foundational design of task interfaces and data distribution.
 

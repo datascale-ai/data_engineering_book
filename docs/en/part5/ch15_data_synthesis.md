@@ -467,8 +467,8 @@ def gate_json_object(text: str) -> bool:
 
 def fingerprint16(s: str) -> str:
     """
-    Minimal fingerprint for illustrative purposes: not equivalent to industrial simhash;
-    used only to demonstrate the concept of "blocking repeatable samples."
+    A simplified fingerprint for detecting duplicate samples.
+    This differs from the SimHash algorithm used in production.
     """
     h = hashlib.sha1(s.strip().encode("utf-8")).hexdigest()
     return h[:16]
@@ -544,7 +544,7 @@ The synthetic factory therefore needs to maintain at minimum three parallel vers
 
 More importantly, the three version tracks must be linked. A data version should not be merely "the 12th dataset"; it should explicitly state: which seed subsets, which template versions, which scheduling policy, which judge version, and which gate thresholds jointly produced it. Only then can teams establish causal traceability when they observe changes in training performance. Otherwise, so-called version management is just file naming, not engineering governance.
 
-In the context of this book, version linkage can be understood as "every batch of data comes with a process specification." Data does not exist naturally; it is manufactured by a system. Teams must therefore be able to answer: how was this batch manufactured, why is it trustworthy, and what exactly changed compared to the previous batch?
+Version linkage can be understood as "every batch of data comes with a process specification." Data does not exist naturally; it is manufactured by a system. Teams must therefore be able to answer: how was this batch manufactured, why is it trustworthy, and what exactly changed compared to the previous batch?
 
 ### Synthetic Factory Dashboard and Daily Operational Rhythm
 

@@ -47,8 +47,6 @@ Reasoning Task → Multi-path CoT Trajectories → Step Segmentation → Validat
 
 *Listing P06-1: Process or path example*
 
-This excerpt transforms the above process into a checkable, structured representation.
-
 The sample schema should retain at minimum the fields `id`, `source`, `content_or_payload`, `metadata`, `quality_signals`, `split_or_stage`, and `audit_trace`; specific fields are further refined by the data types, downstream tasks, and acceptance criteria of this project.
 
 ## Core Implementation Excerpts
@@ -298,8 +296,6 @@ for index, record in enumerate(gsm8k):
 
 *Listing P06-2: Python implementation excerpt*
 
-This excerpt transforms the above process into a checkable, structured representation.
-
 `task_spec` encodes project constraints as structured configuration:
 
 Listing P06-3 provides a Python implementation excerpt illustrating the input/output relationships, structural constraints, or execution patterns discussed in this section.
@@ -321,8 +317,6 @@ task_spec = {
 ```
 
 *Listing P06-3: Python implementation excerpt*
-
-This excerpt transforms the above process into a checkable, structured representation.
 
 The first step in the project pipeline is `src/sampler.py`: sample tasks and generate specifications, then proceed to reasoning trajectory generation. P06 treats "data distribution" as an engineering object that must be explicitly managed from the very beginning, rather than leaving it to model randomness.
 
@@ -393,8 +387,6 @@ repair_steps.append(
 ```
 
 *Listing P06-4: Python implementation excerpt*
-
-This excerpt transforms the above process into a checkable, structured representation.
 
 This implementation shows that a repair trace is not a separately constructed new problem, but is formed by explicitly appending a repair step after a negative trace. The logic for code tasks is analogous, except that errors originate from `mutate_python_code` and validation relies on subsequent unit test execution.
 
@@ -519,8 +511,6 @@ enriched["reward_bucket"] = bucket
 
 *Listing P06-5: Python implementation excerpt*
 
-This excerpt transforms the above process into a checkable, structured representation.
-
 The reward bucket is also not a black-box score, but a rule-interpretable piecewise function:
 
 Listing P06-6 provides a Python implementation excerpt illustrating the input/output relationships, structural constraints, or execution patterns discussed in this section.
@@ -536,8 +526,6 @@ def reward_bucket(score: float) -> str:
 ```
 
 *Listing P06-6: Python implementation excerpt*
-
-This excerpt transforms the above process into a checkable, structured representation.
 
 Writing it this way makes the signals on which validation depends, the origin of buckets, and the relationships among them all transparent.
 
@@ -568,7 +556,7 @@ Therefore, a more appropriate strategy is not "blanket cleaning," but preserving
 
 ### 9.4 What the Current Project's Validation Results Indicate
 
-Existing metrics show that the overall trajectory validation pass rate is `67.59%`, but the positive trajectory pass rate reaches `100.00%`, indicating that current issues are concentrated in the control of negative and repair trajectories. This result is highly valuable because it clearly identifies that the next optimization step should not be to blindly scale up, but to prioritize improving cleaning and validation quality.
+Of 108 trajectories, 73 passed final-answer checks or unit tests (`67.59%`). All 36 positive trajectories passed (`100.00%`). Interpreting the remaining results requires distinguishing expected failures from failed repairs, as discussed in Section 14.
 
 Figure P06-6 illustrates the corresponding workflow or structure.
 
@@ -590,15 +578,15 @@ The value of step labels lies in decomposing "process quality" into machine-cons
 * Which steps are process-exclusive signals rather than accessories to an outcome;
 * Which steps, even within a negative trajectory, still carry local value.
 
-### 10.2 Why Labels Cannot Be Binary Only
+### 10.2 Combining Step Labels with Trajectory Scores
 
-Simple positive/negative binary classification is certainly attractive for its ease of implementation and straightforward training. But for PRM, this is often too coarse. The reason is:
+A single binary label for an entire trajectory would hide important differences between steps.
 
 * A repair trajectory may have errors in its first half and corrections in its second;
 * A negative trajectory may have only one critical error;
 * Some steps, while not optimal, should not be equated with pure noise.
 
-Therefore, P06's introduction of a joint structure of step labels and reward buckets is essentially an attempt to avoid crudely compressing all complexity into a single label bit.
+P06 assigns 1 to a correct step and 0 to an incorrect step. The step type identifies a repair, whose label still depends on its correctness. The mean of the step labels determines the trajectory’s reward bucket.
 
 ### 10.3 Why Process-Only Supervision Signals Matter
 
@@ -606,7 +594,7 @@ Existing metrics show that the project contains `144` process-only supervision s
 
 This is precisely why a PRM data factory is not simply "breaking answers into pieces," but building a new supervision layer beyond outcomes.
 
-Figure P06-7 illustrates the corresponding workflow or structure.
+Figure P06-7 shows how step labels determine a trajectory score and its reward bucket.
 
 ![Figure P06-7: Step Labels and Process-Only Signal Schematic](../../images/part14/p06/Wang-Project06-Fig07.svg)
 *Figure P06-7: Step Labels and Process-Only Signal Schematic*
@@ -669,8 +657,6 @@ record = {
 ```
 
 *Listing P06-7: Python implementation excerpt*
-
-This excerpt transforms the above process into a checkable, structured representation.
 
 With this excerpt, the main text reads more like an engineering implementation than a results summary.
 
@@ -767,24 +753,15 @@ The most critical results from the existing project include:
 
 Viewed together, these metrics are far more informative than reporting a single "number of trajectories."
 
-### 14.2 Why a Sub-100% Pass Rate Is Actually a Good Sign
+### 14.2 Interpreting the Overall Pass Rate
 
-Many projects treat "all passing" as success. But for process supervision, if all trajectories are validated as high-quality, that is more often a cause for concern—because it may mean:
+A negative trajectory is designed to produce an incorrect result. A failed check can therefore indicate that the example serves its purpose. Report the fraction of negative trajectories that unexpectedly pass and the fraction of repair trajectories that pass after correction. Use the number of trajectories in each group as its denominator.
 
-* Only positive examples were retained;
-* Validation rules are too permissive;
-* Noise was ignored;
-* The PRM cannot learn true boundaries.
+### 14.3 What the Positive Pass Rate Tells Us
 
-P06's overall pass rate of `67.59%`, while not high, genuinely exposes the noise challenges in negative and repair trajectories. This engineering state of "surfacing problems" is often more valuable than pretending everything is perfect.
+All 36 positive trajectories passed (`100.00%`). Of the 73 total passes, 37 came from the negative and repair groups combined. The aggregate counts do not tell us how those 37 passes were distributed between the two groups.
 
-### 14.3 Why the 100% Positive Pass Rate Also Has a Dual Meaning
-
-A positive trajectory pass rate of `100.00%` certainly indicates good quality in positive sample generation, but it also points to something else: the project's primary pressure is no longer on positive examples, but on cleaning and controlling erroneous and repair trajectories.
-
-This indicates that the next optimization direction is already clear, rather than the project being in a chaotic state where "problems could be anywhere."
-
-Figure P06-9 illustrates the corresponding workflow or structure.
+Figure P06-9 summarizes trajectory counts, validation results, and reward buckets. A correct final result still requires a separate review of intermediate steps.
 
 ![Figure P06-9: Validation Pass Rate vs. Trajectory Type Comparison](../../images/part14/p06/Wang-Project06-Fig09.svg)
 *Figure P06-9: Validation Pass Rate vs. Trajectory Type Comparison*
@@ -821,8 +798,6 @@ dataset_checks = [
 
 *Listing P06-8: Python implementation excerpt*
 
-This excerpt transforms the above process into a checkable, structured representation.
-
 These checks operationalize "project inspection" as executable engineering constraints.
 
 In P06's pipeline, in addition to `evaluate_prm.py`, there is also `run_p6_checks.py`. This shows that the project is concerned not only with whether data can be generated, but also with whether the code, artifacts, and reports are mutually consistent.
@@ -849,9 +824,9 @@ Existing inspection results show:
 
 This demonstrates that the current project's checks are not perfunctory, but genuinely cover critical aspects including code runnability, file existence, data distribution, and training splits.
 
-### 15.3 Why Inspection Scripts Deserve a Place in the Chapter Body
+### 15.3 The Engineering Value of Inspection Scripts
 
-A PRM project without an inspection layer can easily appear normal during a demonstration but completely fall apart during reproduction. Including inspection scripts in the chapter body is fundamentally an emphasis on:
+A PRM project can run smoothly in a demonstration yet fail when others try to reproduce it. Inspection scripts help teams catch these problems before delivery and keep a record of the results for review.
 
 > The credibility of a process supervision project comes not only from the samples themselves, but also from whether the project can demonstrate the absence of obvious engineering errors.
 
@@ -859,9 +834,9 @@ A PRM project without an inspection layer can easily appear normal during a demo
 
 ## 16. Noise Control: Governing Negative and Repair Trajectories
 
-The aspect of P06 most worthy of deeper discussion is not how elegantly the positive trajectories were produced, but why negative and repair trajectories become the primary bottleneck.
+Both negative and repair trajectories contain deliberately introduced errors. Reviewers need to distinguish these errors from unintended noise and annotation disagreements.
 
-### 16.1 Why Negative Trajectories Are Inherently Noisier
+### 16.1 Sources of Noise in Negative Trajectories
 
 The problem with negative trajectories is that they often mix two entirely different components:
 
@@ -881,11 +856,11 @@ Repair trajectories look ideal in theory, because they simulate a model's proces
 
 If these questions are not clearly addressed at the schema and validation layers, repair data quickly becomes the most unstable class of asset.
 
-### 16.3 The Clear Signal the Current Project Provides
+### 16.3 Reviewing Negative and Repair Trajectories Separately
 
-Existing reports clearly indicate that the shortfall in overall pass rate is concentrated in negative and repair trajectories, and that subsequent optimization should prioritize trace validation and repair trajectory quality control rather than blindly expanding scale.
+For negative trajectories, check whether the intended error actually caused the failure. Review unexpected passes for ineffective modifications or gaps in the validator.
 
-This is a very important engineering conclusion, because it narrows "what to do next" from vague generality into a specific, well-defined production pipeline problem.
+For repair trajectories, locate the first error and the step that corrects it. Check whether the correction resolves the error and whether the revised answer passes validation.
 
 Figure P06-10 illustrates the corresponding workflow or structure.
 
@@ -918,7 +893,7 @@ P06's current scale is not large, but it already possesses several key character
 
 * A complete staged pipeline;
 * Real metrics;
-* Clear bottlenecks;
+* Defined requirements for group-level checks.
 * Training interface artifacts;
 * An inspection and evaluation feedback loop.
 
@@ -977,7 +952,7 @@ But for PRM projects, limitations should not be omitted—they should be explici
 
 Based on existing reports, P06's primary limitations include at minimum:
 
-* The overall validation pass rate is still only `67.59%`;
+* The overall pass rate of `67.59%` does not distinguish expected failures from unsuccessful repairs.
 * Negative and repair trajectories are more prone to introducing noise and annotation ambiguity;
 * The current scope covers only two types of reasoning tasks: mathematics and code;
 * The data scale is not yet appropriate for direct use as a large-scale PRM training corpus.
@@ -1049,7 +1024,7 @@ Based on existing project materials, P06 already possesses several key engineeri
 * Automatic validation based on rules, execution, and result comparison;
 * Reward buckets and process-only signals;
 * Training interface artifacts and an inspection feedback loop;
-* Clear noise bottlenecks and future directions.
+* A way to investigate noise by trajectory type.
 
 This means it is no longer merely "a data prototype demonstration with CoT," but is closer to a process supervision engineering case study that teams can reference.
 
