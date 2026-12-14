@@ -24,9 +24,9 @@ The core objective behind this structure is to extend CoT and PRM data from outc
 
 Chain-of-thought (CoT); process reward model (PRM); process supervision; reasoning trajectory; reward modeling
 
-## Project Goals and Reader Takeaways
+## Project Goals and Deliverables
 
-This project uses "CoT Reasoning Dataset and PRM Training" as its central case study, with the goal of constructing process-supervision samples containing positive examples, negative examples, and repair paths for training or evaluating a PRM. CoT trajectory design references the foundational findings of chain-of-thought prompting (Wei et al. 2022), and the acceptance criteria for process supervision and step-level verification reference "Let's Verify Step by Step" (Lightman et al. 2023). Upon completing this chapter, readers should be able to identify the key data objects for this scenario, decompose the engineering pipeline, define acceptance metrics, and transfer the case methodology to related data engineering tasks.
+This project uses "CoT Reasoning Dataset and PRM Training" as its central case study, with the goal of constructing process-supervision samples containing positive examples, negative examples, and repair paths for training or evaluating a PRM. CoT trajectory design references the foundational findings of chain-of-thought prompting (Wei et al. 2022), and the acceptance criteria for process supervision and step-level verification reference "Let's Verify Step by Step" (Lightman et al. 2023). The outputs include validated traces, step-level training records, and an evaluation report.
 
 ## Scenario Constraints and Data Boundaries
 
@@ -77,7 +77,7 @@ Common failures include input distribution drift, missing schema fields, quality
 
 ## Reproducibility Resource Description
 
-Reproduction materials should include data source descriptions, minimal samples, configuration files, run commands, metrics scripts, inspection reports, and artifact directories. The main text retains necessary excerpts; complete notebooks, long scripts, and large files are maintained separately as companion resources.
+Section 6 describes the input files and sampling criteria. The environment and run order are documented in `code/zh/project_6_prm_data/README.md`. For each run, retain the input versions, configuration, `data/processed/task_spec.json`, `data/reports/p6_metrics.json`, and `data/reports/p6_test_results.json`. Compare the seed counts and trace types before comparing pass rates across runs.
 
 ## 1. Project Background: The Necessity of a CoT and PRM Data Factory
 
@@ -270,7 +270,7 @@ Seed tasks are merely one layer of "supervision source," not the final unit of s
 
 ## 6. Task Sampling and Specification Design: The Upstream Scheduling Layer
 
-`sampler.py` is responsible at this layer for constructing two types of seeds from GSM8K, MATH, and MBPP: math tasks extract the final answer and split it into reference steps, while code tasks retain `reference_code`, `test_setup_code`, and `test_list`, with everything unified into `seed_pool.jsonl` and `task_spec.json`. The MATH dataset's problem structure provides a canonical source for multi-step reasoning and process verification (Hendrycks et al. 2021). This prepares the fields required for downstream trace generation and validation at the upstream stage.
+`sampler.py` selects up to 24 GSM8K problems with a final answer and at least two reasoning steps, and up to 12 MBPP tasks with at least two tests in `test_list`. The code seeds retain `reference_code`, `test_setup_code`, `test_list`, and `challenge_test_list`. The sampler writes the seeds to `seed_pool.jsonl` and their distribution and validation targets to `task_spec.json`. MATH (Hendrycks et al. 2021) provides a reference for multi-step problem design. The sampler uses only GSM8K and MBPP.
 
 The corresponding implementation is as follows:
 
@@ -318,7 +318,7 @@ task_spec = {
 
 *Listing P06-3: Python implementation excerpt*
 
-The first step in the project pipeline is `src/sampler.py`: sample tasks and generate specifications, then proceed to reasoning trajectory generation. P06 treats "data distribution" as an engineering object that must be explicitly managed from the very beginning, rather than leaving it to model randomness.
+Before running `src/sampler.py`, check for `gsm8k_train.jsonl` and `mbpp_train.jsonl` in `code/zh/project_4_synth/data/`. To prepare fresh inputs, run `python download_data.py` from that directory in an environment with `datasets` installed. The script overwrites both files in the working directory. Preserve existing copies and record the input versions or hashes. Then run `python src/sampler.py` from `code/zh/project_6_prm_data/` and check the counts in `data/processed/task_spec.json` before generating traces.
 
 ### 6.1 What Problem Specification Design Solves
 
@@ -522,7 +522,7 @@ def reward_bucket(score: float) -> str:
         return "medium"
     if score > 0:
         return "low"
-    return "zero"
+    return "fail"
 ```
 
 *Listing P06-6: Python implementation excerpt*
@@ -759,7 +759,9 @@ A negative trajectory is designed to produce an incorrect result. A failed check
 
 ### 14.3 What the Positive Pass Rate Tells Us
 
-All 36 positive trajectories passed (`100.00%`). Of the 73 total passes, 37 came from the negative and repair groups combined. The aggregate counts do not tell us how those 37 passes were distributed between the two groups.
+The aggregate counts alone leave 37 passes unassigned after accounting for the 36 positive trajectories. A separate run with the dataset revisions listed in the project README reproduced 73 passes out of 108. Grouping `validated_traces.jsonl` by `trace_type` gave 36/36 positive passes, 36/36 repair passes, and 1/36 unexpected negative passes.
+
+The negative trace `code_605_negative` illustrates a gap in test coverage. For MBPP task 605, the mutation replaced the first `return False` in the primality check with `return None`. None of the three test inputs (13, 7, and −1010) reached that branch. An additional input of 8 yielded `False` for the reference and `None` for the mutation. Both versions incorrectly classified 9 as prime. Passing the supplied tests therefore establishes agreement on the tested inputs only.
 
 Figure P06-9 summarizes trajectory counts, validation results, and reward buckets. A correct final result still requires a separate review of intermediate steps.
 
@@ -1147,7 +1149,7 @@ This chapter described CoT Reasoning Dataset and PRM Training as an engineering 
 
 The scope is verifiable reasoning tasks and structured step labels; it does not cover all open-domain complex reasoning. At greater scale or under stronger compliance constraints, sources, permissions, manual review proportions, operating costs, and rollback plans should be revisited.
 
-As part of Part Fourteen, this chapter corresponds to the project-level validation of the methods introduced earlier. Readers may combine this case with the data recipes from Part Thirteen, the platform governance chapters from earlier parts, and the checklists in the appendix, to form a closed loop from methodological understanding to engineering delivery.
+When applying the recipes in Part XIII to a new task, the audit trail should link each seed to its traces, step labels, and verification results.
 
 ## References
 

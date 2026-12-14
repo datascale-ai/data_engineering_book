@@ -18,12 +18,9 @@ The core subject of reasoning data engineering is the solution process underlyin
 
 Chain-of-thought and reasoning data engineering; reasoning data; tool invocation; agent memory; multi-turn interaction
 
-## Learning Objectives
+## Chapter Scope
 
-- Explain why relying solely on outcome supervision conceals logical jumps, pseudo-explanations, and hallucinated steps, thereby misleading assessments of model reasoning capability.
-- Compare the four trajectory representations—chain-of-thought, scratchpad, program-of-thought, and tree-of-thought—along dimensions of readability, verifiability, and cost, and select a representation according to verification requirements.
-- Construct a multi-layer automatic verification framework composed of rule-based verification, execution verification, unit tests, and judge models, and classify errors into arithmetic errors, logical jumps, pseudo-explanations, hallucinated steps, and other types instantiated as step-level labels.
-- Use difficulty bucketing and curriculum learning to organize positive examples, negative examples, correction examples, and self-reflection examples, advancing reasoning data into a sustainably iterable data curriculum.
+A correct answer can conceal arithmetic errors, logical gaps, spurious explanations, or unsupported steps. This chapter compares chains of thought, scratchpads, programs of thought, and trees of thought in terms of readability, verifiability, and cost. Rules, execution checks, unit tests, and model judges supply evidence for step labels. Difficulty buckets and curriculum learning guide the order of positive, negative, corrective, and self-reflection examples.
 
 
 A team aiming to train a large model capable of automatically generating patches from issue descriptions, error logs, and repository context collected a large number of "problem description–code diff–test result" samples from real open-source repositories. To improve data quality, the team did not stop at retaining the final patches; they also had the model generate an explanatory rationale for each patch, describing how it located the bug, why it modified those files, and why the modifications passed the tests. The data pipeline then used unit tests as the primary acceptance criterion: if a patch caused a previously failing test to pass, the sample was marked as a high-quality positive example and entered the training set.

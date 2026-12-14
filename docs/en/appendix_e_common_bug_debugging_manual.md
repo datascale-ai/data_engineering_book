@@ -386,7 +386,7 @@ Old or dirty samples flow into a new version again, causing periodic recurrence.
 
 A control point never enters the formal process. Every time the owner, environment, or version changes, the issue returns. Process recurrence is harder to fix than technical recurrence because it requires institutions, not only code.
 
-## E.22 Closing Note
+## E.22 Reusing the Debugging Process
 
 The real value of a debugging manual is not telling you how to fix one bug. It helps the team form a stable way of judging problems. Debugging then no longer depends on one unusually skilled person; it becomes a reproducible engineering capability.
 

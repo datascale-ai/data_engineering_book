@@ -29,7 +29,7 @@
 
 第40章结合 StructBill-CN 与 SparseTable-Bench 两个专项案例，围绕视觉文档、票据字段、表格结构和空单元格鲁棒性展开，并连接第三篇的光学字符识别（Optical Character Recognition，OCR）、文档理解与跨模态对齐方法。
 
-第41章结合多图表信息图与 MedImage-ToolVQA 两个专项案例，围绕视觉证据、跨图表推理、医学图像感兴趣区域（Region of Interest，ROI）和工具调用轨迹展开，适合连接第六篇的 Agent 数据、第十篇的数据工程 Agent（Data Engineering Agent）和第十一篇的隐私合规。
+第41章结合多图表信息图与 MedImage-ToolVQA 两个专项案例，围绕视觉证据、跨图表推理、医学图像感兴趣区域（Region of Interest，ROI）和工具调用轨迹展开，衔接第六篇的 Agent 数据、第十篇的数据工程 Agent（Data Engineering Agent）和第十一篇的隐私合规。
 
 第42章单独讨论 VoiceStyleControl，围绕语音交互、语音到语音（Speech-to-Speech，S2S）、文本转语音（Text-to-Speech，TTS）、风格标签、授权状态和滥用风险治理展开，呼应第三篇的视频与音频数据工程。
 
