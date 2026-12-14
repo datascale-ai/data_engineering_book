@@ -547,7 +547,7 @@ Indyk P, Motwani R (1998) Approximate Nearest Neighbors: Towards Removing the Cu
 
 Joulin A, Grave E, Bojanowski P, Douze M, Jegou H, Mikolov T (2017) FastText.zip: Compressing Text Classification Models. arXiv preprint arXiv:1612.03651.
 
-Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) The Data-Quality Illusion: Rethinking Classifier-Based Quality Filtering for LLM Pretraining. arXiv preprint arXiv:2510.00866.
+Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) Removing Noise, not Finding Gold: Quality Filtering for Large-Scale Pretraining. arXiv preprint arXiv:2510.00866.
 
 Penedo G, Kydlíček H, Ben Allal L, Lozhkov A, Mitchell M, Raffel C, von Werra L, Wolf T (2024) The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale. arXiv preprint arXiv:2406.17557.
 

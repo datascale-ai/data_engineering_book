@@ -183,7 +183,10 @@ $$
 The FineWeb paper compares data versions using fixed models, fixed training tokens, fixed evaluation tasks, repeated random samples, and different initialization seeds. In engineering practice, each data version should further record its processing manifest:
 
 $$
-Manifest(v)=\{code\_commit, dump\_set, filter\_params, dedup\_params, tokenizer, sample\_seed\}
+\begin{aligned}
+Manifest(v)=\{&code\_commit, dump\_set, filter\_params,\\
+&dedup\_params, tokenizer, sample\_seed\}
+\end{aligned}
 $$
 
 Without this manifest, even if the evaluation script is reproduced, one cannot reproduce "which exact data version was trained."

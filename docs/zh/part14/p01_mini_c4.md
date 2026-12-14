@@ -39,7 +39,7 @@ Mini-C4；Ray Core；分布式清洗；语料打包；质量验收
 
 ## 样本 schema / 数据流
 
-核心数据流可概括为：
+代码清单 P01-1 概括了从原始 WARC 文件到训练数据与评估报告的端到端数据流：
 
 ```text
 Common Crawl WARC -> HTML 响应 -> 正文文本 -> 去重语料 -> 语种子集 -> train/val JSONL -> manifest 与评估报告
@@ -250,7 +250,7 @@ WARC 文件通常较大，且内部包含大量并不需要的响应。
 
 ### 5.4 核心实现
 
-核心抽取函数如下：
+代码清单 P01-2 给出了 WARC 流式正文抽取的核心实现：
 ```python
 from warcio.archiveiterator import ArchiveIterator
 import trafilatura
@@ -344,7 +344,7 @@ def extract_text_from_warc(warc_path, output_path):
 
 #### 3）符号密度规则
 
-统计如下符号的比例：
+代码清单 P01-3 列出了符号密度规则统计的符号集合：
 ```text
 { } [ ] < > \
 ```

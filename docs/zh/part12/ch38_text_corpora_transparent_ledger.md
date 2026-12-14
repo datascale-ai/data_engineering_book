@@ -179,7 +179,10 @@ $$
 FineWeb 论文采用固定模型、固定训练 Token、固定评测任务、重复随机样本和不同初始化种子的方式比较数据版本。工程上可以进一步记录每个数据版本的处理 manifest：
 
 $$
-Manifest(v)=\{code\_commit, dump\_set, filter\_params, dedup\_params, tokenizer, sample\_seed\}
+\begin{aligned}
+Manifest(v)=\{&code\_commit, dump\_set, filter\_params,\\
+&dedup\_params, tokenizer, sample\_seed\}
+\end{aligned}
 $$
 
 没有这个 manifest，即使复现了评测脚本，也无法复现“到底训练了哪个数据版本”。

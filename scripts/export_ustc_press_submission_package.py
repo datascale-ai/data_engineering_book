@@ -276,6 +276,10 @@ def ustc_preamble(stats: zh_latex.ExportStats) -> str:
 \linespread{{1.18}}
 \captionsetup{{font=small,labelformat=empty}}
 \sloppy
+\makeatletter
+\renewcommand{{\@pnumwidth}}{{3em}}
+\renewcommand{{\@tocrmarg}}{{4em}}
+\makeatother
 
 \title{{大模型数据工程：架构、算法及项目实战}}
 \author{{{authors}}}

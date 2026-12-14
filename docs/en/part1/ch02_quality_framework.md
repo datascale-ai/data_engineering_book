@@ -595,4 +595,4 @@ Golchin S, Surdeanu M (2023) Time Travel in LLMs: Tracing Data Contamination in 
 
 Gebru T, Morgenstern J, Vecchione B, Vaughan J W, Wallach H, Daumé H, Crawford K (2021) Datasheets for Datasets. Communications of the ACM 64(12):86-92. https://doi.org/10.1145/3458723.
 
-Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) The Data-Quality Illusion: Rethinking Classifier-Based Quality Filtering for LLM Pretraining. arXiv preprint arXiv:2510.00866.
+Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) Removing Noise, not Finding Gold: Quality Filtering for Large-Scale Pretraining. arXiv preprint arXiv:2510.00866.

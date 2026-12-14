@@ -24,7 +24,7 @@ Mini-DeepSeek；多源预训练配方；跨源去重；超大词表 tokenizer；
 
 ## 样本 schema / 数据流
 
-核心数据流可概括为如下链路：
+代码清单 P11-1 概括了从候选语料到训练冒烟测试与质量报告的数据流：
 
 ```text
 候选语料 -> 配方采样 -> tokenizer 处理 -> packed dataset -> 训练冒烟测试 -> loss 与样本质量报告
@@ -117,7 +117,7 @@ Mini-DeepSeek；多源预训练配方；跨源去重；超大词表 tokenizer；
 - 数学：OpenWebMath (Paster et al. 2023)
 - 学术：arXiv
 
-`mix_sampler.py` 按设定比例进行抽样。核心逻辑如下：
+`mix_sampler.py` 按设定比例进行抽样，代码清单 P11-2 给出了核心逻辑：
 
 ```python
 from datasets import load_dataset, concatenate_datasets
@@ -151,7 +151,7 @@ mixed.save_to_disk("./data/mixed_1b_raw")
 
 多源混合后，最大的隐患是不同来源间存在重复（例如 The Stack v2 中的代码片段，与 arXiv 论文中的代码段重复）。项目一（Mini-C4）只在单源内进行了 MinHash 去重；本项目需要跨源全局去重。
 
-跨源去重实现如下：
+代码清单 P11-3 给出了跨源 MinHash LSH 去重的实现：
 
 ```python
 from datasketch import MinHash, MinHashLSH
@@ -183,7 +183,7 @@ unique.save_to_disk("./data/mixed_1b_dedup")
 
 ### 3.3 训练 128K 词表的 BPE 分词器
 
-DeepSeek-V3 技术报告披露其使用 128K 词表的 Byte-level BPE tokenizer（DeepSeek-AI et al. 2024）。词表规模本身不能证明中文或代码压缩效率；本步骤在混合且去重后的目标语料上训练 128K BPE tokenizer，并要求通过分领域 Tokens/Char、未知符号和往返解码测试验证效果。
+DeepSeek-V3 技术报告披露其使用 128K 词表的 Byte-level BPE tokenizer（DeepSeek-AI et al. 2024）。词表规模本身不能证明中文或代码压缩效率；本步骤在混合且去重后的目标语料上训练 128K BPE tokenizer，并要求通过分领域 Tokens/Char、未知符号和往返解码测试验证效果。代码清单 P11-4 展示了训练实现。
 
 ```python
 from tokenizers import Tokenizer, models, trainers, pre_tokenizers, normalizers
@@ -209,7 +209,7 @@ train_large_tokenizer(load_stage("mixed_1b_dedup"))
 
 ### 3.4 Packing、Shuffle 与 .arrow 分片产出
 
-为了让 GPU 在训练期间不用处理大量 padding，变长的 Token 序列会被拼接成长度为 `4096` 或 `8192` 的连续片段（Packing），并加入特殊分隔符。
+为了让 GPU 在训练期间不用处理大量 padding，变长的 Token 序列会被拼接成长度为 `4096` 或 `8192` 的连续片段（Packing），并加入特殊分隔符。代码清单 P11-5 展示了定长 Token 块的打包与打乱过程。
 
 ```python
 from datasets import Dataset

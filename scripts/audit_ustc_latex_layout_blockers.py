@@ -82,7 +82,7 @@ def audit_tex_sources() -> list[Finding]:
                 code_lines.append(line)
         for match in re.finditer(r"\\includegraphics\[([^\]]+)\]\{([^}]+)\}", text):
             options, image = match.groups()
-            if "height=0.55\\textheight" in options:
+            if "height=0.55\\textheight" in options and "keepaspectratio" not in options:
                 findings.append(
                     Finding(
                         "图片高度固定风险",
@@ -107,18 +107,24 @@ def audit_tex_sources() -> list[Finding]:
 
 def audit_log() -> list[Finding]:
     findings: list[Finding] = []
+    seen: set[tuple[str, str]] = set()
     text = read_text(LOG)
     for match in re.finditer(r"Overfull \\hbox \(([0-9.]+)pt too wide\).*", text):
         width = float(match.group(1))
         if width <= 5:
             continue
         severity = "P1" if width > 10 else "P2"
+        evidence = match.group(0)[:220]
+        key = ("Overfull hbox", evidence)
+        if key in seen:
+            continue
+        seen.add(key)
         findings.append(
             Finding(
                 "Overfull hbox",
                 severity,
                 "xelatex_build.log",
-                match.group(0)[:220],
+                evidence,
                 "定位对应章节源文件并修正表格、代码、图片或路径；5pt 以下仅作为日志噪声处理。",
             )
         )
@@ -128,12 +134,17 @@ def audit_log() -> list[Finding]:
         (r"LaTeX Warning: File `[^']+' not found.*", "文件缺失", "P0"),
     ]:
         for match in re.finditer(pattern, text):
+            evidence = match.group(0)[:220]
+            key = (issue, evidence)
+            if key in seen:
+                continue
+            seen.add(key)
             findings.append(
                 Finding(
                     issue,
                     severity,
                     "xelatex_build.log",
-                    match.group(0)[:220],
+                    evidence,
                     "定位对应章节源文件并修正表格、代码、图片或路径。",
                 )
             )

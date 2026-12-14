@@ -100,7 +100,7 @@ Wan2.2 (Wan-Video Team 2025) 的数据策略则更强调高质量视频生成的
 | Stable Diffusion 3 (Esser et al. 2024) | T2I | 大规模图文数据，来源未逐项展开 | 论文重点在模型训练与 caption 消融，过滤链披露较少 | CogVLM 合成 caption；原始 caption 与合成 caption 混合训练 | 提供了 recaption 提升生成跟随能力的定量证据 |
 | FLUX.1 / FLUX.1 Kontext (Black Forest Labs 2025a, 2025b) | T2I / 图像编辑 | 公开材料主要覆盖模型能力、开放权重版本和使用边界；训练数据构成未系统披露 | 模型卡和技术报告更强调风险缓解、使用边界和图像编辑能力 | 基础 recaption 细节未系统披露 | 效果强，但数据链更多停留在公开材料层面，不宜外推为完整训练事实 |
 | HunyuanVideo (Kong et al. 2024) | T2V + T2I 预训练 | 互联网规模图像与视频数据，论文和流水线披露较细 | 去重、概念重采样、DOVER、清晰度、光流、OCR、水印、logo、border | 结构化 JSON caption，包含短描述、稠密描述、背景、风格、景别、光照、氛围和相机运动 | 公开视频生成数据工程中最适合作为核心拆解案例 |
-| Wan2.2 (Wan-Video Team 2025; Wan Team et al. 2025) | T2V / I2V / TI2V | 在 Wan 系列基础上扩充图像和视频数据，公开材料偏方向性描述 | 强调高质量数据、美学数据和电影感标签 | 引入细粒度美学与创作提示体系 | 体现 T2V 数据从通用可用走向电影感和创作可控 |
+| Wan2.2 (Wan Team 2025; Wan-Video Team 2025) | T2V / I2V / TI2V | 在 Wan 系列基础上扩充图像和视频数据，公开材料偏方向性描述 | 强调高质量数据、美学数据和电影感标签 | 引入细粒度美学与创作提示体系 | 体现 T2V 数据从通用可用走向电影感和创作可控 |
 | Open-Sora 2.0 (Peng et al. 2025) | T2V / I2V | 大规模视频候选池，项目文档与论文披露较多 | bpp、fps、时长、比例预筛；aesthetic、motion、blur、OCR、jitter 多级过滤 | 低分辨率阶段用 LLaVA-Video，高分辨率阶段用 Qwen 2.5 Max；motion score 进入 caption | 展示了开源 T2V 分层过滤和分阶段 caption 的实用范式 |
 | Open-Sora-Plan (Lin et al. 2024) | T2V | Mixkit、Pexels、Pixabay 等低版权风险素材源，复现路径更清楚 | 从低版权风险素材起步，先构建可控小数据池 | ShareGPT4V-Captioner-7B 与 LLaVA-1.6-34B 生成 dense caption | 适合资源有限团队搭建小规模可复现 T2V 数据链 |
 | CogVideoX (Yang et al. 2024; THUDM 2024) | T2V / I2V / V2V | 完整训练数据池未完全公开 | 公开更多在组件与工具链层面 | CogVLM2-Caption 用于视频转文本，提供提示词改写工具 | caption 组件复用价值高，可接入自建视频流水线 |
