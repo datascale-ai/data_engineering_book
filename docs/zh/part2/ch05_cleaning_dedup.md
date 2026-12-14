@@ -665,7 +665,7 @@ Indyk P, Motwani R (1998) Approximate Nearest Neighbors: Towards Removing the Cu
 
 Joulin A, Grave E, Bojanowski P, Mikolov T (2017) Bag of Tricks for Efficient Text Classification. In: Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics, pp 427-431.
 
-Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) The Data-Quality Illusion: Rethinking Classifier-Based Quality Filtering for LLM Pretraining. arXiv preprint arXiv:2510.00866.
+Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) Removing Noise, not Finding Gold: Quality Filtering for Large-Scale Pretraining. arXiv preprint arXiv:2510.00866.
 
 Penedo G, Malartic Q, Hesslow D, Cojocaru R, Cappelli A, Alobeidli H, Pannier B, Almazrouei E, Launay J (2023) The RefinedWeb Dataset for Falcon LLM: Outperforming Curated Corpora with Web Data Only. In: Advances in Neural Information Processing Systems 36.
 

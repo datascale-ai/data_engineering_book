@@ -235,6 +235,14 @@ def detect_image_suffix(image_path: Path) -> str | None:
     if image_path.suffix.lower() == ".pdf":
         return ".pdf"
     try:
+        header = image_path.read_bytes()[:12]
+    except OSError:
+        return None
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if header.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    try:
         from PIL import Image
 
         with Image.open(image_path) as image:
@@ -596,6 +604,8 @@ def protect(replacements: list[str], latex: str) -> str:
 
 
 def breakable_monospace(value: str) -> str:
+    value = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", r"\\allowbreak{}", value)
+    value = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", r"\\allowbreak{}", value)
     return (
         value.replace(r"\_", r"\_\allowbreak{}")
         .replace("/", r"/\allowbreak{}")
@@ -606,6 +616,8 @@ def breakable_monospace(value: str) -> str:
 
 def breakable_latex_text(value: str) -> str:
     """Add invisible breakpoints to long technical tokens in normal text."""
+    value = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", r"\\allowbreak{}", value)
+    value = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", r"\\allowbreak{}", value)
     return (
         value.replace(r"\_", r"\_\allowbreak{}")
         .replace("/", r"/\allowbreak{}")

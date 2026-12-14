@@ -144,6 +144,14 @@ def detect_image_suffix(image_path: Path) -> str | None:
     if image_path.suffix.lower() == ".pdf":
         return ".pdf"
     try:
+        header = image_path.read_bytes()[:12]
+    except OSError:
+        return None
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if header.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    try:
         from PIL import Image
 
         with Image.open(image_path) as image:

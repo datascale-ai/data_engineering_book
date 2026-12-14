@@ -270,7 +270,7 @@ In the **post-training stage**, model evaluation, data-version archiving, and kn
 
 When choosing among several data-quality improvement plans, engineers need a quantified ROI framework to avoid intuition-driven spending such as "this feels useful":
 
-$$\text{Data Engineering ROI} = \frac{\text{Attributable Incremental Benefit}}{\text{Incremental Acquisition, Processing, Evaluation, Annotation, Training, Storage, Inference, Labor, and Compliance Cost}}$$
+$$\text{Data Engineering ROI} = \frac{\text{Attributable Incremental Benefit}}{\text{Full Lifecycle Incremental Cost}}$$
 
 For example, if an investment in legal-domain SFT data brings a statistically significant improvement in user satisfaction and that improvement can be mapped to retention, conversion, or reduced manual review cost, the team can compare the incremental return against data acquisition, annotation, training, and launch costs to estimate the payback period. This type of quantitative thinking is essential for avoiding a situation where data engineering "does a lot" without contributing to model capability.
 

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import base64
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -97,6 +100,23 @@ class ChinesePublicationStructureTest(unittest.TestCase):
             ustc_export.build_wrapper([], stats),
         ):
             self.assertNotRegex(rendered, r"Gongpeng Zhao|Feng Zhao|Ye Yu|Fang Gao")
+
+    def test_image_detection_does_not_require_pillow(self):
+        png_data = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            image_path = Path(tmpdir) / "pixel.png"
+            image_path.write_bytes(png_data)
+            with mock.patch.dict(sys.modules, {"PIL": None}):
+                self.assertEqual(zh_export.detect_image_suffix(image_path), ".png")
+                self.assertEqual(ustc_export.en_latex.detect_image_suffix(image_path), ".png")
+
+    def test_ustc_toc_reserves_space_for_four_digit_page_numbers(self):
+        preamble = ustc_export.ustc_preamble(zh_export.ExportStats())
+
+        self.assertIn(r"\renewcommand{\@pnumwidth}{3em}", preamble)
+        self.assertIn(r"\renewcommand{\@tocrmarg}{4em}", preamble)
 
     def test_publication_captions_are_centered_in_chinese_latex(self):
         stats = zh_export.ExportStats()

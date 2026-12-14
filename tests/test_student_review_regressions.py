@@ -305,6 +305,50 @@ class StudentReviewRegressionTests(unittest.TestCase):
         self.assertIn("https://www.mindspore.cn/", appendix_h)
         self.assertIn("r2.10.0", appendix_h)
 
+    def test_batch8_titles_and_reference_metadata_are_consistent(self) -> None:
+        zh_index = read("docs/zh/index.md")
+        mkdocs = read("mkdocs.yml")
+        ch02_zh = read("docs/zh/part1/ch02_quality_framework.md")
+        ch02_en = read("docs/en/part1/ch02_quality_framework.md")
+        ch05_zh = read("docs/zh/part2/ch05_cleaning_dedup.md")
+        ch05_en = read("docs/en/part2/ch05_cleaning_dedup.md")
+        ch48_zh = read("docs/zh/part13/ch48_t2i_t2v.md")
+        ch48_en = read("docs/en/part13/ch48_t2i_t2v.md")
+
+        self.assertIn("项目四：合成数学与代码数据工厂", zh_index)
+        self.assertIn("项目四：合成数学与代码数据工厂", mkdocs)
+        self.assertNotIn("项目四：合成数学与代码教材工厂", zh_index)
+        self.assertNotIn("项目四：合成数学与代码教材工厂", mkdocs)
+        self.assertIn("附录 D：论文到工程化转换指南", zh_index)
+        self.assertIn("附录 D：论文到工程化转换指南", mkdocs)
+
+        final_title = "Removing Noise, not Finding Gold: Quality Filtering for Large-Scale Pretraining"
+        old_title = "The Data-Quality Illusion: Rethinking Classifier-Based Quality Filtering for LLM Pretraining"
+        for content in (ch02_zh, ch02_en, ch05_zh, ch05_en):
+            self.assertIn(final_title, content)
+            self.assertNotIn(old_title, content)
+
+        self.assertEqual(ch48_zh.count("Improving Image Generation with Better Captions"), 1)
+        self.assertEqual(ch48_zh.count("HunyuanVideo: A Systematic Framework"), 1)
+        self.assertEqual(ch48_zh.count("Open-Sora Plan: Open-Source Large Video Generation Model"), 1)
+        self.assertEqual(ch48_zh.count("DALL·E 3 System Card"), 1)
+        self.assertIn("Wan Team 2025", ch48_zh)
+        self.assertIn("Wan Team 2025", ch48_en)
+        self.assertNotIn("Wan et al. 2025", ch48_zh)
+        self.assertNotIn("Wan et al. 2025", ch48_en)
+        self.assertNotIn("Wan Team et al. 2025", ch48_zh)
+
+    def test_batch8_removes_chatty_transition_markers(self) -> None:
+        paths = [
+            "docs/zh/part5/ch17_quality.md",
+            "docs/zh/part6/ch20_agent.md",
+            "docs/zh/part9/ch27_data_catalog_and_metadata_governance.md",
+            "docs/zh/part9/ch29_data_valuation_and_reuse.md",
+            "docs/zh/part13/ch44_pretrain_recipes.md",
+        ]
+        for path in paths:
+            self.assertNotIn("值得注意的是", read(path), path)
+
 
 if __name__ == "__main__":
     unittest.main()

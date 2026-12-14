@@ -121,6 +121,20 @@ class ExportEnglishBookLatexTest(unittest.TestCase):
 
         self.assertIn(r"\url{https://github.com/datascale-ai/data_engineering_book}", tex)
 
+    def test_inline_code_allows_line_breaks_at_camel_case_boundaries(self):
+        exporter = load_exporter()
+
+        tex = exporter.inline_to_latex("`GopherRepetitionFilter`")
+
+        self.assertIn(r"Gopher\allowbreak{}Repetition\allowbreak{}Filter", tex)
+
+    def test_plain_text_allows_line_breaks_at_camel_case_boundaries(self):
+        exporter = load_exporter()
+
+        tex = exporter.inline_to_latex("ShareGPT4V")
+
+        self.assertIn(r"Share\allowbreak{}GPT4\allowbreak{}V", tex)
+
 
 if __name__ == "__main__":
     unittest.main()
