@@ -12,16 +12,16 @@
 
 ## 38.1 FineWeb：开放 Web 文本语料、过滤去重与处理选择
 
-### 38.1.1 学习目标
+### 38.1.1 技术范围
 
-- 区分 Common Crawl WARC 文件、WET 文本文件、抽取后的网页正文、过滤后的 FineWeb 文档和最终 token stream。
-- 解释 FineWeb 为什么选择从 WARC 重新抽取正文，而不是直接使用 Common Crawl WET 文本。
-- 理解 FineWeb 官方处理脚本中 `WarcReader`、`URLFilter`、`Trafilatura`、`LanguageFilter`、`GopherRepetitionFilter`、`GopherQualityFilter`、`C4QualityFilter`、`FineWebQualityFilter`、`MinhashDedup*` 和 `PIIFormatter` 的数据工程位置。
-- 设计 Web 预训练文档记录 schema，使每条样本能追溯到来源、过滤、去重、token 统计和隐私处理状态。
-- 用固定模型规模、固定 token 预算、固定评测集和重复随机种子比较不同数据处理策略。
-- 将 FineWeb 的处理方式迁移到企业或研究项目时，识别版权、隐私、撤回、评测污染和跨语言迁移边界。
+- Common Crawl WARC 文件、WET 文本文件、网页正文、过滤后文档与最终 token stream 的处理层次。
+- FineWeb 从 WARC 重新抽取正文而不直接使用 WET 文本的技术依据。
+- `WarcReader`、`URLFilter`、`Trafilatura`、语言与质量过滤器、`MinhashDedup*` 和 `PIIFormatter` 在处理链中的职责。
+- 支持来源、过滤、去重、token 统计和隐私处理状态追溯的 Web 预训练文档 schema。
+- 在固定模型规模、token 预算、评测集和随机种子条件下比较数据处理策略的实验协议。
+- FineWeb 方法迁移至企业或研究项目时的版权、隐私、撤回、评测污染和跨语言边界。
 
-### 38.1.2 场景引入
+### 38.1.2 问题背景
 
 一个团队准备训练 7B 参数级英文基础模型。第一版数据方案很直接：下载最近几年的 Common Crawl WET 文件，过滤掉非英文网页，做一次简单去重，然后把文本送进 tokenizer。离线抽样看起来还不错，很多页面确实是自然语言，token 数量也足够大。团队据此启动小模型预训练，却在几周后遇到三个难解释的问题。
 
@@ -329,18 +329,18 @@ FineWeb 讲清楚了一个常被低估的问题：Web 预训练语料不是 Comm
 
 第一，网页正文抽取是模型能力变量。FineWeb 从 WARC 使用 Trafilatura 重新抽取正文，正是因为 WET 文本会残留过多模板和菜单噪声。第二，去重策略必须用训练结果验证。FineWeb 的实验表明，全局 MinHash 去重不一定优于按 crawl 独立去重，删除更多重复不等于得到更好的训练数据。第三，过滤器选择应当进入固定评估协议。FineWeb 通过同构 ablation 模型、固定 token 预算、lighteval 评测和重复随机种子，把数据处理选择变成可复查的工程实验。
 
-对本书读者而言，FineWeb 最值得学习的不是照搬某个 token 规模，而是把预训练语料工程做成一套可追溯、可复现、可评估、可审计的系统。
+FineWeb 的可迁移价值不在于照搬某个 token 规模，而在于将预训练语料工程组织为可追溯、可复现、可评估、可审计的系统。
 
 ## 38.2 Dolma：预训练语料透明账本与可归因评估
 
-### 38.2.1 学习目标
+### 38.2.1 技术范围
 
-- 解释为什么权重开放不能替代训练数据透明。
-- 读懂 Dolma 的版本、来源统计、采样比例和 ODC-BY 使用边界。
-- 区分文档记录、source card 和训练 manifest 在审计中的作用。
-- 用 token accounting 公式描述 raw tokens、filtered tokens、sample proportion 和 seen tokens 的关系。
-- 按 Dolma Toolkit 的 tag、dedup、mix、tokenize 四个动作理解透明语料的证据链。
-- 设计企业内部预训练语料的 source 账本、撤回账本、污染检查和版本冻结机制。
+- 权重开放与训练数据透明之间的边界。
+- Dolma 的版本、来源统计、采样比例和 ODC-BY 使用条件。
+- 文档记录、source card 与训练 manifest 在审计链中的作用。
+- raw tokens、filtered tokens、sample proportion 和 seen tokens 的 token accounting 关系。
+- Dolma Toolkit 中 tag、dedup、mix、tokenize 四类动作构成的语料证据链。
+- 企业内部预训练语料的来源账本、撤回账本、污染检查和版本冻结机制。
 
 ### 38.2.2 问题场景：权重开放后仍然无法解释模型
 
