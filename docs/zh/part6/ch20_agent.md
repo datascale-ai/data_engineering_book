@@ -175,7 +175,7 @@ Agent记忆与多轮交互数据；推理数据；工具调用；Agent 记忆；
 
 
 
-![图20-1：多轮 Agent 状态转移图](../../images/part6/Zhang-Chap20-Fig01-EN.svg)
+![图20-1：多轮 Agent 状态转移图](../../images/part6/Zhang-Chap20-Fig01-ZH.png)
 
 *图20-1：多轮 Agent 状态转移图*
 
@@ -278,7 +278,7 @@ Agent记忆与多轮交互数据；推理数据；工具调用；Agent 记忆；
 
 
 
-![图20-2：任务型 Agent 的记忆分层与更新流程图](../../images/part6/Zhang-Chap20-Fig02-EN.svg)
+![图20-2：任务型 Agent 的记忆分层与更新流程图](../../images/part6/Zhang-Chap20-Fig02-ZH.png)
 
 *图20-2：任务型 Agent 的记忆分层与更新流程图*
 
