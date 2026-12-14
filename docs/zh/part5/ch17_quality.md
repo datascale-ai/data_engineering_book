@@ -333,7 +333,7 @@
 
 
 
-![图17-1：合成数据风险传播机制图](../../images/part5/Zhang-Chap17-Fig01-EN.svg)
+![图17-1：合成数据风险传播机制图](../../images/part5/Zhang-Chap17-Fig01-ZH.png)
 
 *图17-1：合成数据风险传播机制图*
 
@@ -501,7 +501,7 @@ ablation 设计也必须围绕风险机制展开，而不只是围绕模型结�
 
 
 
-![图17-2：合成数据质量闸门与回退策略流程图](../../images/part5/Zhang-Chap17-Fig02-EN.svg)
+![图17-2：合成数据质量闸门与回退策略流程图](../../images/part5/Zhang-Chap17-Fig02-ZH.png)
 
 *图17-2：合成数据质量闸门与回退策略流程图*
 

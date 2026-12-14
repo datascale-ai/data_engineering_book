@@ -4,7 +4,7 @@
 
 ## 摘要
 
-本章以 VoiceStyleControl 为案例，讨论语音与音频交互数据如何同时表达语义响应、声音风格、控制标签和安全边界。与纯文本对话不同，语音数据工程需要把 语音到语音（speech-to-speech，S2S）、文本转语音（text-to-speech，TTS）、说话风格、情感强度、授权状态、质量评估和滥用风险纳入同一条可复查链路，使模型既能生成合适内容，也能遵守声音使用和交互控制约束。
+语音助手即使答对了问题，也可能用错语气或说话风格。本章以 VoiceStyleControl 为例，分别讨论语音到语音（S2S）和文本转语音（TTS）任务中的内容与风格控制，说明如何关联文本、音频和控制标签，如何分别评估回答内容与声音表现，以及如何追溯参考语音的来源和授权范围。
 
 ## 关键词
 
@@ -46,7 +46,7 @@ VoiceStyleControl 由两类任务共同组成：一类是语音到语音的对�
 
 VoiceStyleControl 共包含 154,906 条样本。其中，S2SEmoControl 包含 20,117 条样本，占全量约 13.0%，面向 style-controllable speech-to-speech dialogue generation；TTSSpeakerControl 包含 134,789 条样本，占全量约 87.0%，面向 controllable text-to-speech generation。前者更接近真实语音助手场景：模型要理解用户说出的请求，再生成助手侧语音回答；后者更集中地训练模型根据风格文本、声音条件和情绪风格生成目标语音。
 
-*表 42-1：VoiceStyleControl 数据规模与情绪分布*
+*表42-1：VoiceStyleControl 数据规模与情绪分布*
 
 | Emotion | S2SEmoControl | TTSSpeakerControl | Total | Total ratio |
 |---|---:|---:|---:|---:|
@@ -71,13 +71,13 @@ VoiceStyleControl 共包含 154,906 条样本。其中，S2SEmoControl 包含 20
 
 *图42-1：语义响应与风格控制双通道 schema*
 
-图42-1展示了 VoiceStyleControl 的核心结构。语义通道负责 `query`、`answer`、`task`、`language` 等字段；风格通道负责 `query_gender`、`answer_gender`、`query_mood`、`answer_mood`、`query_id`、`answer_id` 等字段；声学监督通道负责 `query_audio_path`、`answer_audio_path`、`query_token_25hz`、`answer_token_25hz` 和 `sample_rate`。三个通道在训练记录中合并，但在构建、质检和评测时必须分开检查。
+图42-1中，语义通道记录问题、回答、任务和语种（`query`、`answer`、`task`、`language`），风格通道记录双方的声音属性、情绪和标识（`query_gender`、`answer_gender`、`query_mood`、`answer_mood`、`query_id`、`answer_id`）。训练时还要关联声学监督数据，包括音频路径（`query_audio_path`、`answer_audio_path`）、离散语音序列（`query_token_25hz`、`answer_token_25hz`）和采样率（`sample_rate`）。验收时应分别核对内容、风格和音频文件。
 
 分通道建模能够定位失败来源。若模型生成的回答文本正确但音色不稳定，问题通常在风格通道或参考语音池；若声音条件正确但读错了字，问题在语义通道、ASR 反查或合成文本对齐；若音频能播放但 token 路径无法读取，问题在声学监督通道或封装 manifest。把所有信息都压成一个自由文本 prompt，虽然便于快速拼装样本，却会让后续的数据修复和实验归因变得困难。
 
 S2SEmoControl 的记录表达了从用户侧 `(query_audio, query_text, query_gender, query_mood)` 到助手侧 `(answer_text, answer_audio, answer_gender, answer_mood)` 的映射。中文对话内容、声音条件、情绪标签、音频文件和 speech token 被绑定在同一条记录中，因此它不是“文本问答 + 附件音频”的松散组合，而是一条完整的语音交互训练样本。
 
-代码清单42-1给出了JSON 数据示例。
+代码清单42-1给出了 JSON 数据示例。
 
 ```json
 {
@@ -110,7 +110,7 @@ S2SEmoControl 的记录表达了从用户侧 `(query_audio, query_text, query_ge
 
 TTSSpeakerControl 则把控制能力集中到 text-to-speech 形态。输入文本被拆成两部分：`text` 描述声音应该如何表达，`answer` 才是要读出的内容。例如 `text` 为“女，有点害怕，手心冒汗，声音发抖”，`answer` 为“你快跑，这里不安全”。这样的记录表明，TTS 子集不是给句子随机贴 mood，而是在构造 style-content pair：自然语言风格描述、结构化标签和待合成内容要相互支持。
 
-代码清单42-2给出了JSON 数据示例。
+代码清单42-2给出了 JSON 数据示例。
 
 ```json
 {
@@ -136,9 +136,9 @@ TTSSpeakerControl 则把控制能力集中到 text-to-speech 形态。输入文�
 
 综合 S2S 与 TTS 两类样本，VoiceStyleControl 的字段可以分成六层：任务标识、文本内容、声音条件、情绪条件、语音监督、基础音频配置。S2S 样本同时包含用户侧和助手侧，因此字段会区分查询侧与回答侧；TTS 样本只生成回答侧语音，因此字段更集中。`language` 固定语种，`sample_rate` 固定音频采样配置；这些基础字段是训练加载和评测复现的底层契约，不能只靠路径名或文件夹约定隐式推断。
 
-表42-2汇总了本节的关键对象、工程要点与复核口径。
+表42-2列出了说话人、情绪和采样标签的取值示例，便于检查字段缺失和类别分布失衡等问题。
 
-*表 42-2：说话人、情绪与采样标签字段说明*
+*表42-2：说话人、情绪与采样标签字段说明*
 
 | 标签层 | 字段 | 取值/例值 | 分布或工程要求 |
 |---|---|---|---|
@@ -155,7 +155,7 @@ TTSSpeakerControl 则把控制能力集中到 text-to-speech 形态。输入文�
 
 联合 JSON Schema 按任务类型约束必填字段；生产级 manifest 还应增加枚举约束、路径存在性校验、文件哈希、授权 ID、tokenizer 名称、tokenizer 版本和 token 帧率声明。
 
-代码清单42-3给出了JSON Schema 示例。
+代码清单42-3给出了 JSON Schema 示例。
 
 ```json
 {
@@ -282,7 +282,7 @@ TTSSpeakerControl 则把控制能力集中到 text-to-speech 形态。输入文�
 
 ## 42.5 构建流水线：从文本对话到可控语音记录
 
-图42-2展示了相应的流程或结构。
+图42-2展示了文本、风格标签与已获授权的参考语音如何共同用于语音生成。生成后还需核对音频、离散语音序列与原始记录之间的对应关系。
 
 ![图42-2：VoiceStyleControl 数据构建流水线](../../images/part12/Chen-Chap42-Fig02-ZH.svg)
 
@@ -306,7 +306,7 @@ VoiceStyleControl 的构建可以分为七步：文本对话或风格内容生�
 
 以下以 S2SEmoControl 为例，展示 schema 字段如何进入合成过程：`query_id` 与 `answer_id` 选择两侧参考语音；当 `answer_mood` 不是 `neutral` 时，情绪指令会拼入 query 侧合成文本，使输入语音携带输出风格控制意图。
 
-代码清单42-4给出了Python 实现片段。
+代码清单42-4给出了 Python 实现片段。
 
 ```python
 def build_synthesis_inputs(record):
@@ -350,7 +350,7 @@ a_tokens, a_speech = backend.compute_zeroshot_speech_token(
 
 TTSSpeakerControl 采用另一条合成路径：`answer` 是要说出的内容，`text` 或 `prompt` 是风格描述。从数据工程角度看，关键不是展开 CosyVoice 内部 flow 与 vocoder 的全部参数，而是把一条稳定的数据流固定下来：先从记录中抽取内容和风格指令，再调用合成函数得到回答侧 token 与音频，最后把监督地址写回同一条 manifest 记录。
 
-代码清单42-5给出了Python 实现片段。
+代码清单42-5给出了 Python 实现片段。
 
 ```python
 for sample_idx, record in id2meta:
@@ -386,7 +386,7 @@ for sample_idx, record in id2meta:
 
 ## 42.6 质量评估与闭环修复
 
-图42-3展示了相应的流程或结构。
+图42-3展示了语音样本的检查顺序。先核对文件格式、时长和采样率，再通过语音转写检查内容，通过风格评估和人工抽检定位需要修复的样本。
 
 ![图42-3：质量评估与数据飞轮闭环](../../images/part12/Chen-Chap42-Fig03-ZH.svg)
 
@@ -396,9 +396,9 @@ for sample_idx, record in id2meta:
 
 质量门禁应分成“硬失败”和“软风险”。路径不存在、采样率错误、音频损坏、token 不可读、ASR 反查严重不一致，通常属于硬失败，应直接拦截。情绪强度略弱、自然度一般、声音条件听感处于边界，则可以进入软风险队列，根据任务重要性选择重合成、降权或人工复核。把所有问题都当成一票否决，会浪费可修复样本；把所有问题都放行，又会让控制信号被噪声稀释。
 
-表42-3汇总了本节的关键对象、工程要点与复核口径。
+表42-3列出各项质量指标。分析失败样本时，应区分转写内容错误、风格不符和声音不自然等情况。
 
-*表 42-3：质量评估指标表*
+*表42-3：质量评估指标表*
 
 | 评估层面 | 核心问题 | 自动指标 | 人工复核要点 | 不合格处理 |
 |---|---|---|---|---|
@@ -437,7 +437,7 @@ for sample_idx, record in id2meta:
 
 声音身份属于高度敏感的数据资产。一个人的声音包含年龄、性别、地域、情绪、健康状态和身份识别线索；在声纹识别系统中，声音甚至可以成为认证凭据。可控语音数据一旦引入 voice cloning，就必须把授权、撤回、用途限制和审计写入数据生命周期，而不是只在模型发布时补充免责声明。
 
-*表 42-4：隐私与滥用风险控制清单*
+*表42-4：隐私与滥用风险控制清单*
 
 | 风险类型 | 触发场景 | 控制措施 | 审计证据 |
 |---|---|---|---|
@@ -472,17 +472,13 @@ VoiceStyleControl 继承了音视频数据工程的底层能力。第10章讨论
 
 在多模态生成数据工程中，VoiceStyleControl 与第48章共享同一个核心模式：把生成目标拆为内容条件与风格条件，再用结构化 schema 绑定训练监督。T2I/T2V 中的 prompt、style、motion、camera、safety tag，在语音中对应 `answer`、`answer_gender`、`answer_mood`、参考声音 ID、sample_rate 和 audio token。第十四篇项目十“端到端 LLM 数据飞轮”也可以吸收这套设计：离线构建初版语音数据，训练可控生成模型，在线收集体验反馈，回流到质检和配平，再发布下一版数据与模型。
 
-## 42.10 小结
+## 本章小结
 
-VoiceStyleControl 的价值不在于把语音样本简单堆到更大规模，而在于把语义响应、声音条件、情绪控制和语音生成监督放进同一条可审计记录。S2SEmoControl 提供 spoken query 到 spoken answer 的交互监督，TTSSpeakerControl 提供自然语言风格描述到目标语音的直接监督。二者合在一起，使模型既能理解用户语音，又能依据指定声音条件和情绪生成回答。
+VoiceStyleControl 包含两类监督任务。S2SEmoControl 将用户语音与回答语音配对，TTSSpeakerControl 则把自然语言描述的风格要求与目标语音配对。前者要检查回答是否切合问题，后者要检查生成语音是否符合指定的声音条件。
 
 数据工程的关键工作包括：显式区分语义通道与风格通道，保留 `query_gender`、`answer_gender`、`query_mood`、`answer_mood` 等控制字段；将 `sample_rate`、音频路径、speech token 路径和 tokenizer 版本写入数据契约；用 ASR 反查、声音条件核验、情绪识别、音频质量指标和人工评审共同构建评测协议；在参考语音池和声音克隆流程中落实授权、撤回、水印和审计。
 
-当语音交互从“能说话”走向“以可控方式说话”，数据集的边界也随之变化。每条样本都要回答四个问题：内容是否正确，声音条件是否符合目标设定，情绪是否符合控制条件，生成过程是否合规可追溯。只有这四个问题同时成立，可控语音交互数据才能成为可靠的训练资产。
-
-## 本章小结
-
-VoiceStyleControl 说明，语音与音频数据工程不能只关注语音合成质量，还必须同时组织语义、风格、控制标签、授权与风险治理。只有把这些信号写入样本 schema、构建流水线和评测协议，语音交互系统才具备可复查、可迭代和可合规迁移的工程基础。
+发布前还应逐条确认参考语音的来源、允许用途和撤回方式。即使内容与风格均通过验收，授权范围不明的样本也应暂缓发布。
 
 ## 参考文献
 

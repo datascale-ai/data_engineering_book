@@ -312,7 +312,7 @@ Tool-Use 数据的难点，不在于是否使用 JSON，而在于是否存在一
 
 
 
-![图19-1：Tool-Use 数据构造状态机图](../../images/part6/Yu-Chap19-Fig01-EN.svg)
+![图19-1：Tool-Use 数据构造状态机图](../../images/part6/Yu-Chap19-Fig01-ZH.png)
 
 *图19-1：Tool-Use 数据构造状态机图*
 
@@ -448,7 +448,7 @@ Tool-Use 数据的难点，不在于是否使用 JSON，而在于是否存在一
 
 
 
-![图19-2：调用失败恢复流程图](../../images/part6/Yu-Chap19-Fig02-EN.svg)
+![图19-2：调用失败恢复流程图](../../images/part6/Yu-Chap19-Fig02-ZH.png)
 
 *图19-2：调用失败恢复流程图*
 
