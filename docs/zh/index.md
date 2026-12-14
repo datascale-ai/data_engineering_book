@@ -82,7 +82,7 @@
 - [本篇目录](part6/index.md)
 - [第18章：思维链与推理数据工程](part6/ch18_cot.md)
 - [第19章：Tool-Use 与函数调用数据](part6/ch19_tool.md)
-- [第20章：Agent记忆与多轮交互数据](part6/ch20_agent.md)
+- [第20章：Agent 记忆与多轮交互数据](part6/ch20_agent.md)
 
 ## 第七篇：应用级数据工程
 
