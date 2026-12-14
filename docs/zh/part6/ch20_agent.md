@@ -133,8 +133,8 @@ Agent记忆与多轮交互数据；推理数据；工具调用；Agent 记忆；
     "type": "tool_call",
     "name": "calendar_search",
     "arguments": {
-      "start_time": "2026-04-29T13:00:00",
-      "end_time": "2026-04-29T18:00:00",
+      "start_time": "2026-04-29T13:00:00+08:00",
+      "end_time": "2026-04-29T18:00:00+08:00",
       "timezone": "Asia/Shanghai",
       "mode": "freebusy"
     }
@@ -169,7 +169,7 @@ Agent记忆与多轮交互数据；推理数据；工具调用；Agent 记忆；
 
 从更深一层看，中断、切换与恢复实际上构成了多轮 Agent 最重要的状态迁移训练集。因为这些场景集中暴露了三个核心能力：线程隔离能力、状态压缩能力和恢复规划能力。线程隔离决定系统能否不串线；状态压缩决定系统能否在长对话后仍保留关键信息；恢复规划决定系统能否在重启任务时避免盲目重放，并实现正确续跑。很多团队把这三类能力视为“上线后慢慢补”，但从数据角度看，它们应该在训练集里被明确呈现，不能留给模型自己碰运气学出来。
 
-为了更直观地呈现这一点，可参照图 20-1 所示的多轮状态转移示意图。图中不应只展示一般性的顺序流程，而应突出状态迁移中的分叉、挂起、恢复和失败回退关系。也就是说，这张图最好呈现为一张能体现任务线程切换和记忆影响层的状态网络图，不要画成“一条从左到右的流水线”。这样读者才能直观看到，多轮 Agent 的复杂度并不来自“轮数更多”，而来自“状态更多、迁移更多、恢复路径更多”。
+图 20-1 展示了多轮 Agent 的状态迁移。沿着任务挂起、恢复和失败回退的分支，可以追踪线程切换时需要保留哪些状态，以及哪些记忆会影响下一步行动。
 
 
 
@@ -496,7 +496,7 @@ AI 助手类场景中的多轮数据，通常更强调长期偏好与轻量任�
 
 Young S, Gašić M, Thomson B, Williams J D (2013) *POMDP-Based Statistical Spoken Dialog Systems: A Review*. Proceedings of the IEEE, 101(5), 1160–1179. https://doi.org/10.1109/JPROC.2012.2225812.
 
-Williams J D, Raux A, Ramachandran D, Black A (2013) *The Dialog State Tracking Challenge*. Proceedings of the SIGDIAL 2013 Conference, 404–413. https://doi.org/10.1109/slt.2014.7078595.
+Williams J D, Raux A, Ramachandran D, Black A (2013) *The Dialog State Tracking Challenge*. Proceedings of the SIGDIAL 2013 Conference, 404–413. https://aclanthology.org/W13-4065/
 
 Budzianowski P, Wen T-H, Tseng B-H, et al. (2018) *MultiWOZ - A Large-Scale Multi-Domain Wizard-of-Oz Dataset for Task-Oriented Dialogue Modelling*. Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing, 5016–5026. https://doi.org/10.18653/v1/d18-1547.
 

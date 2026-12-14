@@ -226,8 +226,8 @@ Listing 19-2 provides a JSON tool-use trajectory example.
       "tool_call": {
         "name": "calendar_search",
         "arguments": {
-          "start_time": "2026-04-29T14:00:00",
-          "end_time": "2026-04-29T16:00:00",
+          "start_time": "2026-04-29T14:00:00+08:00",
+          "end_time": "2026-04-29T16:00:00+08:00",
           "timezone": "Asia/Shanghai",
           "mode": "events",
           "limit": 20

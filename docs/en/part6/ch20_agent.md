@@ -133,8 +133,8 @@ Listing 20-1 provides a JSON data example.
     "type": "tool_call",
     "name": "calendar_search",
     "arguments": {
-      "start_time": "2026-04-29T13:00:00",
-      "end_time": "2026-04-29T18:00:00",
+      "start_time": "2026-04-29T13:00:00+08:00",
+      "end_time": "2026-04-29T18:00:00+08:00",
       "timezone": "Asia/Shanghai",
       "mode": "freebusy"
     }
@@ -169,7 +169,7 @@ Resumption scenarios require the model to know not only "what was done previousl
 
 At a deeper level, interruption, switching, and resumption together constitute the most important state-transition training set for multi-turn agents, because these scenarios collectively expose three core capabilities: thread isolation, state compression, and recovery planning. Thread isolation determines whether the system can avoid mixing threads. State compression determines whether the system can retain critical information even after a long conversation. Recovery planning determines whether the system can avoid blindly replaying old content upon task restart and instead achieve correct continuation. Many teams view these three capabilities as "something to polish after deployment," but from a data perspective they must be explicitly represented in the training set and cannot be left to chance for the model to learn on its own.
 
-For a more intuitive illustration, Figure 20-1 shows a multi-turn state-transition diagram. The diagram should not merely depict a generic sequential flow, but should highlight forks, suspensions, resumptions, and failure-rollback relationships within state transitions. That is, the diagram should take the form of a state network graph capturing task-thread switching and memory layer influence, rather than a "left-to-right pipeline." This allows readers to see intuitively that the complexity of multi-turn agents does not stem from "more turns" but from "more states, more transitions, and more recovery paths."
+Figure 20-1 shows how a multi-turn agent moves between states. Follow the branches for task suspension, resumption, and recovery from failure. When the agent switches threads, which state should it preserve, and which memories should inform the next action?
 
 ![Figure 20-1: Multi-Turn Agent State Transition Diagram](../../images/part6/Zhang-Chap20-Fig01-EN.svg)
 
@@ -489,7 +489,7 @@ This chapter particularly emphasizes that long-term memory must not be treated a
 
 Young S, Gašić M, Thomson B, Williams J D (2013) *POMDP-Based Statistical Spoken Dialog Systems: A Review*. Proceedings of the IEEE, 101(5), 1160–1179. https://doi.org/10.1109/JPROC.2012.2225812.
 
-Williams J D, Raux A, Ramachandran D, Black A (2013) *The Dialog State Tracking Challenge*. Proceedings of the SIGDIAL 2013 Conference, 404–413. https://doi.org/10.1109/slt.2014.7078595.
+Williams J D, Raux A, Ramachandran D, Black A (2013) *The Dialog State Tracking Challenge*. Proceedings of the SIGDIAL 2013 Conference, 404–413. https://aclanthology.org/W13-4065/
 
 Budzianowski P, Wen T-H, Tseng B-H, et al. (2018) *MultiWOZ - A Large-Scale Multi-Domain Wizard-of-Oz Dataset for Task-Oriented Dialogue Modelling*. Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing, 5016–5026. https://doi.org/10.18653/v1/d18-1547.
 
