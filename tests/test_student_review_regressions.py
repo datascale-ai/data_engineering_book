@@ -111,5 +111,47 @@ class StudentReviewRegressionTests(unittest.TestCase):
         self.assertIn("Ray Core task API", en)
 
 
+    def test_batch2_uses_monograph_section_labels(self) -> None:
+        chapters = [
+            f"docs/zh/part{part}/ch{chapter:02d}_{slug}.md"
+            for part, chapter, slug in [
+                (4, 12, "sft"),
+                (4, 13, "preference"),
+                (4, 14, "qa"),
+                (5, 15, "data_synthesis"),
+                (5, 16, "distillation"),
+                (5, 17, "quality"),
+                (6, 18, "cot"),
+                (6, 19, "tool"),
+                (6, 20, "agent"),
+            ]
+        ]
+
+        for path in chapters:
+            with self.subTest(path=path):
+                text = read(path)
+                self.assertNotIn("\n## 学习目标\n", text)
+                self.assertNotIn("\n## 章前导读\n", text)
+                self.assertNotIn("\n- 能够", text)
+
+        for part in (4, 5, 6):
+            text = read(f"docs/zh/part{part}/index.md")
+            with self.subTest(part=part):
+                self.assertNotIn("## 本篇学习目标", text)
+                self.assertNotIn("## 读者前置知识", text)
+                self.assertNotIn("## 建议阅读顺序", text)
+
+        ch20 = read("docs/zh/part6/ch20_agent.md")
+        part6 = read("docs/zh/part6/index.md")
+        zh_index = read("docs/zh/index.md")
+        mkdocs = read("mkdocs.yml")
+        self.assertIn("# 第20章：Agent 记忆与多轮交互数据", ch20)
+        self.assertIn("第20章：Agent 记忆与多轮交互数据", part6)
+        self.assertIn("第20章：Agent 记忆与多轮交互数据", zh_index)
+        self.assertIn("第20章：Agent 记忆与多轮交互数据", mkdocs)
+        self.assertNotIn("第20章：Agent记忆与多轮交互数据", zh_index)
+        self.assertNotIn("第20章：Agent记忆与多轮交互数据", mkdocs)
+
+
 if __name__ == "__main__":
     unittest.main()
