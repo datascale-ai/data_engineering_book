@@ -83,7 +83,7 @@ DeepMind 研究团队进行了严格控制变量的计算最优（Compute-Optima
 
 表1-1汇总了相应的对比和工程要点。
 
-*表1-1：Gopher 与 Chinchilla 数据资源对比*
+*表1-1：Gopher 与 Chinchilla 数据资源对比。来源：本书整理，数据取自 Hoffmann et al. (2022) 与 Rae et al. (2021)。*
 
 | 模型代号（发布方） | 参数量 $N$ | 投入训练数据的 Token 数 $D$ | 训练算力消耗占比估计 | 推理侧表现特征 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -109,7 +109,7 @@ Phi-1 的核心方法来自《Textbooks Are All You Need》(Gunasekar et al. 202
 
 表1-2汇总了相应的对比和工程要点。
 
-*表1-2：规模、质量与多样性的成本约束矩阵*
+*表1-2：规模、质量与多样性的成本约束矩阵。来源：本书整理。*
 
 | 核心维度 | 主要数据处理手段 | 直接收益 | 主要约束 |
 | :--- | :--- | :--- | :--- |
@@ -124,7 +124,7 @@ Phi-1 的核心方法来自《Textbooks Are All You Need》(Gunasekar et al. 202
 
 表1-3汇总了相应的对比和工程要点。
 
-*表1-3：传统机器学习数据链路与 LLM 原生数据体系对照*
+*表1-3：传统机器学习数据链路与 LLM 原生数据体系对照。来源：本书整理。*
 
 | 对比维度 | 传统机器学习数据流水线（以推荐系统为例） | 大语言模型原生数据体系 |
 | :--- | :--- | :--- |
@@ -149,11 +149,11 @@ Phi-1 的核心方法来自《Textbooks Are All You Need》(Gunasekar et al. 202
 
 ![图1-1：大模型时代数据工程职责重构图，展示平台、数据、算法、标注、产品与合规角色之间的闭环接口](../../images/part1/Yu-Chap01-Fig01.svg)
 
-*图1-1：大模型时代数据工程职责重构图，展示平台、数据、算法、标注、产品与合规角色之间的闭环接口*
+*图1-1：大模型时代数据工程职责重构图，展示平台、数据、算法、标注、产品与合规角色之间的闭环接口。来源：本书自绘；Alt text：数据飞轮中的平台、数据、算法、标注、产品与合规六类角色及其闭环接口。*
 
 这个飞轮得以高速运转的前提，是每个角色之间存在**清晰、可执行的数据交接服务级别协议（Service Level Agreement，SLA）**。否则，一旦某个接口模糊（例如"产品侧说反馈数据给数据团队，但格式和字段没有约定"），飞轮就会在最脆弱的环节停滞。表 1-4 将这种协作关系展开为六类常见角色、上下游接口和可验收交付物，便于团队在立项阶段形成统一责任边界。
 
-*表1-4：LLM 项目核心角色与数据接口职责*
+*表1-4：LLM 项目核心角色与数据接口职责。来源：本书整理。*
 
 | 角色 | 核心数据职责 | 向上游索取的数据 | 向下游交付的数据 | 关键 SLA 指标 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -198,14 +198,14 @@ Phi-1 的核心方法来自《Textbooks Are All You Need》(Gunasekar et al. 202
 
 现代的**大模型数据工程师（LLM Data Engineer）**已经从传统数据工程、机器学习工程和平台工程之间分化出来。这个角色不再只负责 SQL 报表或离线 ETL，也不只是执行标注规范，而是处于模型研发链条的数据接口位置，需要同时具备以下四类能力：
 
-1. **大规模分布式计算能力**：包括使用 Ray Data、Apache Spark、Dask 等并行计算框架设计和调优大规模去重作业，以及区分 I/O 瓶颈与计算瓶颈、调整分区策略（Partitioning）并避免少量超大 Shard 阻塞整体作业。MinHash LSH (Broder 1997) 和 Bloom Filter 是此类作业中的常用技术组件。
+1. **大规模分布式计算能力**：包括使用 Ray Data、Apache Spark、Dask 等并行计算框架设计和调优大规模去重作业，以及区分 I/O 瓶颈与计算瓶颈、调整分区策略（Partitioning）并避免少量超大 Shard 阻塞整体作业。MinHash LSH (Broder 1997) 和 Bloom Filter (Bloom 1970) 是此类作业中的常用技术组件。
 2. **算法感知能力（ML-Awareness）**：包括理解 Tokenization 的基本原理（如字节对编码，Byte Pair Encoding，BPE，以及 Unigram LM），分析 Perplexity（困惑度）分布与数据质量之间的关系，并使用 KenLM (Heafield 2011) 等 N-gram 语言模型构造候选数据的质量特征。数据工程师还需要与算法研究人员设计消融实验（Ablation Study），通过受控对照估计特定语料对模型能力和基准结果的贡献。
 3. **数据治理与版本控制工程**：像 Git 控制代码版本一样，用 LakeFS 或数据版本控制（Data Version Control，DVC）管理 TB 乃至 PB 级别的数据集版本。每一次数据过滤规则的修改、每一次领域配比权重的调整，都应当形成一个可追溯的数据版本提交（commit）。这是数据工程区别于"数据搬运"的根本体现——当模型训练出问题时，必须能够"git bisect"般地将低质量数据的源头精确定位到某次配比调整或某一批爬取数据。
 4. **数据生态研判与工具链整合能力**：包括分析主流开源数据集（如 The Pile (Gao et al. 2020)、RefinedWeb (Penedo et al. 2023)、FineWeb-Edu (Lozhkov et al. 2024)、Dolma (Soldaini et al. 2024)、DCLM-Baseline (Li et al. 2024)）的内容构成与局限，并根据任务特征选择 Data-Juicer (Chen et al. 2024)、datatrove (Penedo et al. 2024)、dolma-toolkit 或通用 ETL 框架，形成可维护的数据处理工具链。
 
 表1-5汇总了相应的对比和工程要点。
 
-*表1-5：LLM 与传统 ML 数据工程师能力边界*
+*表1-5：LLM 与传统 ML 数据工程师能力边界。来源：本书整理。*
 
 | 能力维度 | 传统 ML 数据工程师 | LLM 数据工程师 |
 | :--- | :--- | :--- |
@@ -228,7 +228,7 @@ Phi-1 的核心方法来自《Textbooks Are All You Need》(Gunasekar et al. 202
 
 ![图1-2：全书十四篇制生命周期地图，展示从总论、预训练、多模态、对齐、应用、平台、合规到项目实战的知识结构](../../images/part1/Yu-Chap01-Fig02.svg)
 
-*图1-2：全书十四篇制生命周期地图*
+*图1-2：全书十四篇制生命周期地图。来源：本书自绘；Alt text：从总论、预训练、多模态、对齐、应用到平台、合规与项目实战的十四篇知识结构。*
 
 该图展示从总论、预训练、多模态、对齐、应用、平台、合规到项目实战的知识结构。
 
@@ -267,7 +267,7 @@ Phi-1 的核心方法来自《Textbooks Are All You Need》(Gunasekar et al. 202
 
 表1-6汇总了相应的对比和工程要点。
 
-*表1-6：不同技术职责与各篇内容的相关度（1=低，5=高），评分用于内容定位而非实测评价*
+*表1-6：不同技术职责与各篇内容的相关度（1=低，5=高），评分用于内容定位而非实测评价。来源：本书整理；评分为内容组织建议，非实测评价。*
 
 | 篇章 | 平台/MLOps 工程师 | 转型机器学习工程师 | 全栈 LLM Data 专家 |
 | :--- | :---: | :---: | :---: |
@@ -344,6 +344,8 @@ Li J, Fang A, Smyrnis G, Ivgi M, Jordan M, Gadre S, Bansal H, Guha E, Keh S, Aro
 Heafield K (2011) KenLM: Faster and Smaller Language Model Queries. In: Proceedings of the Sixth Workshop on Statistical Machine Translation, pp 187-197.
 
 Broder A Z (1997) On the Resemblance and Containment of Documents. In: Proceedings of the Compression and Complexity of Sequences, pp 21-29.
+
+Bloom B H (1970) Space/time Trade-offs in Hash Coding with Allowable Errors. Communications of the ACM 13(7):422-426.
 
 Chen D, Huang Y, Ma Z, Chen H, Pan X, Ge C, Gao D, Xie Y, Liu Z, Gao J, Li Y, Ding B, Zhou J (2024) Data-Juicer: A One-Stop Data Processing System for Large Language Models. In: Proceedings of the ACM SIGMOD International Conference on Management of Data, Companion Volume, pp 120-134.
 

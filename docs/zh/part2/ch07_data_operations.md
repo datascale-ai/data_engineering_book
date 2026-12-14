@@ -61,7 +61,7 @@ LLM 长周期训练通常成本较高，发现数据问题后的回退空间有�
 
 ![图7-1：数据运营飞轮图](../../images/part2/Wang-Chap07-Fig01.svg)
 
-*图7-1：数据运营飞轮图*
+*图7-1：数据运营飞轮图。来源：本书自绘；Alt text：评估、归因、治理动作、数据版本与模型反馈相互驱动的数据运营飞轮示意图。*
 
 ---
 
@@ -177,7 +177,7 @@ def calculate_ttr(texts, tokenizer=None):
 
 表7-1汇总了相应的对比和工程要点。
 
-*表7-1：评估指标与治理动作映射*
+*表7-1：评估指标与治理动作映射。来源：本书整理。*
 
 | 指标现象（离线/在线） | 常见诱因与表征 | 候选治理动作（Action） |
 | :--- | :--- | :--- |
@@ -244,18 +244,18 @@ def calculate_ttr(texts, tokenizer=None):
 由于训练集被打散（Shuffle）过，直接在原文件中定位问题样本效率很低。团队从日志系统调出了出事前最晚加载到 GPU 的 Token IDs 序列，即第 86,995 个 Batch。
 
 **动作二：从 Token IDs 逆向逆分词（Detokenization）**
-工程师使用与训练一致的 tokenizer 对异常 Token IDs 进行逆分词。结果显示，该序列几乎没有自然语言结构，包含大量替代字符和异常字节解码结果。异常数据与损失尖峰在批次隔离复现实验中相关，但不能仅凭乱码断言其直接造成数值溢出；团队还需并行检查掩码、序列长度、混合精度、激活尺度、优化器状态和内核日志。
+工程师使用与训练一致的分词器对异常 Token IDs 进行逆分词。结果显示，该序列几乎没有自然语言结构，包含大量替代字符和异常字节解码结果。异常数据与损失尖峰在批次隔离复现实验中相关，但不能仅凭乱码断言其直接造成数值溢出；团队还需并行检查掩码、序列长度、混合精度、激活尺度、优化器状态和内核日志。
 
 **动作三：批次寻根（Batch-to-Source Tracing）**
 利用样本唯一标识符和批次清单，数据团队检索该文档的血缘（Lineage）。结果指向三周前一次针对某公开学位论文 PDF 库的批量采集。
 
 **动作四：定位清洗器缺陷**
-追查当时的清洗日志发现：这些 PDF 因为经过早期第三方软件加密，其底层文字层实际是经过混淆处理的字节流。这些乱码在经过传统的语言识别模型（FastText Language ID）时，被误判为某种低资源语言（置信度 0.92），从而逃过了“非标准文字比例过高”的过滤漏斗；随后，因为这串内容非常罕见，在去重阶段被保留为“独特内容”，最终进入高权重数据队列。
+追查当时的清洗日志发现：这些 PDF 因为经过早期第三方软件加密，其底层文字层实际是经过混淆处理的字节流。这些乱码在经过传统的语言识别模型（fastText Language ID）时，被误判为某种低资源语言（置信度 0.92），从而逃过了“非标准文字比例过高”的过滤漏斗；随后，因为这串内容非常罕见，在去重阶段被保留为“独特内容”，最终进入高权重数据队列。
 
 **复盘与治理动作（Root Cause Action）**
 查明真相后，团队立刻采取了三步走操作：
 1. **隔离问题来源**：将属于该来源的所有 PDF 解析数据从数据湖中隔离复核，共计 1.4 TB（约 3.5 亿 Token，示例口径）。
-2. **规则补丁**：给 FastText 语言模型前置一道“有效 UTF-8/目标语言字符占比检测器”，并设置主流自然语言中的标点符号密度下限。
+2. **规则补丁**：给 fastText 语言模型前置一道“有效 UTF-8/目标语言字符占比检测器”，并设置主流自然语言中的标点符号密度下限。
 3. **安全再审核**：针对同批次入库的异构文本，额外增加一重利用小型 LLaMA 判别其能否符合基本语法结构的过滤门禁。
 
 这次成本较高的训练中断说明，数据运营团队必须能够从异常 Batch 追溯到源头文档、解析器版本和清洗规则，并把复盘结论固化为自动化检查。
@@ -264,15 +264,15 @@ def calculate_ttr(texts, tokenizer=None):
 
 表7-2汇总了本节的关键对象、工程要点与复核口径。
 
-*表7-2：版本迭代记录模板*
+*表7-2：版本迭代记录模板。来源：本书整理。*
 
 | 评估维度 | 版本记录字段范例 |
 | :--- | :--- |
 | **基础信息** | 版本号：v2.1 → v2.2；操作人：张三（DataOps）；提交日期：2026-X-X |
-| **主要变更（Changelog）** | 1. 扩充了 StackOverflow 中高质量问答（通过新爬虫接入，具体规模见版本报告）。<br>2. 调整 MinHash 的 Jaccard 阈值（示例：从宽松档切换到严格档）针对 Wikipedia 中文库的同源去重。<br>3. 修复了针对 `<p>` 标签误伤前序段落的正则表达式漏洞。 |
+| **主要变更（Changelog）** | 1. 扩充了 Stack Overflow 中高质量问答（通过新爬虫接入，具体规模见版本报告）。<br>2. 调整 MinHash 的 Jaccard 阈值（示例：从宽松档切换到严格档）针对 Wikipedia 中文库的同源去重。<br>3. 修复了针对 `<p>` 标签误伤前序段落的正则表达式漏洞。 |
 | **规模变化** | 记录预期新增规模、清理去重后净增规模和累计 Token 数；具体数值需由数据版本报告自动生成。 |
 | **A/B 评测结果核心点** | 小规模对照实验中，目标能力评测达到预设上线门槛，通用基准未出现显著回退；具体数值需附实验报告。 |
-| **存在及预知风险（Known Issue）** | 在增加 StackOverflow 后，部分十分陈旧的回答掺入了模型。目前暂未剔除年份久远的贴文，计划在 v2.3 使用启发式时间戳过滤修复。 |
+| **存在及预知风险（Known Issue）** | 在增加 Stack Overflow 后，部分十分陈旧的回答掺入了模型。目前暂未剔除年份久远的贴文，计划在 v2.3 使用启发式时间戳过滤修复。 |
 | **最终审核结论** | 验证通过，允许挂载进 v2.2 生产主路队列提供预训练消费。 |
 
 ---
@@ -293,7 +293,7 @@ def calculate_ttr(texts, tokenizer=None):
 
 ![图7-2：数据评估闭环图](../../images/part2/Wang-Chap07-Fig02.svg)
 
-*图7-2：数据评估闭环图*
+*图7-2：数据评估闭环图。来源：本书自绘；Alt text：从分层抽样、离线指标计算、治理动作、版本对比到模型评测反馈的评估闭环示意图。*
 
 ### 7.4.2 自动化质量预警系统架构 (Automated Alerts)
 
@@ -303,7 +303,7 @@ def calculate_ttr(texts, tokenizer=None):
 每天，新的网络抓取语料、清洗后语料、甚至合成语料会持续进入数据湖。系统每天提取样本集计算分布熵（Entropy）。如果某类特定词频在当天批次中相对历史基线发生异常跃迁（可能是某域名爬虫陷入循环，不断下载冗余导航栏标签），Slack 或飞书频道会触发 `[P1-DataDrift]` 告警。数据流会被自动挂起（Suspended），直到工程师人工登录仪表板解除封控。漂移阈值应结合历史分布、业务容忍度和误报成本校准。
 
 **第二级：成本与时延红线预警**
-数据预处理也是大量消耗 CPU 资源的。如果在看板上发现 `FastText` 或 `正则表达式过滤阶段` 的节点 CPU 核心打满，且数据吞吐量相对历史基线突然大幅下降。这类警报一旦触发，常见原因之一是某段包含“灾难性回溯”（Catastrophic Backtracking）的正则表达式在处理超长文档时发生了严重的时间复杂度爆炸（也就是正则表达式拒绝服务，Regular Expression Denial of Service，ReDoS）。此时调度系统可直接终止超时进程，保障主流水线不受阻。
+数据预处理也是大量消耗 CPU 资源的。如果在看板上发现 `fastText` 或 `正则表达式过滤阶段` 的节点 CPU 核心打满，且数据吞吐量相对历史基线突然大幅下降。这类警报一旦触发，常见原因之一是某段包含“灾难性回溯”（Catastrophic Backtracking）的正则表达式在处理超长文档时发生了严重的时间复杂度爆炸（也就是正则表达式拒绝服务，Regular Expression Denial of Service，ReDoS）。此时调度系统可直接终止超时进程，保障主流水线不受阻。
 
 **第三级：多模态异常预警（面向下一代系统）**
 随着图文多模态数据的引入（见第8章），看板上还需要增加图像坏链率（Broken Links）、文本-图片对比式图文预训练（Contrastive Language-Image Pre-training，CLIP）相似度极值监控。一旦一批语料中图文无关比例超过阈值，也应立即触发复核。
@@ -336,7 +336,7 @@ def calculate_ttr(texts, tokenizer=None):
 **核心参与者**：数据运营官、预训练数据工程师。
 **主要动线**：
 1. **针对性盲审与打标**：对周一会议发现的质量坍塌点，提取出 200 条左右的原生语料。运营评估团队人工进行抽样通读，判断规则是“误杀”（假阳性，将好文章删掉了）还是“漏杀”（假阴性，垃圾词汇绕过了正则防线）。
-2. **清洗策略修正**：如果发现问题是“某些代码域名下的特殊缩进导致行过滤逻辑出错”，工程师将在周二下午修正 `FastText` 或正则脚本逻辑，对问题语料的对应模块重新跑一边 Pipeline。
+2. **清洗策略修正**：如果发现问题是“某些代码域名下的特殊缩进导致行过滤逻辑出错”，工程师将在周二下午修正 `fastText` 或正则脚本逻辑，对问题语料的对应模块重新跑一边 Pipeline。
 3. **微型实验排期**：将新洗出的沙箱数据推送到小模型或短周期训练任务上，启动等价对照实验。具体模型规模和运行时长应由训练预算、目标指标灵敏度和排期决定。这正是 DVC（数据版本控制）发挥作用的阶段：严控变量，仅对比如 `v1.2_Base` 与 `v1.2_CodePatch` 的两组跑分。
 
 ### 7.5.3 周四：实验决策与数据配方调整 (Data Mixing)
@@ -371,8 +371,8 @@ def calculate_ttr(texts, tokenizer=None):
 
 基准评测下降可能与数据清洗中的过度保留或过度过滤有关，也可能来自模型结构、训练配置、数值稳定性或评测实现。归因时需要并行检查数据版本、训练日志、模型检查点和评测链路；确认数据因素后，再向清洗规则回写。
 
-- **对抗过度去重**：当模型生成明显缺少特定事件维度，发现该维度的一批新闻因为引用了相似的前情摘要，被 MinHash 近似去重规则全面过滤。我们需要回写规则：建立领域白名单（White-listing），或者通过提高特定主题下的重复判定阈值、改用更严格的重复定义来捞回被错杀的文档。
-- **对抗知识污染**：如果安全检测组在灰度发布时发现某些回答引向已关闭或高风险链接。通过源头域名 ID 反查，定位到某一类老旧网址库被篡改。必须立即在清洗侧将这些关联 Domain 加入高优先级拦截名单，并重新清洗该段语料。
+- **对抗过度去重**：当模型输出明显缺少某一事件维度时，应检查该维度的一批新闻是否因引用相似的前情摘要而被 MinHash 近似去重规则全面过滤。对应回写规则是：建立领域白名单（Whitelisting），或提高特定主题下的重复判定阈值、改用更保守的重复定义，以捞回被误删的文档。
+- **对抗知识污染**：如果安全检测组在灰度发布时发现某些回答指向已关闭或高风险链接，可通过源头域名 ID 反查，定位到某一类被篡改的老旧网址库。此时应在清洗侧将这些关联域名加入高优先级拦截名单，并重新清洗该段语料。
 
 ### 7.6.3 沉淀为 SFT（指令微调）与 RAG 的可复用资产
 
@@ -396,11 +396,17 @@ PPL、TTR、安全指标和基准重叠只能提供代理信号，需要与分�
 
 ## 参考文献
 
+Breck E, Polyzotis N, Roy S, Whang S E, Zinkevich M (2019) Data Validation for Machine Learning. In: Proceedings of the 2nd SysML Conference.
+
+Chen D, Huang Y, Pan X, Jiang N, Wang H, Zhang Y, Ge C, Chen Y, Zhang W, Ma Z, Huang J, Lin W, Li Y, Ding B, Zhou J (2025) Data-Juicer 2.0: Cloud-Scale Adaptive Data Processing for and with Foundation Models. arXiv preprint arXiv:2501.14755.
+
 Chen M, Tworek J, Jun H, Yuan Q, Pinto H P d O, Kaplan J, Edwards H, Burda Y, Joseph N, Brockman G, Ray A, Puri R, Krueger G, Petrov M, Khlaaf H, Sastry G, Mishkin P, Chan B, Gray S, Ryder N, Pavlov M, Power A, Kaiser L, Bavarian M, Winter C, Tillet P, Such F P, Cummings D, Plappert M, Chantzis F, Barnes E, Herbert-Voss A, Guss W H, Nichol A, Paino A, Tezak N, Tang J, Babuschkin I, Balaji S, Jain S, Saunders W, Hesse C, Carr A N, Leike J, Achiam J, Misra V, Morikawa E, Radford A, Knight M, Brundage M, Murati M, Mayer K, Welinder P, McGrew B, Amodei D, Sutskever I, Zaremba W (2021) Evaluating Large Language Models Trained on Code (HumanEval). arXiv preprint arXiv:2107.03374.
 
 Cobbe K, Kosaraju V, Bavarian M, Chen M, Jun H, Kaiser L, Plappert M, Tworek J, Hilton J, Nakano R, Hesse C, Schulman J (2021) Training Verifiers to Solve Math Word Problems (GSM8K). arXiv preprint arXiv:2110.14168.
 
 Covington M A, McFall J D (2010) Cutting the Gordian Knot: The Moving-Average Type–Token Ratio (MATTR). Journal of Quantitative Linguistics 17(2):94-100. https://doi.org/10.1080/09296171003643098.
+
+DVC Team and Contributors (2024) DVC: Data Version Control - Git for Data & Models. Documentation: <https://dvc.org/doc>. Source repository: <https://github.com/iterative/dvc>.
 
 Heafield K (2011) KenLM: Faster and Smaller Language Model Queries. In: Proceedings of the Sixth Workshop on Statistical Machine Translation, pp 187-197.
 
@@ -408,16 +414,10 @@ Hendrycks D, Burns C, Basart S, Zou A, Mazeika M, Song D, Steinhardt J (2021) Me
 
 Lees A, Tran V Q, Tay Y, Sorensen J, Gupta J, Metzler D, Vasserman L (2022) A New Generation of Perspective API: Efficient Multilingual Character-level Transformers. In: Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining, pp 3197-3207.
 
-DVC Team and Contributors (2024) DVC: Data Version Control - Git for Data & Models. Documentation: <https://dvc.org/doc>. Source repository: <https://github.com/iterative/dvc>.
+Liang W, Tadesse G A, Ho D, Fei-Fei L, Zaharia M, Zhang C, Zou J (2022) Advances, Challenges and Opportunities in Creating Data for Trustworthy AI. Nature Machine Intelligence 4(8):669-677.
 
 Polyzotis N, Roy S, Whang S E, Zinkevich M (2018) Data Lifecycle Challenges in Production Machine Learning: A Survey. ACM SIGMOD Record 47(2):17-28. https://doi.org/10.1145/3299887.3299891.
 
 Sambasivan N, Kapania S, Highfill H, Akrong D, Paritosh P, Aroyo L M (2021) "Everyone wants to do the model work, not the data work": Data Cascades in High-Stakes AI. In: Proceedings of the ACM CHI Conference on Human Factors in Computing Systems, pp 1-15. https://doi.org/10.1145/3411764.3445518.
 
 Whang S E, Roh Y, Song H, Lee J G (2023) Data Collection and Quality Challenges in Deep Learning: A Data-Centric AI Perspective. The VLDB Journal 32(4):791-813.
-
-Liang W, Tadesse G A, Ho D, Fei-Fei L, Zaharia M, Zhang C, Zou J (2022) Advances, Challenges and Opportunities in Creating Data for Trustworthy AI. Nature Machine Intelligence 4(8):669-677.
-
-Breck E, Polyzotis N, Roy S, Whang S E, Zinkevich M (2019) Data Validation for Machine Learning. In: Proceedings of the 2nd SysML Conference.
-
-Chen D, Huang Y, Pan X, Jiang N, Wang H, Zhang Y, Ge C, Chen Y, Zhang W, Ma Z, Huang J, Lin W, Li Y, Ding B, Zhou J (2025) Data-Juicer 2.0: Cloud-Scale Adaptive Data Processing for and with Foundation Models. arXiv preprint arXiv:2501.14755.

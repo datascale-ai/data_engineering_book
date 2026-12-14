@@ -30,7 +30,7 @@ Stable Diffusion 3 (Esser et al. 2024) 的实验更适合作为工程证据。SD
 
 视频生成更依赖这种“可执行语言”。一段视频不只有主体和背景，还包含动作、镜头运动、景别、速度、节奏、光照变化和时空关系。caption 如果只写“a man walking on the street”，模型学到的只是一个模糊主题；caption 如果能写出“固定机位、中景、男子从画面左侧走向右侧、背景车辆缓慢移动、傍晚暖色光、轻微手持抖动”，模型才有机会学到更可控的运动与镜头语言。
 
-本章讨论的就是这条数据链：T2I 与 T2V 生成模型如何把原始图片、视频素材转化为可训练、可控制、可审计的数据。这里需要和第十章划清边界。第十章已经处理通用音视频样本工程，包括场景切分、镜头边界、关键帧选择、ASR、字幕对齐、统一时间轴、clip-level/segment-level/frame-level 样本组织等内容。本章默认这些基础处理已经完成，重点放在生成模型特有的数据环节：caption 重写、审美与质量评分、安全与版权过滤、视频运动筛选、时空描述增强、训练分桶与数据路由。
+本章讨论的就是这条数据链：T2I 与 T2V 生成模型如何把原始图片、视频素材转化为可训练、可控制、可审计的数据。这里需要和第10章划清边界。第10章已经处理通用音视频样本工程，包括场景切分、镜头边界、关键帧选择、ASR、字幕对齐、统一时间轴、clip-level/segment-level/frame-level 样本组织等内容。本章默认这些基础处理已经完成，重点放在生成模型特有的数据环节：caption 重写、审美与质量评分、安全与版权过滤、视频运动筛选、时空描述增强、训练分桶与数据路由。
 
 本章也不展开视频生成模型架构，不讨论 DiT、U-Net、Transformer、Flow Matching 或 VAE 的细节；多模态理解、视觉对齐和视觉语言模型（VLM）数据配方可参考第47章。这里关心的是另一类更隐蔽的工程能力：如何让原始媒体变成模型真正能学会的生成监督。
 
@@ -80,19 +80,19 @@ DALL·E 3 和 Stable Diffusion 3 是图像侧最有代表性的两个案例。DA
 
 FLUX 代表了另一类情况。它的模型效果、社区影响力和产品化能力很强，但数据工程细节公开得较少。公开材料更多介绍模型规格、开放权重版本、生成质量、风险缓解和应用能力，对原始训练数据池、recaption 方式、美学过滤策略、版权过滤细节没有系统展开。因此，讨论 FLUX 时，更适合把它放在“效果强但数据链披露有限”的位置。它可以说明产业模型已经把数据质量做到很高，但不能把社区推测写成确定事实。对工程团队而言，FLUX 的启发主要来自结果层面：高质量 T2I 模型通常离不开大规模筛选、审美控制、安全治理和细粒度文本监督；至于这些环节如何实现，公开材料还不足以还原完整流水线。
 
-T2V 模型的数据流水线比 T2I 更复杂。图像数据只需要判断单张图片是否可用，视频数据还要判断片段是否稳定、是否有有效运动、动作是否连续、镜头是否清晰、字幕和水印是否遮挡画面。一个视频片段即使画质不错，如果几乎没有运动，对学习视频生成的帮助也有限；反过来，运动很强但压缩严重、镜头乱晃、字幕占屏，训练价值也会下降。T2V 数据工程因此会多出一组视频特有的信号，例如 motion score、光流强度、camera jitter、blur、OCR 面积、镜头语言、动作时序和相机运动类型。第十章已经处理通用视频切片、关键帧、ASR 和时间轴，本节关心的是这些 clip 进入生成模型训练之前，如何被筛选、描述、分层和审计。
+T2V 模型的数据流水线比 T2I 更复杂。图像数据只需要判断单张图片是否可用，视频数据还要判断片段是否稳定、是否有有效运动、动作是否连续、镜头是否清晰、字幕和水印是否遮挡画面。一个视频片段即使画质不错，如果几乎没有运动，对学习视频生成的帮助也有限；反过来，运动很强但压缩严重、镜头乱晃、字幕占屏，训练价值也会下降。T2V 数据工程因此会多出一组视频特有的信号，例如 motion score、光流强度、camera jitter、blur、OCR 面积、镜头语言、动作时序和相机运动类型。第10章已经处理通用视频切片、关键帧、ASR 和时间轴，本节关心的是这些 clip 进入生成模型训练之前，如何被筛选、描述、分层和审计。
 
 HunyuanVideo 是本章覆盖的项目中公开材料最适合作为核心案例的 T2V 数据流水线。它的特点不只是用了大规模视频数据，更重要的是把视频生成所需的多个工程环节拆得较细。数据进入流水线后，需要经过单镜头片段组织、去重、概念重采样、技术质量评估、美学质量评估、模糊检测、光流运动估计、OCR 过滤，以及 watermark、logo、border 检测。随后，系统会生成结构化 caption，而不是只给每个 clip 写一句普通描述。caption 中包含短描述、稠密描述、背景、风格、景别、光照、氛围和相机运动等信息。这样的设计把视频生成中的“镜头语言”显式写入训练文本，使模型不只学习主体和动作，还能学习画面如何被拍摄、如何变化、如何呈现。
 
 Open-Sora（Open-Sora Team 2024）和 Open-Sora-Plan（Lin et al. 2024）则展示了社区开源路线。Open-Sora 2.0 更重视大规模视频候选池上的分层过滤。它会先处理 bpp（bits per pixel）、fps、时长、比例等基础条件，再用 aesthetic、motion、blur、OCR、jitter 等信号进行筛选；caption 方面，低分辨率阶段使用成本较低的视频描述模型，高分辨率阶段换用更强的语言视觉模型，并把 motion score 追加到 caption 中。这种做法很有工程感：训练初期需要规模和覆盖，高质量阶段需要更干净、更准确的监督文本。Open-Sora-Plan 则更适合资源有限的团队参考。它从 Mixkit、Pexels、Pixabay 等低版权风险视频源起步，先构建较小但更容易合规的数据池，再使用 ShareGPT4V-Captioner-7B、LLaVA-1.6-34B 等模型生成 dense caption。它的意义在于降低 T2V 数据链的启动门槛，使研究团队不用一开始就面对复杂的商业版权数据池。
 
-CogVideoX（Yang et al. 2024）的公开内容更偏向组件和方法层面。它没有完整公开训练数据池，但 CogVLM2-Caption、提示词改写工具和视频 caption 相关组件对社区很有用。很多团队真正缺的不是一个完整闭源系统，而是能放进自己流水线的 caption 工具。CogVideoX 路线的启发在于，视频 recaption 可以被模块化：前端接入第十章产出的 clip 和关键帧，中间调用视频 captioner 或多帧 VLM，后端把结果整理成短 caption、长 caption、动作描述和镜头标签，再进入训练清单。
+CogVideoX（Yang et al. 2024）的公开内容更偏向组件和方法层面。它没有完整公开训练数据池，但 CogVLM2-Caption、提示词改写工具和视频 caption 相关组件对社区很有用。很多团队真正缺的不是一个完整闭源系统，而是能放进自己流水线的 caption 工具。CogVideoX 路线的启发在于，视频 recaption 可以被模块化：前端接入第10章产出的 clip 和关键帧，中间调用视频 captioner 或多帧 VLM，后端把结果整理成短 caption、长 caption、动作描述和镜头标签，再进入训练清单。
 
 Wan2.2 (Wan-Video Team 2025) 的数据策略则更强调高质量视频生成的审美方向。公开材料显示，它在 Wan2.1 基础上扩充了图像和视频训练数据，并引入更细粒度的美学数据、电影感标签和提示系统。这里的重点不是单纯扩大数据量，而是提升数据的视觉质感和创作属性。视频生成已经从“能让画面动起来”进入“能否生成可用素材”的阶段，光影、色调、镜头感、动态节奏、人物与场景的稳定性都会影响实际可用性。Wan2.2 适合放在“电影感数据策略”的位置讨论，它说明 T2V 数据工程正在从通用视频样本清洗，进一步走向风格化、高审美和创作型数据组织。
 
 把这些模型放在一起比较，可以看到三条比较清晰的路线。第一条是 DALL·E 3、SD3 代表的图像 recaption 路线，重点是让训练文本变得更细、更接近用户提示词。第二条是 HunyuanVideo、Open-Sora 代表的视频工程路线，重点是把运动、镜头、质量、OCR、水印和结构化 caption 统一进流水线。第三条是 FLUX、Wan2.2 代表的产业模型路线，公开效果强，但数据链细节与证据层级并不相同，不能把所有项目都当成同一透明度的公开材料来读。对于本章而言，表48-1 只是把这些差异收束起来，真正需要理解的是：生成模型的数据流水线已经从“数据收集”演化为“监督信号生产”。数据不再只是被动进入训练集，而是经过过滤、改写、分层和路由之后，主动塑造模型的生成能力。
 
-*表 48-1：主流 T2I/T2V 模型数据流水线对比*
+*表 48-1：主流 T2I/T2V 模型数据流水线对比。来源：本书整理，基于各模型技术报告、模型卡与项目文档。*
 
 | 模型/项目 | 模态 | 数据入口与证据层级 | 过滤与治理重点 | Caption / 标注策略 | 对数据工程的启发 |
 |---|---|---|---|---|---|
@@ -107,7 +107,7 @@ Wan2.2 (Wan-Video Team 2025) 的数据策略则更强调高质量视频生成的
 
 注：表48-1按公开证据强度排序，不把模型卡、论文、项目文档和社区推断混为同一证据等级。FLUX 与 Wan2.2 的数据链细节公开较少，表中只写公开材料可直接支持的内容；HunyuanVideo 与 Open-Sora 的流程披露更细，可作为更强的工程证据。
 
-本节的重点不在于判断哪个 pipeline “最好”，而是理解每类系统在数据工程上的取舍。T2I 模型更依赖图文相关性、审美筛选和 caption 重写；T2V 模型在此基础上增加了运动质量、镜头语言和时空对齐；产业模型通常保留更多数据细节，开源项目则把可复现模块拆得更清楚。真正能指导工程实践的，不是某个项目的单一配置，而是这些项目共同暴露出的趋势：生成模型越往高可控、高审美、高安全方向发展，数据流水线越会成为模型能力的一部分。
+本节的重点不在于判断哪条流水线“最好”，而是理解每类系统在数据工程上的取舍。T2I 模型更依赖图文相关性、审美筛选和 caption 重写；T2V 模型在此基础上增加了运动质量、镜头语言和时空对齐；产业模型通常不公开数据细节，开源项目则把可复现模块拆得更清楚。真正能指导工程实践的，不是某个项目的单一配置，而是这些项目共同暴露出的趋势：生成模型越往高可控、高审美、高安全方向发展，数据流水线越会成为模型能力的一部分。
 
 ---
 
@@ -141,15 +141,13 @@ T2I recaption 通常有三种做法：
 
 SD3 的 50/50 混合策略尤其值得借鉴。全量替换成 VLM 生成 caption，可能会带来概念遗忘和风格单一；保留一部分原始 caption，可以维持数据分布的粗糙多样性。工程上可以进一步改成随机长度混合：同一张图有时使用短 caption，有时使用 dense caption，有时使用结构化字段展开后的长 caption。这样模型不会只适应一种文本长度。表48-2 对比了三条典型的 caption 重写路线。
 
-*表 48-2：Caption 重写方法对比（DALL·E 3 / SD3 / CogVLM2 蒸馏）*
+*表 48-2：Caption 重写方法对比（DALL·E 3 / SD3 / CogVLM2 蒸馏）。来源：本书整理，基于 DALL·E 3 技术报告、Stable Diffusion 3 论文、CogVLM2 与 CogVideoX 公开文档。*
 
 | 路线 | 训练侧 caption 生成器 | 原始 caption 保留策略 | 输出形态 | 推理侧提示词重写 | 优点 | 风险与代价 |
 |---|---|---|---|---|---|---|
 | DALL·E 3 (Betker et al. 2023) | 专门训练的高描述性 captioner | 公开资料未完整披露 | 高密度自然语言 caption | 是，使用 GPT-4 扩写用户提示词 | 提示词跟随提升明显，短提示词也能转成可执行描述 | 系统封闭，captioner 训练细节和数据阈值不可复现 |
 | Stable Diffusion 3 (Esser et al. 2024) | CogVLM 生成合成 caption | 明确采用 50% 原始 caption + 50% 合成 caption | 原始 caption 与合成 caption 混合训练 | 论文未把推理侧重写作为主线 | 公开了清晰的消融收益，复现价值高 | 合成 caption 受 VLM 偏差影响，可能引入幻觉 |
 | CogVLM2 蒸馏式重写 (Yang et al. 2024; Hong et al. 2024; THUDM 2024) | CogVLM2 / CogVLM2-Caption 生成 dense caption，再由模板或 LLM 蒸馏成受控文本 | 可保留一部分原始 caption，也可做随机长度混合 | dense caption、结构化 caption、随机长度 caption | 可选，常与长提示词扩写配合 | 开源可复用，适合垂直领域和社区流水线 | 成本较高；caption 过长可能导致风格僵硬或语义幻觉 |
-
-数据来源：DALL·E 3 技术报告、Stable Diffusion 3 论文、CogVLM2 与 CogVideoX 公开文档，作者整理。
 
 ### 48.3.4 分桶：让训练调度匹配数据分布
 
@@ -167,7 +165,7 @@ SD3 的 50/50 混合策略尤其值得借鉴。全量替换成 VLM 生成 captio
 
 和 T2I 相比，T2V 的数据工程更像一条真正的生产线。图像数据只要解决“这张图能不能学”“这段文本配不配得上这张图”两个核心问题；视频数据则要继续处理镜头边界、运动强弱、帧采样方式、时序描述、镜头语言和训练分层。也正因为如此，T2V 流水线不能简单照搬 T2I 的思路。它的关键不只是把视频转成 caption，而是要把一段连续画面变成“可被模型学习的时空监督”。
 
-这一节遵循一条清晰的主线展开：**视频源 → 镜头切分（PySceneDetect）→ 运动检测 → 多帧采样 caption → 时空对齐 → 镜头语言标注**。其中，镜头切分、关键帧与统一时间轴的底层原理，在第十章已经讨论过；本节不再重复这些通用处理细节，而是强调生成模型如何接管这些中间结果，并把它们组织成可训练的 T2V 数据。PySceneDetect 的接口、检测器和参数说明应以官方文档为准（PySceneDetect Contributors 2026）。
+这一节遵循一条清晰的主线展开：**视频源 → 镜头切分（PySceneDetect）→ 运动检测 → 多帧采样 caption → 时空对齐 → 镜头语言标注**。其中，镜头切分、关键帧与统一时间轴的底层原理，在第10章已经讨论过；本节不再重复这些通用处理细节，而是强调生成模型如何接管这些中间结果，并把它们组织成可训练的 T2V 数据。PySceneDetect 的接口、检测器和参数说明应以官方文档为准（PySceneDetect Contributors 2026）。
 
 从工程角度看，这条流水线的目标很明确：第一，剔除没有学习价值的片段；第二，把保留下来的视频片段转成足够细致、足够可信的文本监督；第三，把动作、镜头和时序这些视频独有的信息显式写入数据。只有这样，视频生成模型学到的才不只是“画面里有什么”，还包括“画面怎么动”“镜头怎么拍”“动作如何发生”。
 
@@ -177,7 +175,7 @@ T2V 数据流水线的起点，通常不是已经清洗好的 clip，而是来�
 
 因此，T2V 流水线的第一步并不是立即做 caption，而是把原始视频整理成可切分、可追踪、可回溯的中间资产。这里至少要保留几个元字段：视频来源、时长、帧率、分辨率、宽高比、压缩格式、音轨状态、基础 OCR 信息和来源标识。这样后续一旦出现质量问题或版权问题，才能追溯回原始文件，而不是只剩下匿名 clip。
 
-从全书结构看，第十章已经处理了通用视频切片的基础方法，因此这里不重新展开“为什么要切镜头”“镜头边界怎么定义”这类问题。对本章来说，更重要的是：**T2V 训练不直接使用原始长视频，而是使用镜头级 clip**。这一点决定了下一步的核心环节——镜头切分。
+从全书结构看，第10章已经处理了通用视频切片的基础方法，因此这里不重新展开“为什么要切镜头”“镜头边界怎么定义”这类问题。对本章来说，更重要的是：**T2V 训练不直接使用原始长视频，而是使用镜头级 clip**。这一点决定了下一步的核心环节——镜头切分。
 
 ### 48.4.2 镜头切分：用 PySceneDetect 把长视频切成训练单元
 
@@ -187,7 +185,7 @@ T2V 数据流水线的起点，通常不是已经清洗好的 clip，而是来�
 
 因此，T2V 数据链并不是机械地“切完就用”，而是要在切分后继续做筛选。真正进入训练的，是那些镜头边界相对清楚、动作过程完整、时长适中、内容连贯的片段。
 
-在很多公开视频生成项目中，shot-level clip 是后续一切工作的前提。HunyuanVideo 明确强调单镜头片段组织；Open-Sora、Open-Sora-Plan 等项目虽然实现细节不同，但也都默认 clip 是主要训练单位。也就是说，**镜头切分不是可有可无的预处理，而是 T2V 数据流水线的入口闸门**。
+在很多公开视频生成项目中，shot-level clip 是后续一切工作的前提。HunyuanVideo 明确强调单镜头片段组织；Open-Sora (Open-Sora Team 2024)、Open-Sora-Plan (Lin et al. 2024) 等项目虽然实现细节不同，但也都默认 clip 是主要训练单位。也就是说，**镜头切分不是可有可无的预处理，而是 T2V 数据流水线的入口闸门**。
 
 ### 48.4.3 运动检测：决定这段 clip 是否值得学
 
@@ -229,9 +227,9 @@ T2V 数据流水线的起点，通常不是已经清洗好的 clip，而是来�
 
 因此，T2V 数据流水线在多帧 caption 之后，通常还要做一层 **时空对齐**。最简单的形式，是让整条 caption 尽量保持动作顺序；更进一步，则是在高价值样本中加入显式时间信息，例如给关键帧绑定 timestamp，或者将 clip 切成若干子区间，再分别生成局部描述。CogVLM2-Video 的时间戳机制就是一个很典型的信号：当系统能够把“第几秒发生什么”写进监督文本时，模型对动作过程的学习会更稳。
 
-这里要强调的是，时空对齐并不意味着本章要重新讲长视频时间轴设计。那部分已经由第十章处理。本章只关心一个更窄的问题：**在训练一个 T2V 模型时，如何让 caption 更忠实地对应这段 clip 的动作顺序与空间变化**。这类对齐越准确，模型越能学会“人物先转身，再迈步，最后离开画面”这类细粒度过程，而不只是输出一段模糊动态。表48-3 汇总了常见的时空对齐策略。
+这里要强调的是，时空对齐并不意味着本章要重新讲长视频时间轴设计。那部分已经由第10章处理。本章只关心一个更窄的问题：**在训练一个 T2V 模型时，如何让 caption 更忠实地对应这段 clip 的动作顺序与空间变化**。这类对齐越准确，模型越能学会“人物先转身，再迈步，最后离开画面”这类细粒度过程，而不只是输出一段模糊动态。表48-3 汇总了常见的时空对齐策略。
 
-*表 48-3：视频 caption 时空对齐策略*
+*表 48-3：视频 caption 时空对齐策略。来源：本书整理，基于 HunyuanVideo、Open-Sora、Open-Sora-Plan、CogVideoX 等公开材料。*
 
 | 策略 | 做法 | 代表项目 | 优点 | 短板 | 适用位置 |
 |---|---|---|---|---|---|
@@ -240,8 +238,6 @@ T2V 数据流水线的起点，通常不是已经清洗好的 clip，而是来�
 | 带时间戳的多帧对齐 | 关键帧绑定 timestamp，再生成描述或问答 | CogVLM2-Video | 动作顺序清楚，利于长动作学习 | 成本高，组织复杂 | 高价值样本、蒸馏集、评测集 |
 | 结构化 caption + 字段重组 | 先生成短描述、稠密描述、背景、动作等字段，再组合训练文本 | HunyuanVideo | 易于治理，方便抽检、统计和重组 | 标注系统复杂 | 高质量预训练与 SFT |
 | motion score 后拼 | 将运动强度作为条件量拼接到 caption | Open-Sora 2.0 | 训练与控制接口统一 | 运动表达较粗 | 运动控制增强 |
-
-数据来源：HunyuanVideo、Open-Sora、Open-Sora-Plan、CogVideoX 等公开材料，作者整理。
 
 ### 48.4.6 镜头语言标注：把“怎么拍”写进训练数据
 
@@ -257,13 +253,13 @@ HunyuanVideo 在这方面披露得较为充分。它不仅使用结构化 JSON c
 
 完成镜头切分、运动检测、多帧 caption、时空对齐和镜头语言标注之后，数据并不会一股脑送入训练。视频生成通常是分阶段训练的，因此数据也必须分层路由。
 
-低分辨率阶段更重规模，目标是学习世界知识、基础动作和大体时序；高分辨率阶段更重纯度，重点是画面质量、稳定性、镜头一致性和美学；最后的 SFT 或高质量微调阶段，往往需要人工精选样本与更严格的 caption 质量控制。HunyuanVideo 披露了类似思路：随着分辨率提升，过滤阈值逐步提高，并额外构建高质量微调集。Open-Sora 2.0 也采取了相近策略，在不同阶段使用不同 captioner，以平衡吞吐与准确性。
+低分辨率阶段更重规模，目标是学习世界知识、基础动作和大体时序；高分辨率阶段更重纯度，重点是画面质量、稳定性、镜头一致性和美学；最后的监督微调（Supervised Fine-Tuning，SFT）或高质量微调阶段，往往需要人工精选样本与更严格的 caption 质量控制。HunyuanVideo 披露了类似思路：随着分辨率提升，过滤阈值逐步提高，并额外构建高质量微调集。Open-Sora 2.0 也采取了相近策略，在不同阶段使用不同 captioner，以平衡吞吐与准确性。
 
 从这里可以看出，T2V 数据流水线并不是一个线性的“清洗后输出”过程，而是一套层层收束的训练组织系统。视频源进入时是杂乱的大池子，经过镜头切分变成可训练单元，经过运动检测变成有学习价值的片段，经过多帧 caption 和时空对齐变成可监督样本，经过镜头语言标注变成可控制样本，最后再按训练阶段进入不同的数据桶。真正决定模型质量的，往往不是某一个单独模块，而是这些模块能否稳定协同。T2V 数据流水线如图48-2所示。
 
 ![图48-2：T2V 数据流水线](../../images/part13/Zhang-Chap48-Fig02.svg)
 
-*图48-2：T2V 数据流水线*
+*图48-2：T2V 数据流水线。来源：本书自绘；Alt text：流程图，展示原始视频经镜头切分、运动检测、多帧采样 caption、时空对齐与镜头语言标注后，按分辨率和质量分层进入训练。*
 
 
 ---
@@ -274,7 +270,7 @@ HunyuanVideo 在这方面披露得较为充分。它不仅使用结构化 JSON c
 
 SD3 论文对本章最重要的贡献，是公开了 recaption 消融。它使用 CogVLM 生成合成 caption，并采用 50/50 的混合训练设置。实验表明，caption 改写可以明显提升 GenEval，尤其是颜色、位置、计数等提示词跟随子能力。
 
-这对工程实践很重要。很多团队会先关注模型结构、训练步数和显存规模，却忽略监督文本的质量。SD3 的结论提醒我们：当图像生成模型已经进入大规模训练阶段，caption 分布本身就是一个可调超参数。
+这对工程实践很重要。很多团队会先关注模型结构、训练步数和显存规模，却忽略监督文本的质量。SD3 的结论说明：当图像生成模型已经进入大规模训练阶段，caption 分布本身就是一个可调超参数。
 
 ### 48.5.2 FLUX：效果强，数据链披露有限
 
@@ -290,7 +286,7 @@ HunyuanVideo 适合作为本章核心案例，并不是因为它只说了“用�
 
 在数据组织上，HunyuanVideo 构建了多个分辨率逐步提高的视频训练子集，而不是把所有视频混成一个大池子直接训练。论文中提到的视频训练集从低分辨率到高分辨率逐级展开，例如 256p 级别的视频片段用于早期训练，更高分辨率的数据逐步进入后续阶段，最高可到 720p 级别。帧数也随阶段变化，低阶段更强调规模和覆盖，高阶段更强调画面质量、运动稳定性和文本对齐。这样做的好处是训练目标比较清晰：早期用大量数据学习基础运动和世界概念，后期用更干净、更高质量的数据修正细节、画质和镜头表现。
 
-进入正式过滤前，原始视频会先被整理成单镜头片段。这里不展开具体切分算法，第十章已经处理通用视频切片问题。本章关注的是生成模型接管之后的处理：一个 clip 是否值得进入训练集。HunyuanVideo 会选择清晰的起始帧，使用拉普拉斯算子这类清晰度信号排除模糊开头；随后利用内部 VideoCLIP 模型抽取视频 embedding，用于重复样本检测和相似内容聚合。大规模公开视频池中重复内容非常多，同一段素材可能被裁剪、转码、搬运、加水印后反复出现，如果不去重，模型会被少数高频素材牵着走，影响多样性。embedding 去重解决的是“重复太多”的问题，而 k-means 概念聚类与重采样解决的是“常见类别太多、长尾类别太少”的问题。论文中提到聚类中心规模达到万级，用来重新平衡视频概念分布。
+进入正式过滤前，原始视频会先被整理成单镜头片段。这里不展开具体切分算法，第10章已经处理通用视频切片问题。本章关注的是生成模型接管之后的处理：一个 clip 是否值得进入训练集。HunyuanVideo 会选择清晰的起始帧，使用拉普拉斯算子这类清晰度信号排除模糊开头；随后利用内部 VideoCLIP 模型抽取视频 embedding，用于重复样本检测和相似内容聚合。大规模公开视频池中重复内容非常多，同一段素材可能被裁剪、转码、搬运、加水印后反复出现，如果不去重，模型会被少数高频素材牵着走，影响多样性。embedding 去重解决的是“重复太多”的问题，而 k-means 概念聚类与重采样解决的是“常见类别太多、长尾类别太少”的问题。论文中提到聚类中心规模达到万级，用来重新平衡视频概念分布。
 
 过滤环节是 HunyuanVideo 数据流水线中最有工程价值的部分。它并不是只用一个总分判断视频能不能用，而是拆成多类质量信号。第一类是视觉质量，例如清晰度、模糊程度、压缩噪声和整体观感；第二类是美学质量，论文中使用 DOVER 这类视频质量/审美评估方法，对视频片段进行质量分层；第三类是运动质量，通过光流估计判断片段中是否存在有效运动，以及运动是否过强、过乱或几乎静止；第四类是内容干扰，包括 OCR 检测大面积字幕、文字遮挡，使用类似 YOLOX 的检测模型过滤 watermark、logo 和 border。视频生成模型非常容易学习这些干扰特征，如果训练集中大量存在平台水印、字幕条、频道角标、黑边模板，生成结果中也可能出现类似残留。因此，HunyuanVideo 把文字、水印、logo、边框作为独立风险项处理，而不是简单混入画质评分。
 
@@ -306,7 +302,7 @@ caption 生成是另一个核心。普通视频 caption 可能只写成“一个
 
 ### 48.5.4 Wan2.2：电影感数据策略
 
-Wan2.2 自 2025 年 7 月起公开后，重点强调视频生成的电影感、MoE、T2V/I2V/TI2V 能力和更大规模的图像视频训练数据。公开材料提到它在 Wan2.1 基础上扩充了图像与视频数据，引入更精细的美学数据和电影感标签，使模型在光影、色调、镜头质感和视觉风格上更适合创作场景。
+Wan2.2 自 2025 年 7 月起公开后，重点强调视频生成的电影感、混合专家（Mixture of Experts，MoE）架构，以及文本到视频、图像到视频（Image-to-Video，I2V）、文本图像到视频（Text-Image-to-Video，TI2V）等能力，训练数据规模也进一步扩大。公开材料提到它在 Wan2.1 基础上扩充了图像与视频数据，引入更精细的美学数据和电影感标签，使模型在光影、色调、镜头质感和视觉风格上更适合创作场景。
 
 Wan2.2 的数据策略适合作为“审美标签驱动视频生成”的案例。它不像 HunyuanVideo 那样把过滤与 caption 细节完整展开，但它明确说明了产业级视频模型正在从“能生成”转向“生成得像可用素材”，美学数据和风格标签会成为后续 T2V 数据工程的重要方向。
 
@@ -336,11 +332,11 @@ caption 重写阶段可以使用 CogVLM2 或其它强 VLM。第一步让 VLM 生
 
 ### 案例 B：HunyuanVideo 式视频数据流水线复现
 
-复现 HunyuanVideo 的关键，不在于重新写一个通用切片系统。第十章已经处理了切片、时间轴和关键帧。本章从 shot-level clip 开始。
+复现 HunyuanVideo 的关键，不在于重新写一个通用切片系统。第10章已经处理了切片、时间轴和关键帧。本章从 shot-level clip 开始。
 
 一个最小可用版本可以这样设计：
 
-1. 输入第十章产出的 clip、关键帧、时间轴和基础元信息；
+1. 输入第10章产出的 clip、关键帧、时间轴和基础元信息；
 2. 为每个 clip 计算质量信号，包括清晰度、模糊度、OCR 面积、logo/watermark 分数、运动强度、抖动程度和基础审美分；
 3. 使用视频 embedding 去重，避免同一素材在训练集中反复出现；
 4. 对候选 clip 做概念聚类或主题分桶，避免常见场景过度占比；
@@ -366,7 +362,7 @@ NSFW、版权和水印过滤不能压成一个总分来处理。总分看起来�
 
 ![图48-3：美学/版权/安全多级过滤架构](../../images/part13/Zhang-Chap48-Fig03.svg)
 
-*图48-3：美学/版权/安全多级过滤架构*
+*图48-3：美学/版权/安全多级过滤架构。来源：本书自绘；Alt text：分层图，展示安全硬拦截、版权来源治理、水印与 OCR 过滤、质量与训练路由四层过滤及审计字段输出。*
 
 ---
 
@@ -382,13 +378,13 @@ NSFW、版权和水印过滤不能压成一个总分来处理。总分看起来�
 
 成本方面，T2V 的离线 caption 最容易被低估。视频解码、多帧采样、VLM 推理、OCR、光流、去重、美学评分、人工抽检都会消耗大量 GPU 和存储带宽。Open-Sora-Plan 等公开项目披露的 captioner 推理开销也说明，视频 caption 不是轻量步骤。工程上必须分层使用：低价值样本用便宜模型，边界样本进入复核，高价值样本才使用强 captioner 和结构化标注。
 
-本章的边界也要守住。通用视频切片、ASR、说话人分离、字幕时间轴这些内容已经在第十章处理；多模态理解、视频问答和事件检测等通用 VLM 任务可回看第47章；本章只讨论生成模型训练数据如何被过滤、重写、路由和审计。这个边界能避免章节重复，也能看出生成数据工程真正新增的部分。
+本章的边界也要守住。通用视频切片、ASR、说话人分离、字幕时间轴这些内容已经在第10章处理；多模态理解、视频问答和事件检测等通用 VLM 任务可回看第47章；本章只讨论生成模型训练数据如何被过滤、重写、路由和审计。这个边界能避免章节重复，也能看出生成数据工程真正新增的部分。
 
 ---
 
 ## 本章小结
 
-T2I 与 T2V 的数据工程，已经从早期的“采集—清洗”升级为“采集—过滤—重写—路由—审计”。DALL·E 3 和 SD3 说明，caption 质量会直接影响提示词跟随；HunyuanVideo 和 Open-Sora 说明，视频生成需要把运动、镜头、光照、风格和时空关系写进监督文本；Wan2.2 提醒我们，电影感和美学标签正在成为视频生成数据的新重点；FLUX 则代表另一种现实：模型能力可以公开展示，完整数据链却未必会被披露。
+T2I 与 T2V 的数据工程，已经从早期的“采集—清洗”升级为“采集—过滤—重写—路由—审计”。DALL·E 3 和 SD3 说明，caption 质量会直接影响提示词跟随；HunyuanVideo 和 Open-Sora 说明，视频生成需要把运动、镜头、光照、风格和时空关系写进监督文本；Wan2.2 则表明，电影感和美学标签正在成为视频生成数据的新重点；FLUX 则代表另一种现实：模型能力可以公开展示，完整数据链却未必会被披露。
 
 对于工程实践，最重要的不是记住某个固定阈值，而是建立一套可迁移的数据判断标准：原始媒体是否安全、是否合规、是否清晰、是否有学习价值、是否被准确描述、是否能按训练阶段进入正确的数据桶。只有当这些问题被系统解决，模型架构的上限才有机会真正发挥出来。
 
@@ -398,11 +394,19 @@ T2I 与 T2V 的数据工程，已经从早期的“采集—清洗”升级为�
 
 Betker J, Goh G, Jing L, Brooks T, Wang J, Li L, Ouyang L, Zhuang J, Lee J, Guo Y, Manassra W, Dhariwal P, Chu C, Jiao Y, Ramesh A (2023) Improving Image Generation with Better Captions. OpenAI technical report.
 
-Gadre S Y, Ilharco G, Fang A, Hayase J, Ilharco G, Marten T, Wortsman M, Goyal S, Guha E, Jain H, others (2023) DataComp: In Search of the Next Generation of Multimodal Datasets. In: Advances in Neural Information Processing Systems 36. Available at: https://arxiv.org/abs/2304.14108.
+Black Forest Labs (2025a) FLUX.1 Kontext [dev] Model Card. Hugging Face model card.
 
-Ghosh S, Bhatt U, Bhattacharya R, Parmar P, Patel S, Islam M, Reddy K K, others (2023) GenEval: An Object-Focused Framework for Evaluating Text-to-Image Alignment. In: Advances in Neural Information Processing Systems 36. https://doi.org/10.52202/075280-2270.
+Black Forest Labs, Batifol S, Blattmann A, Boesel F, Consul S, Diagne C, Dockhorn T, English J, English Z, Esser P, Kulal S, Lacey K, Levi Y, Li C, Lorenz D, Müller J, Podell D, Rombach R, Saini H, Sauer A, Smith L (2025b) FLUX.1 Kontext: Flow Matching for In-Context Image Generation and Editing in Latent Space. arXiv preprint arXiv:2506.15742.
 
-Kirstain Y, Polyak A, Singer U, Matiana S, Penna J, Levy O (2023) Pick-a-Pic: An Open Dataset of User Preferences for Text-to-Image Generation (PickScore). In: Advances in Neural Information Processing Systems 36. https://doi.org/10.52202/075280-1594.
+Esser P, Kulal S, Blattmann A, Entezari R, Müller J, Saini H, Levi Y, Lorenz D, Sauer A, Boesel F, Podell D, Dockhorn T, English Z, Lacey K, Goodwin A, Marek Y, Rombach R (2024) Scaling Rectified Flow Transformers for High-Resolution Image Synthesis. In: Proceedings of the 41st International Conference on Machine Learning (ICML 2024). arXiv preprint arXiv:2403.03206.
+
+Gadre S Y, Ilharco G, Fang A, Hayase J, Smyrnis G, Nguyen T, Marten R, Wortsman M, Ghosh D, Hwang J D, others (2023) DataComp: In Search of the Next Generation of Multimodal Datasets. In: Advances in Neural Information Processing Systems 36. arXiv preprint arXiv:2304.14108.
+
+Ghosh D, Hajishirzi H, Schmidt L (2023) GenEval: An Object-Focused Framework for Evaluating Text-to-Image Alignment. In: Advances in Neural Information Processing Systems 36 (Datasets and Benchmarks Track). arXiv preprint arXiv:2310.11513.
+
+Hong W, Wang W, Ding M, Yu W, Lv Q, Wang Y, Cheng Y, Huang S, Ji J, Xue Z, et al. (2024) CogVLM2: Visual Language Models for Image and Video Understanding. arXiv preprint arXiv:2408.16500.
+
+Kirstain Y, Polyak A, Singer U, Matiana S, Penna J, Levy O (2023) Pick-a-Pic: An Open Dataset of User Preferences for Text-to-Image Generation (PickScore). In: Advances in Neural Information Processing Systems 36. arXiv preprint arXiv:2305.01569.
 
 Kong W, Tian Q, Zhang Z, Min R, Dai Z, Zhou J, Xiong J, Li X, Wu B, Zhang J, et al. (2024) HunyuanVideo: A Systematic Framework for Large Video Generative Models. arXiv preprint arXiv:2412.03603.
 
@@ -412,34 +416,20 @@ OpenAI (2023) DALL·E 3 System Card. OpenAI system card.
 
 Open-Sora Team (2024) Open-Sora: Democratizing Efficient Video Production for All. arXiv preprint arXiv:2412.20404.
 
-Schuhmann C, Beaumont R, Vencu R, Gordon C, Wightman R, Cherti M, Coombes T, Katta A, Mullis C, Wortsman M, others (2022) LAION-5B: An Open Large-Scale Dataset for Training Next Generation Image-Text Models. In: Advances in Neural Information Processing Systems 35:25278-25294. Available at: https://arxiv.org/abs/2210.08402.
+Peng X, Zheng Z, Shen C, Young T, Guo X, Wang B, Xu H, Liu H, Jiang M, Li W, et al. (2025) Open-Sora 2.0: Training a Commercial-Level Video Generation Model in $200k. arXiv preprint arXiv:2503.09642.
 
-Wang W, Lv Q, Yu W, Hong W, Qi J, Wang Y, Ji J, Yang Z, Zhao L, Song X, others (2023) CogVLM: Visual Expert for Pretrained Language Models. In: Advances in Neural Information Processing Systems 36. https://doi.org/10.52202/079017-3860.
+PySceneDetect Contributors (2026) PySceneDetect: Video Scene Cut Detection and Analysis Tool. https://github.com/Breakthrough/PySceneDetect.
+
+Schuhmann C, Beaumont R, Vencu R, Gordon C, Wightman R, Cherti M, Coombes T, Katta A, Mullis C, Wortsman M, others (2022) LAION-5B: An Open Large-Scale Dataset for Training Next Generation Image-Text Models. In: Advances in Neural Information Processing Systems 35:25278-25294. arXiv preprint arXiv:2210.08402.
+
+THUDM (2024) CogVLM2-Caption for CogVideoX Training Data Captioning. CogVideoX official tool documentation.
+
+Wan Team, Wang A, Ai B, Wen B, Mao C, Xie C-W, Chen D, Yu F, Zhao H, Yang J, et al. (2025) Wan: Open and Advanced Large-Scale Video Generative Models. arXiv preprint arXiv:2503.20314.
+
+Wan-Video Team (2025) Wan2.2 Model Repository and Documentation. GitHub repository.
+
+Wang W, Lv Q, Yu W, Hong W, Qi J, Wang Y, Ji J, Yang Z, Zhao L, Song X, others (2023) CogVLM: Visual Expert for Pretrained Language Models. In: Advances in Neural Information Processing Systems 36. arXiv preprint arXiv:2303.12712.
 
 Wu X, Sun K, Zhu F, Zhao R, Li H (2023) Human Preference Score v2: A Solid Benchmark for Evaluating Human Preferences of Text-to-Image Synthesis (HPSv2). arXiv preprint arXiv:2306.09341.
 
-Betker J, Goh G, Jing L, Brooks T, Wang J, Li L, Ouyang L, Zhuang J, Lee J, Guo Y, Manassra W, Dhariwal P, Chu C, Jiao Y, Ramesh A (2023) Improving Image Generation with Better Captions. OpenAI technical report.
-
-OpenAI: DALL·E 3 System Card. OpenAI system card (2023).
-
-Esser P, Kulal S, Blattmann A, Entezari R, Müller J, Saini H, Levi Y, Lorenz D, Sauer A, Boesel F, Podell D, Dockhorn T, English Z, Lacey K, Goodwin A, Marek Y, Rombach R (2024) Scaling Rectified Flow Transformers for High-Resolution Image Synthesis. In: Proceedings of the 41st International Conference on Machine Learning, ICML 2024. arXiv:2403.03206.
-
-Black Forest Labs: FLUX.1 Kontext [dev] Model Card. Hugging Face model card (2025a).
-
-Black Forest Labs, Batifol, S., Blattmann, A., Boesel, F., Consul, S., Diagne, C., Dockhorn, T., English, J., English, Z., Esser, P., Kulal, S., Lacey, K., Levi, Y., Li, C., Lorenz, D., Müller, J., Podell, D., Rombach, R., Saini, H., Sauer, A., Smith, L.: FLUX.1 Kontext: Flow Matching for In-Context Image Generation and Editing in Latent Space. arXiv:2506.15742 (2025b).
-
-Kong W, Tian Q, Zhang Z, Min R, Dai Z, Zhou J, Xiong J, Li X, Wu B, Zhang J, et al. (2024) HunyuanVideo: A Systematic Framework for Large Video Generative Models. arXiv:2412.03603.
-
-Wan Team, Wang A, Ai B, Wen B, Mao C, Xie C-W, Chen D, Yu F, Zhao H, Yang J, et al. (2025) Wan: Open and Advanced Large-Scale Video Generative Models. arXiv:2503.20314.
-
-Wan-Video Team: Wan2.2: Wan: Open and Advanced Large-Scale Video Generative Models. GitHub repository and model documentation (2025).
-
-Peng X, Zheng Z, Shen C, Young T, Guo X, Wang B, Xu H, Liu H, Jiang M, Li W, et al. (2025) Open-Sora 2.0: Training a Commercial-Level Video Generation Model in $200k. arXiv:2503.09642.
-
-Lin B, Ge Y, Cheng X, Li Z, Zhu B, Wang S, He X, Ye Y, Yuan S, Chen L, et al. (2024) Open-Sora Plan: Open-Source Large Video Generation Model. arXiv:2412.00131.
-
-Yang Z, Teng J, Zheng W, Ding M, Huang S, Xu J, Yang Y, Hong W, Zhang X, Feng G, et al. (2024) CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer. arXiv:2408.06072.
-
-THUDM: CogVLM2-Caption for CogVideoX Training Data Captioning. CogVideo official tool documentation (2024).
-
-Hong W, Wang W, Ding M, Yu W, Lv Q, Wang Y, Cheng Y, Huang S, Ji J, Xue Z, et al. (2024) CogVLM2: Visual Language Models for Image and Video Understanding. arXiv:2408.16500.
+Yang Z, Teng J, Zheng W, Ding M, Huang S, Xu J, Yang Y, Hong W, Zhang X, Feng G, et al. (2024) CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer. arXiv preprint arXiv:2408.06072.
