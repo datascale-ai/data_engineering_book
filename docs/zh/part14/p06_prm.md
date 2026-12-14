@@ -24,9 +24,9 @@ P06 聚焦把推理过程本身组织成可训练、可验证、可分析、可�
 
 CoT；PRM；过程监督；推理轨迹；奖励建模
 
-## 项目范围
+## 项目目标与交付物
 
-本项目以“CoT 推理数据集与 PRM 训练”为核心案例，目标是构建包含正例、负例和修复路径的过程监督样本，用于训练或评估 PRM。CoT 轨迹设计参考 chain-of-thought prompting 的基本发现 (Wei et al. 2022)，过程监督与 step 级验证的验收口径参考 “Let's Verify Step by Step” (Lightman et al. 2023)。
+本项目以“CoT 推理数据集与 PRM 训练”为核心案例，目标是构建包含正例、负例和修复路径的过程监督样本，用于训练或评估 PRM。CoT 轨迹设计参考 chain-of-thought prompting 的基本发现 (Wei et al. 2022)，过程监督与 step 级验证的验收口径参考 “Let's Verify Step by Step” (Lightman et al. 2023)。交付物包括带验证结果的轨迹、步骤级训练样本和评测报告。
 
 ## 场景约束与数据边界
 

@@ -10,9 +10,9 @@ This project constructs a reproducible data engineering case study around the "P
 
 R1; project practice; reproducible data engineering; data pipeline; acceptance metrics
 
-## Project Scope
+## Project Goals and Deliverables
 
-This project uses the "Pedagogical R1 Reasoning Data Flywheel" as its core case study. The objective is to build a closed-loop reasoning data pipeline covering Long-CoT cold start, rejection sampling, and recirculated SFT.
+This project uses the "Pedagogical R1 Reasoning Data Flywheel" as its core case study. The objective is to build a closed-loop reasoning data pipeline covering Long-CoT cold start, rejection sampling, and recirculated SFT. The outputs include candidate traces, individual verification results, merged SFT examples, and a training manifest with the domain distribution.
 
 ## Scenario Constraints and Data Boundaries
 

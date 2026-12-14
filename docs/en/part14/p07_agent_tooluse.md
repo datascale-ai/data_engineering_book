@@ -24,9 +24,9 @@ The core objective underlying this structure is to build an Agent Tool-Use data 
 
 Agent Tool-Use; tool invocation; execution trajectory; recovery modeling; safety blocking
 
-## Project Scope
+## Project Goals and Deliverables
 
-This project uses the "Agent Tool-Use Data Factory" as its central case study, with the goal of organizing tool schemas, task environments, and interaction trajectories into training data for Agent tool use. Trajectory organization draws on the reasoning-action synergy paradigm of ReAct (Yao et al. 2023), while tool-call sample construction follows Toolformer's approach of enabling language models to learn tool use (Schick et al. 2023).
+This project uses the "Agent Tool-Use Data Factory" as its central case study, with the goal of organizing tool schemas, task environments, and interaction trajectories into training data for Agent tool use. Trajectory organization draws on the reasoning-action synergy paradigm of ReAct (Yao et al. 2023), while tool-call sample construction follows Toolformer's approach of enabling language models to learn tool use (Schick et al. 2023). The outputs include tool-call logs, executed trajectories, a training manifest, and an evaluation report.
 
 ## Scenario Constraints and Data Boundaries
 

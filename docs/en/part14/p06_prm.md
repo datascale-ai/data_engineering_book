@@ -24,9 +24,9 @@ The core objective behind this structure is to extend CoT and PRM data from outc
 
 Chain-of-thought (CoT); process reward model (PRM); process supervision; reasoning trajectory; reward modeling
 
-## Project Scope
+## Project Goals and Deliverables
 
-This project uses "CoT Reasoning Dataset and PRM Training" as its central case study, with the goal of constructing process-supervision samples containing positive examples, negative examples, and repair paths for training or evaluating a PRM. CoT trajectory design references the foundational findings of chain-of-thought prompting (Wei et al. 2022), and the acceptance criteria for process supervision and step-level verification reference "Let's Verify Step by Step" (Lightman et al. 2023).
+This project uses "CoT Reasoning Dataset and PRM Training" as its central case study, with the goal of constructing process-supervision samples containing positive examples, negative examples, and repair paths for training or evaluating a PRM. CoT trajectory design references the foundational findings of chain-of-thought prompting (Wei et al. 2022), and the acceptance criteria for process supervision and step-level verification reference "Let's Verify Step by Step" (Lightman et al. 2023). The outputs include validated traces, step-level training records, and an evaluation report.
 
 ## Scenario Constraints and Data Boundaries
 
