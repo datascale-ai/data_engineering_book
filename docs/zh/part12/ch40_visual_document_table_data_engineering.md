@@ -12,20 +12,20 @@
 
 ## 40.1 StructBill-CN：票据字段、业务 schema 与逻辑一致性
 
-### 40.1.1 学习目标
+### 40.1.1 问题范围
 
-通过本节学习，读者应能够：
+本节围绕以下内容展开：
 
-- 理解中文票据与医疗费用文档为何构成“高风险 × 高密度 × 弱视觉线索”的数据工程挑战，而不只是常规 OCR 问题。
-- 掌握 StructBill-CN 的任务定义——基于 Schema 的端到端统一抽取（Schema-based End-to-End Unified Extraction）——及其与传统表格结构识别的根本差异。
-- 理解样本结构中三类监督信号——全局键值对（Key-Value）、嵌套明细表（line-item Table）和逻辑约束——的设计原理，以及“语义归属优先于物理位置”的标注原则。
-- 掌握带逻辑一致性门禁的数据构建流水线，理解采集、去噪、schema 设计、层级 JSON 标注、结构合规校验、逻辑一致性校验与版本切分各阶段的工程要点。
-- 掌握多维评测协议——键值对与表格字段级 F1（KV-F1 / Table-F1）、平均归一化编辑相似度（Average Normalized Levenshtein Similarity，ANLS）、基于树编辑距离的相似度（Tree-Edit-Distance-based Similarity，TEDS）、算术一致性率（Arithmetic Consistency Rate，ACR）和 Schema 约束违反率（Schema Constraint Violation Rate，SCVR）——及其协同构成端到端评测链路的方式。
-- 能够对评测结果开展错误归因，并将高频错误映射到可操作的数据工程修复动作上。
-- 理解高风险文档场景下的隐私、合规与审计要求，以及“公开基准 / 私有生产”分层的基本原则。
-- 明确本节内容如何与全书前后章节衔接，支撑后续视觉语言模型（Vision-Language Model，VLM）数据配方、多模态检索增强生成（Retrieval-Augmented Generation，RAG）和隐私流水线项目实战。
+- 阐明中文票据与医疗费用文档构成“高风险 × 高密度 × 弱视觉线索”数据工程挑战的成因，将其与常规 OCR 任务区分开来。
+- 界定 StructBill-CN 的任务定义——基于 Schema 的端到端统一抽取（Schema-based End-to-End Unified Extraction）——及其与传统表格结构识别的差异。
+- 分析样本结构中三类监督信号——全局键值对（Key-Value）、嵌套明细表（line-item Table）与逻辑约束——的设计原理，以及“语义归属优先于物理位置”的标注原则。
+- 拆解带逻辑一致性门禁的数据构建流水线，明确采集、去噪、schema 设计、层级 JSON 标注、结构合规校验、逻辑一致性校验与版本切分各阶段的工程要点。
+- 说明多维评测协议——键值对与表格字段级 F1（KV-F1 / Table-F1）、平均归一化编辑相似度（Average Normalized Levenshtein Similarity，ANLS）、基于树编辑距离的相似度（Tree-Edit-Distance-based Similarity，TEDS）、算术一致性率（Arithmetic Consistency Rate，ACR）和 Schema 约束违反率（Schema Constraint Violation Rate，SCVR）——及其端到端评测联动机制。
+- 将评测结果中的高频错误归因到可操作的数据工程修复动作。
+- 明确高风险文档场景下的隐私、合规与审计要求，以及“公开基准 / 私有生产”分层原则。
+- 说明本节与前后章节的衔接关系，以及其对视觉语言模型（Vision-Language Model，VLM）数据配方、多模态检索增强生成（Retrieval-Augmented Generation，RAG）和隐私流水线项目的支撑方式。
 
-### 40.1.2 场景引入
+### 40.1.2 工程背景
 
 某省级医保中心的信息化团队历时两个月，基于 Qwen2.5-VL (Bai et al. 2025a) 训练了一套端到端票据抽取系统。离线评测显示，系统在测试集上的字符级相似度（ANLS）超过 92%，字段级 F1 也接近 90%。团队据此准备将系统接入结算对账流水线。
 
@@ -514,12 +514,12 @@ StructBill-CN 围绕一项具体的数据工程命题展开：**如何从图像�
 
 ## 40.2 SparseTable-Bench：稀疏表格、空单元格与结构鲁棒性
 
-### 40.2.1 学习目标
+### 40.2.1 问题范围
 
-通过本节学习，读者应能够：
+本节围绕以下内容展开：
 
 - 解释表格结构识别（TSR）相较于 OCR 与常规文本抽取，为何必须将行列拓扑、空单元格和跨行跨列关系作为核心监督对象。
-- 掌握 SparseTable-Bench（简称 STB）将每张表格组织为超文本标记语言（HyperText Markup Language，HTML）逻辑层、单元格文本语义层与边界框（Bounding Box，bbox）几何层三层同步表示的 schema 设计原理。
+- 解析 SparseTable-Bench（简称 STB）将每张表格组织为超文本标记语言（HyperText Markup Language，HTML）逻辑层、单元格文本语义层与边界框（Bounding Box，bbox）几何层三层同步表示的 schema 设计原理。
 - 区分 `STB-Train`、`STB-Val`、`STB-Standard-Test` 与 `STB-Mask-Stress` 四个切分各自承担的训练、开发、标准泛化与遮挡压力测试职责。
 - 分析空单元格占位缺失与文本左移如何系统性削弱传统 TSR 评测的判别力，并据此设计保留空位的标注约束。
 - 解释 TEDS 与其结构变体 TEDS-S（TEDS-Structure）在结构鲁棒性评测中的差异，并结合单元格级 bbox 区分读错内容、排错结构与错位放置三类失败模式。

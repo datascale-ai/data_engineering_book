@@ -17,12 +17,9 @@ Accordingly, the "memory" discussed in this chapter is a training target that ca
 
 Agent memory and multi-turn interaction data; reasoning data; tool calling; agent memory; multi-turn interaction
 
-## Learning Objectives
+## Chapter Scope
 
-- Explain why multi-turn data is jointly shaped by state modeling, memory management, feedback loops, and temporal decay, and cannot be reduced to next-turn response prediction.
-- Distinguish the three nested units—session, episode, and task thread—segment them by state continuity, and structure dialogue state as a minimal closed-loop unit of the form pre-state—trigger—action—post-state.
-- Define the stability, reusability, confirmability, and low-risk criteria for memory writes; distinguish the context window, short-term memory, and long-term memory; and design temporal decay, conflict decay, and usage decay rules.
-- Design multi-turn replay evaluation, state-drift evaluation, and memory-dependency evaluation to attribute "remembering the wrong things" and "forgetting the important things" to actionable data-pipeline stages—writing, recall, decay, and thread recovery.
+This chapter uses state continuity to distinguish sessions, task processes, and task threads. Each transition records the prior state, trigger, action, and resulting state. Stability, reuse value, verifiability, and risk guide retention across the context window and short- and long-term memory. Multi-turn replay, state drift tests, and memory dependency tests help locate errors in writing, recall, decay over time or with conflicts and use, and thread resumption.
 
 ## 20.1 Why Multi-Turn Trajectories Cannot Be Reduced to "More Turns of Dialogue"
 
@@ -141,7 +138,7 @@ Listing 20-1 provides a JSON data example.
   },
   "tool_observation": {
     "status": "ok",
-    "conflicts": [{"start": "2026-04-29T15:00:00", "end": "2026-04-29T15:30:00"}]
+    "conflicts": [{"start": "2026-04-29T15:00:00+08:00", "end": "2026-04-29T15:30:00+08:00"}]
   },
   "after_state": {
     "active_state": "waiting_for_user_confirmation",

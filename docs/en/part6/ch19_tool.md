@@ -14,12 +14,9 @@ This chapter is addressed to team members responsible for Tool-Use data, functio
 
 Tool-Use; function calling; agent trajectory; tool schema; failure recovery; safety governance
 
-## Learning Objectives
+## Chapter Scope
 
-- Define tool invocation as an action-modeling problem with state transitions, environmental feedback, and risk boundaries, and identify the four systematic gaps: "whether to call," "parameter instantiation," "result consumption," and "failure recovery."
-- Design decidable and learnable specifications for tool descriptions, parameter schemas, constraints, and error codes, and unify the representation of natural-language input, function-call actions, and environment observations into trajectories rather than individual samples.
-- Distinguish single-tool, sequential, and parallel calling structures; define the minimum closed-loop elements of a successful trajectory; and construct layered failure and recovery samples organized by type—parameter errors, tool rejections, timeouts, and permission failures.
-- Apply evaluation metrics such as exact match, execution success, and recovery rate, and govern the safety and data-synchronization issues arising from high-risk tools, unauthorized calls, prompt injection, and tool version evolution.
+This chapter examines decisions to invoke tools, argument construction, use of results, and recovery. Tool descriptions, parameter schemas, constraints, and error codes define valid actions in single, sequential, and parallel calls. Invalid arguments, refusals, timeouts, and permission failures require different responses. Evaluation covers exact match, execution success, and recovery rates, alongside authorization, prompt injection, and the impact of tool revisions on high-risk actions and data synchronization.
 
 ## 19.1 Why Tool-Calling Data Determines the Agent's Capability Floor
 
@@ -240,7 +237,7 @@ Listing 19-2 provides a JSON tool-use trajectory example.
       "content": {
         "status": "ok",
         "events": [
-          {"title": "Weekly Standup", "start": "2026-04-29T15:00:00", "end": "2026-04-29T15:30:00"}
+          {"title": "Weekly Standup", "start": "2026-04-29T15:00:00+08:00", "end": "2026-04-29T15:30:00+08:00"}
         ]
       }
     },

@@ -21,15 +21,15 @@
 - [第42章：语音数据工程：控制与安全](ch42_speech_audio_interaction_data_engineering.md)
 - [第43章：推理轨迹工程：压缩与掩码](ch43_reasoning_trace_compression_data_engineering.md)
 
-## 阅读顺序
+## 内容组织
 
-第38章结合 FineWeb 与 Dolma 两个互补案例，围绕开放 Web 文本抽取、过滤去重、隐私处理、来源账本和可归因评估展开，适合与第二篇文本预训练数据工程和第十三篇预训练配方配合阅读。
+第38章结合 FineWeb 与 Dolma 两个互补案例，围绕开放 Web 文本抽取、过滤去重、隐私处理、来源账本和可归因评估展开，与第二篇文本预训练数据工程和第十三篇预训练配方形成对应。
 
 第39章以 LAION-5B 为主线案例并以 DataComp 作为评测协议参照，讨论图文候选池、多模态筛选通道、质量评估和治理边界，承接第38章的开放 Web 来源讨论，并衔接第三篇的图文多模态数据工程。
 
-第40章结合 StructBill-CN 与 SparseTable-Bench 两个专项案例，围绕视觉文档、票据字段、表格结构和空单元格鲁棒性展开，适合与第三篇的光学字符识别（Optical Character Recognition，OCR）、文档理解与跨模态对齐章节配合阅读。
+第40章结合 StructBill-CN 与 SparseTable-Bench 两个专项案例，围绕视觉文档、票据字段、表格结构和空单元格鲁棒性展开，与第三篇的光学字符识别（Optical Character Recognition，OCR）、文档理解与跨模态对齐章节相衔接。
 
-第41章结合多图表信息图与 MedImage-ToolVQA 两个专项案例，围绕视觉证据、跨图表推理、医学图像感兴趣区域（Region of Interest，ROI）和工具调用轨迹展开，适合连接第六篇的 Agent 数据、第十篇的数据工程 Agent（Data Engineering Agent）和第十一篇的隐私合规。
+第41章结合多图表信息图与 MedImage-ToolVQA 两个专项案例，围绕视觉证据、跨图表推理、医学图像感兴趣区域（Region of Interest，ROI）和工具调用轨迹展开，衔接第六篇的 Agent 数据、第十篇的数据工程 Agent（Data Engineering Agent）和第十一篇的隐私合规。
 
 第42章单独讨论 VoiceStyleControl，围绕语音交互、语音到语音（Speech-to-Speech，S2S）、文本转语音（Text-to-Speech，TTS）、风格标签、授权状态和滥用风险治理展开，呼应第三篇的视频与音频数据工程。
 
