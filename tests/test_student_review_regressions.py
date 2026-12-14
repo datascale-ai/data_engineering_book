@@ -110,6 +110,46 @@ class StudentReviewRegressionTests(unittest.TestCase):
         self.assertIn("Ray Core 任务 API", zh)
         self.assertIn("Ray Core task API", en)
 
+    def test_batch3_uses_monograph_headings(self) -> None:
+        batch3_paths = [
+            "docs/zh/part7/index.md",
+            "docs/zh/part7/ch21_rag_pipeline.md",
+            "docs/zh/part7/ch22_multimodal_rag_visual_retrieval.md",
+            "docs/zh/part7/ch23_online_feedback_knowledge_update.md",
+            "docs/zh/part8/index.md",
+            "docs/zh/part8/ch24_dataops_flywheel_team.md",
+            "docs/zh/part8/ch25_data_versioning_experiment_tracking.md",
+            "docs/zh/part8/ch26_data_platform_observability.md",
+            "docs/zh/part9/index.md",
+            "docs/zh/part9/ch27_data_catalog_and_metadata_governance.md",
+            "docs/zh/part9/ch28_data_productization_and_data_contracts.md",
+            "docs/zh/part9/ch29_data_valuation_and_reuse.md",
+            "docs/zh/part9/ch30_internal_data_market_and_sharing_governance.md",
+        ]
+        forbidden_headings = (
+            "## 学习目标",
+            "## 本篇学习目标",
+            "## 读者前置知识",
+            "## 建议阅读顺序",
+            "## 场景引入",
+            "## 章节导读",
+        )
+
+        for path in batch3_paths:
+            content = read(path)
+            for heading in forbidden_headings:
+                self.assertNotIn(heading, content, f"{path} still contains {heading}")
+
+    def test_batch3_removes_reader_directed_checklist_labels(self) -> None:
+        ch21 = read("docs/zh/part7/ch21_rag_pipeline.md")
+        ch27 = read("docs/zh/part9/ch27_data_catalog_and_metadata_governance.md")
+
+        self.assertIn("工程检查清单", ch21)
+        self.assertNotIn("帮助读者", ch21)
+        self.assertNotIn("Checklist", ch21)
+        self.assertIn("数据资产治理检查清单", ch27)
+        self.assertNotIn("Checklist", ch27)
+
 
     def test_batch2_uses_monograph_section_labels(self) -> None:
         chapters = [
