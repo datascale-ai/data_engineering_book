@@ -24,7 +24,7 @@ OUT = ROOT / "output" / "ustc_press_submission" / "00_Audit_Reports"
 
 
 CAPTION_RE = re.compile(
-    r"^\*\s*(?P<kind>图|表|代码清单)\s*(?P<label>(?:P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+)\s*[:：]",
+    r"^\*\s*(?P<kind>图|表|代码清单)\s*(?P<label>(?:FM|P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+)\s*[:：]",
 )
 IMAGE_RE = re.compile(r"^!\[(?P<alt>[^\]]*)\]\((?P<src>[^)]+)\)")
 CODE_FENCE_RE = re.compile(r"^\s*```(?P<lang>[A-Za-z0-9_+.-]*)\s*$")
@@ -262,11 +262,9 @@ def audit_file(path: Path) -> list[Issue]:
 
     caption_labels = {(kind, label): line for kind, label, line in captions}
     for line, alt in images:
-        if rel == "preface.md" and "全书架构图" in alt:
-            continue
-        alt_m = re.search(r"图\s*((?:P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+)", alt)
+        alt_m = re.search(r"图\s*((?:FM|P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+)", alt)
         caption_window = "\n".join(lines[line : min(len(lines), line + 5)])
-        cap_m = re.search(r"\*\s*图\s*((?:P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+)\s*[:：]", caption_window)
+        cap_m = re.search(r"\*\s*图\s*((?:FM|P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+)\s*[:：]", caption_window)
         if alt_m:
             label = normalize_label(alt_m.group(1))
         elif cap_m:
@@ -281,7 +279,7 @@ def audit_file(path: Path) -> list[Issue]:
         if not requires_numbered_tables:
             continue
         window = "\n".join(lines[max(0, table_line - 4) : table_line])
-        if not re.search(r"\*\s*表\s*(?:P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+\s*[:：]", window):
+        if not re.search(r"\*\s*表\s*(?:FM|P\d{1,2}|[A-Z]|\d+)\s*[-—]\s*\d+\s*[:：]", window):
             issues.append(Issue(rel, table_line, "P1", "table-no-caption", "Markdown 表格前缺少独立斜体表题"))
 
     for start, end, lang, body in code_blocks:

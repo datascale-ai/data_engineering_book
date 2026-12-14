@@ -8,7 +8,7 @@ P04 focuses on organizing mathematics problems, coding problems, and programmati
 This chapter can be understood along four main threads:
 
 * Seed task and curriculum structure design: organizing mathematics problems, coding problems, and chapter difficulty gradients.
-* Generation and execution validation: constraining the solution process via PoT, sandbox execution, and validation scripts.
+* Generation and execution validation: constraining the solution process via PoT, timeout-limited subprocess validation, and validation scripts.
 * Textbook asset packaging: consolidating samples into volumes, exercises, curriculum maps, and supporting materials.
 * Training and delivery interfaces: producing finished data assets that can be directly consumed by small-model training and reproducible experiments.
 
@@ -34,7 +34,7 @@ The focus is on mathematics, code, and programmatic reasoning samples, and does 
 
 ## Architectural Decisions
 
-This project adopts an architectural path of "seed problems, Evol-Instruct, programmatic reasoning, sandbox validation, difficulty stratification, and textbook volume organization." This decision prioritizes input/output contract integrity, version traceability, anomaly localizability, and result verifiability, rather than compressing all logic into a one-shot script execution.
+This project adopts an architectural path of "seed problems, Evol-Instruct, programmatic reasoning, timeout-limited subprocess validation, difficulty stratification, and textbook volume organization." The companion script enforces a timeout but does not isolate the file system, network, processes, or system calls and therefore is not a security sandbox.
 
 ## Sample Schema / Data Flow
 
@@ -124,7 +124,7 @@ This project focuses on the following four objectives.
 Starting from mathematics and coding seed problems, the project does not directly generate individual SFT samples; instead, it first forms chapter drafts and textbook structure, then produces the final records for training. The core pipeline includes modules such as `src/sampler.py`, `src/evol.py`, `src/sandbox.py`, `src/package_textbook.py`, and `src/prepare_training_data.py`.
 
 **Objective 2: Convert "reasoning processes" from unverifiable text into executable programs.**
-The project emphasizes the PoT (Program of Thought) format, going beyond "the model appears to explain things thoroughly" to require the model to produce Python solutions for key problem types and execute them in a sandbox, thereby reducing chain-of-thought hallucinations.
+The project emphasizes the PoT (Program of Thought) format and requires Python solutions for key problem types, followed by timeout-limited subprocess validation. The current implementation is not a security sandbox; model-generated code must run inside a separately configured isolation boundary.
 
 **Objective 3: Package chapter assets into curriculum-deliverable artifacts.**
 The final deliverable is not an isolated JSONL file, but a complete set of products including textbook volumes, curriculum maps, teacher guides, and training manifests. The project ultimately produces two textbook volumes accompanied by a curriculum volume and a teacher guide.

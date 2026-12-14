@@ -204,14 +204,14 @@ This design is also the basis for backward-compatible data-contract evolution. A
 
 #### 40.3.3 Complete Sample Structure
 
-Listing 40-2 provides a JSON data example.
+Listing 40-2 provides an abstracted hierarchical JSON sample from StructBill-CN. The two line items form a self-contained, verifiable example: each row satisfies `Amount = Unit_Price × Quantity`, and the document total satisfies `Total_Cost = Σ Amount`, yielding `58.96` here.
 
 ```json
 {
   "key_information": {
     "Hospital_Name": "<hospital_name>",
     "Invoice_No": "4700852972",
-    "Total_Cost": 699.02
+    "Total_Cost": 58.96
   },
   "Fee_List": [
     {

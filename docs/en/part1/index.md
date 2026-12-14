@@ -17,11 +17,11 @@ After reading this part, readers should be able to:
 
 ## Terminology Conventions
 
-This part uses "large-model data engineering" to refer to lifecycle activities around data for training, alignment, application, and governance. It uses "data lifecycle" to describe the continuous process of acquisition, cleaning, annotation, evaluation, launch, feedback, and retirement. It uses "AI-native data stack" to describe data infrastructure that serves large-model training and applications. The pre-training corpora, SFT data, preference data, RAG corpora, agent trajectories, and data products discussed in later parts should all be understood through this part's frameworks for data quality, cost governance, and risk boundaries.
+This part uses "large-model data engineering" as the broad term for lifecycle activities around data for training, alignment, application, and governance. It uses "large language model (LLM)" for a foundation model trained on large-scale language corpora for general or domain language tasks, and "LLM data engineering" when the discussion specifically concerns that model class. It uses "data lifecycle" to describe the continuous process of acquisition, cleaning, annotation, evaluation, launch, feedback, and retirement. It uses "AI-native data stack" to describe data infrastructure that serves large-model training and applications. The pre-training corpora, supervised fine-tuning (SFT) data, preference data, retrieval-augmented generation (RAG) corpora, agent trajectories, and data products discussed in later parts should all be understood through this part's frameworks for data quality, cost governance, and risk boundaries.
 
 ## Chapter Relationships
 
-Chapter 1 introduces the book's core proposition: data quality, data scale, and data diversity jointly define the boundary of model capability. Chapter 2 answers the question "How do we judge whether data is usable?" and provides quality scorecards and governance gates. Chapter 3 answers "What infrastructure carries these governance actions?" and places the later chapters on cleaning, alignment, RAG, DataOps, and compliance into one architecture.
+Chapter 1 introduces the book's core proposition: data quality, scale, and diversity interact with model architecture, training methods, and compute budgets to shape the boundary of model capability. Chapter 2 answers the question "How do we judge whether data is usable?" and provides quality scorecards and governance gates. Chapter 3 answers "What infrastructure carries these governance actions?" and places the later chapters on cleaning, alignment, RAG, DataOps, and compliance into one architecture.
 
 ## Full Book Contents
 
@@ -48,6 +48,6 @@ Chapter 1 introduces the book's core proposition: data quality, data scale, and 
 
 ## Suggested Reading Order
 
-- Start with Chapter 1 to build the overall problem awareness that data determines the upper bound of model capability.
+- Start with Chapter 1 to understand how data quality, scale, and mixing interact with models, compute, and training methods to shape capability limits.
 - Then read Chapter 2 to master the data lifecycle, quality layers, and evaluation framework.
 - Finally read Chapter 3 to ground the framework in platforms, compute, storage, and cost governance.

@@ -139,7 +139,7 @@ Prompt injection defense must be implemented in code and configuration, not only
 **Input sanitization requirements:**
 
 1. **Control-character filtering.** Remove or escape Unicode control characters U+0000-U+001F and U+007F-U+009F.
-2. **Zero-width character detection.** Detect and remove zero-width space (U+200B), zero-width non-joiner (U+200C), zero-width joiner (U+200D), and similar steganographic characters.
+2. **Zero-width character detection.** Inspect U+200B, U+200C, and U+200D according to field type, language, and medium. Because join controls can be legitimate in several scripts and emoji sequences, mark, isolate, or escape them first; remove them only when they are confirmed to be anomalous, and retain the original value and transformation audit record.
 3. **Instruction-pattern detection.** Use rules or classifiers to detect phrases such as "ignore previous instructions," "your new task is," and "system prompt updated."
 4. **Source tagging.** Wrap every external data segment in machine-readable tags, such as `<source type="pdf_metadata" file="doc_123.pdf">...</source>`, so audit can trace it later.
 

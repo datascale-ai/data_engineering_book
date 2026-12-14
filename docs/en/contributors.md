@@ -1,10 +1,3 @@
-# Author Affiliations and Contact Details
-
-Jun Yu, University of Science and Technology of China, Hefei, China.  
-Email: harryjun@ustc.edu.cn  
-ORCID: https://orcid.org/0000-0002-3197-8103<br>
-Homepage: https://faculty.ustc.edu.cn/yujun_AI/zh_CN/index.htm
-
 # Contributors
 
 **Jun Yu**

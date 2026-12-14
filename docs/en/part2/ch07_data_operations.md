@@ -24,9 +24,9 @@ The following is an anonymized composite case study; metrics, timelines, and dat
 
 However, the model trained on the new dataset (codenamed v2.0) underperformed across multiple benchmark evaluations compared to the version trained one month earlier on coarser data (v1.0). After a thorough investigation, the team uncovered several important findings:
 
-1. Because all text containing "large numbers of newlines and symbols" had been removed, the model almost entirely lost its ability to generate code and render Markdown.
-2. Because "non-standard colloquial expressions" had been removed, the model lost its capacity for empathetic responses in conversational tasks, becoming as cold and rigid as an encyclopedia.
-3. Aggressive deduplication caused certain extremely high-frequency facts (such as common-sense geography and basic history) to appear too infrequently in the training set, causing the model to suffer severe "knowledge forgetting."
+1. A global rule that removed text with many newlines and symbols also removed code and Markdown samples; controlled evaluation showed regressions in code generation and format preservation.
+2. Filtering "non-standard colloquial expressions" reduced conversational-register coverage; under the same training budget, naturalness and affective-response metrics regressed.
+3. Over-aggressive deduplication and cluster-retention rules removed domain samples that shared facts but differed in context, reducing coverage of several long-tail concepts and expressions.
 
 This retrospective delivered one critical conclusion to the team: **high quality is not a static standard—unilateral "cleanliness" divorced from model performance is insufficient.**
 
@@ -40,7 +40,7 @@ This chapter shifts perspective from concrete data processing code to the system
 
 In the era of traditional deep learning (e.g., image classification or sequence labeling), datasets were typically treated as static assets: collect, annotate, publish, then freeze indefinitely. This paradigm conditioned engineers to think in terms of one-time delivery.
 
-In the pre-training of large language models (LLMs), however, the boundary between data and model becomes blurred. Different stages of model development demand fundamentally different data mix plans. For example, during the cold-start phase (0–100B tokens), the model requires large-scale breadth of information to learn general grammar and foundational world knowledge; whereas during the late convergence or cooldown phase, the model requires highly dense, high-quality knowledge material (mathematical and scientific reasoning, code structure) to raise its capability ceiling. **A single static dataset used from start to finish is unlikely to support high-level model training.**
+In large language model pre-training, data recipes can change with the training phase, learning-rate schedule, and target capabilities. Early training often emphasizes coverage and scale, while later or cooldown phases may increase the sampling weight of high-quality mathematics, code, and domain data. The schedule must be validated through ablations and the training budget. A fixed dataset can support a full run, but dynamic mixing provides an additional mechanism for correcting coverage gaps and controlling late-stage data quality.
 
 This transforms the role of data engineers from one-time data deliverers into operators who continuously adjust data mix plans and quality boundaries. Accordingly, teams must establish a complete Data Operations (DataOps) system.
 
@@ -85,11 +85,11 @@ Evaluating a corpus typically encompasses the following four core dimensions (pr
 Throughout the long engineering lifecycle of pre-training, discussing "quality" in the abstract is insufficient. Engineers must map the intuitive notion of "good vs. bad" onto objective numbers that code can compute and thresholds can enforce. The following four core proxy metrics form the backbone of a quality health report:
 
 #### 1. Linguistic Properties and Perplexity (PPL)
-- **Detection objective**: Basic fluency, knowledge density, and linguistic orthogonality of the corpus.
+- **Detection objective**: Basic fluency, formatting anomalies, and deviation from a reference distribution. PPL does not directly measure factual accuracy or knowledge density.
 - **Validation method**: Use a mature but lightweight reference model (e.g., LLaMA-7B base, or a 1B validation model trained on clean data in early stages) to perform gradient-free forward passes on sampled batches.
-- **Mathematical essence**: Perplexity is fundamentally the exponential form of the cross-entropy loss ($PPL = e^{Loss}$). If the model finds a sentence "very common and expected," the PPL will be low; if it finds it "confusing or garbled," PPL will spike.
+- **Computational meaning**: For an autoregressive language model, perplexity is usually the exponential of average negative log-likelihood ($PPL = \exp(\mathrm{NLL})$). It measures predictability under a specific reference model and tokenizer and must not be compared directly across incompatible models or tokenizers.
 - **Interpretation logic**: This is not a one-directional "lower is better" metric.
-  - **Low-percentile anomalies**: If the PPL for a given source remains concentrated in an extremely low range over time, it usually indicates boilerplate code, infinitely copied disclaimers, or SEO content left behind by over-aggressive deduplication. The model learns little new information from such data.
+  - **Low-percentile anomalies**: If the PPL for a source remains concentrated in an extremely low range, it may indicate boilerplate code, repeated disclaimers, or other highly templated content. Whether that content is low value still requires deduplication evidence and human review.
   - **High-percentile anomalies**: If the PPL for a given source remains abnormally high over time, it usually indicates format corruption, misaligned machine-translated text, or disordered character sequences.
   - **Preferred range**: PPL thresholds must be bound to the reference model, tokenizer, and corpus type. Value ranges computed by neural-network reference models and n-gram language models (such as KenLM, described in Section 5.2.1 of Chapter 5) must not be mixed. Production systems should first establish a baseline on manually confirmed clean samples, then use percentile ranges that deviate from that baseline as alerting conditions.
 
@@ -159,20 +159,20 @@ This snippet illustrates a diversity proxy metric; production environments shoul
 
 #### 3. Toxicity and Adverse Leakage Rate (Toxicity & PII Density)
 - **Detection objective**: Directly relevant to the risk-control compliance baseline for commercial deployment. Checks the stability of residual rates for harmful content (hate speech, terrorism, abuse, soft pornography) and PII (personal identity, phone numbers, password tokens) after cleaning.
-- **Validation method**: This is the most computationally intensive part of the entire metric chain. It typically requires invoking a lightweight discriminator specifically fine-tuned for safety (such as an open-source offline variant of the Perspective API (Lees et al. 2022), or a 5-class discriminator trained on RoBERTa) to score sampled articles.
+- **Validation method**: Safety classification usually requires additional model inference. Depending on data-egress policy, teams may use a hosted service such as Perspective API (Lees et al. 2022) or a locally deployed classifier calibrated for the target language. PII detection also requires rules, named-entity recognition, and human review.
 - **Interpretation logic**:
   - Toxicity scores should not be evaluated solely by their mean; the **P99 or P99.9 percentile** must also be monitored.
   - If the P99 percentile score in a sample exceeds the boundary, isolation and re-review must be triggered immediately; the specific threshold should be determined jointly by the safety discriminator's calibration set and the business risk level.
-  - Additionally, the trigger rate for text containing patterns such as `sk-****` (API tokens) or `13[0-9]*` (mobile number signatures) should be monitored via regular expressions to confirm that the PII masking layer has not accidentally thrown errors during updates.
+  - In addition, calibrated secret patterns, telephone-number patterns, and entity recognizers should monitor sensitive-information residue. A single regular expression can both miss true cases and generate false positives and must not be the sole PII detector.
 
 #### 4. Domain Classification and Subpopulation Overlap
-- **Detection objective**: This is one of the most important high-risk metrics in data operations in recent years, also known as Benchmark Contamination Prevention. Teams must confirm that randomly crawled data does not contain the evaluation questions from official benchmarks (e.g., standard answers from GSM8K (Cobbe et al. 2021) or the original English text from MMLU (Hendrycks et al. 2021)). Contamination undermines evaluation reliability and research integrity.
-- **Validation method**: Hash all test set data from major benchmarks using N-gram (typically 13-gram or 15-gram) fingerprinting; then compute the intersection against sampled data pending ingestion.
-- **Interpretation logic**: The overlap ratio should be as close to zero as possible. If a batch of corpus exhibits N-gram collisions with the evaluation set that are clearly above background noise, this typically indicates that some open-source library, mirror site, or individual's GitHub repository has republished evaluation content into the current pipeline, necessitating targeted removal.
+- **Detection objective**: Identify overlap between candidate training data and versioned evaluation sets, reducing the impact of benchmark contamination on capability assessment and research conclusions. Priority targets include the questions, answers, rationales, and variants of benchmarks actually used by the project, such as GSM8K (Cobbe et al. 2021) and MMLU (Hendrycks et al. 2021).
+- **Validation method**: Build normalized N-gram or other fingerprints for registered, frozen evaluation versions, then perform tiered exact, approximate, and semantic comparisons against candidate data. N-gram length, normalization, and hit thresholds must be calibrated by language, item type, and false-positive cost.
+- **Interpretation logic**: Hit rates cannot be interpreted without accounting for common phrases, templates, and legitimate quotations. Hits above the project threshold require provenance tracing and human review; confirmed test questions, answers, or equivalent variants can then be isolated, removed, or used to trigger evaluation-set revision.
 
 ### 7.2.3 Alignment Bias Between Proxy Metrics and True Model Performance
 
-Teams should treat all offline metrics as proxies rather than direct guarantees of final generation quality. For example, large volumes of machine-translated text may look excellent on PPL and TTR, but because the corpus is persistently contaminated by translationese, it can cause the trained model to frequently hallucinate on culturally specific common knowledge. Therefore, for data of heterogeneous quality, the ultimate reliance must be on continuously building small-scale "validator models."
+All offline metrics are proxies rather than direct guarantees of final generation quality. Machine-translated text, for example, may fall within normal PPL and TTR ranges while still containing translationese, entity mistranslations, and cultural-context errors. Proxy metrics therefore need to be combined with human sampling, small-scale validation training, and frozen capability evaluations.
 
 ### 7.2.4 Mapping Evaluation Metrics to Governance Actions
 
@@ -187,8 +187,8 @@ Table 7-1 summarizes the corresponding comparison and engineering considerations
 | **Overall decline in sampled TTR (diversity)** | MinHash deduplication may be overly aggressive, eliminating reasonable overlap in general domains | **Raise the duplicate-decision threshold or switch to a stricter definition of duplication, and introduce domain-specific vocabulary protection** |
 | **Heavy tail expansion in the high-PPL segment** | Incomplete HTML tag cleaning; newly introduced data contains large volumes of garbled symbols | **Trace back high-PPL samples; add HTML element regex filters or strengthen language identification confidence thresholds** |
 | **Steep decline in code capability benchmarks** | Indentation and newlines were mechanically stripped during normalization | **Disable the global newline-merging rule; implement an independent parsing bypass for code domains** |
-| **Frequent repetition loops during pre-training** | The same page from a specific site was repeatedly packaged across different time-point snapshots | **Run full sequence-level SHA256 deduplication; block the source or configure strict penalty weights** |
-| **Large local oscillations in the loss function** | Severely malformed data with broken punctuation has been mixed in | **Retrieve the current shard by Batch ID; downweight anomalous data to a blacklist or filter it out** |
+| **Frequent repetition patterns in generation** | Cross-snapshot duplication, decoding settings, or training stability may contribute | **Compare decoding settings and checkpoints, then audit exact and approximate duplicates** |
+| **Large local loss oscillations** | Data, masks, mixed precision, optimizer state, or kernels may be abnormal | **Isolate and reproduce the current shard by Batch ID while checking numerical stability and runtime logs** |
 | **Sharp rise in Toxicity** | Forum crawler sources (e.g., Reddit) have crawled illicit or sensitive subreddits | **Update the safety filtering model; expand the stopword list or NSFW discrimination feature set; perform historical retroactive cleanup** |
 
 This governance mapping enables teams to translate data metrics into candidate routes for the next engineering optimization cycle; final actions still need to be confirmed through sample review and small-scale validation experiments.
@@ -201,7 +201,7 @@ For the evaluation described above to be effective, the organization must establ
 
 ### 7.3.1 Dataset Versioning and A/B Comparison from a DVC Perspective
 
-Analogous to code versioned with Git, for data lakes spanning multiple terabytes we must introduce DVC (DVC 2024) (Data Version Control) or a similar immutable object management strategy based on SHA-backed mounts. In large-scale experiments, raw data must never be overwritten in place; any modification at a processing node should produce a completely new incremental version or a snapshot partitioned via Delta Lake.
+Like source-code versioning, terabyte-scale data lakes require DVC (DVC 2024), object-store versioning, table-format snapshots, or another traceable mechanism. Released data versions should not be overwritten in place. Changes to inputs, processing nodes, or configuration should produce a new immutable version or snapshot with content hashes, parent version, and processing environment recorded.
 
 **A/B testing principles**: Each time a new pipeline adjustment is made (for example, newly incorporating data parsed from high-quality Reddit nodes and enhancing filtering logic for that site's comment trees), it should be validated before full rollout by allocating equivalent compute to a small-scale parallel comparison run. The scale of the control experiment should be determined by model size, training budget, and target evaluation sensitivity. Only after both experimental models have completed evaluation on the core benchmark set and demonstrated that the target capability reaches the preset release threshold without significant regression on general world-knowledge metrics should this strategy be deployed into the production version (e.g., upgrading from v2.1 to v2.2).
 
@@ -242,10 +242,10 @@ This is a classic instance of training instability caused by anomalous data. Aft
 Since the training set had been shuffled, directly locating the problematic samples in the source files was inefficient. The team retrieved from the logging system the token ID sequence most recently loaded to the GPU before the incident—specifically, Batch 86,995.
 
 **Action 2: Reverse Detokenization from Token IDs**
-Engineers decoded the token array that caused the system crash using the TikToken vocabulary. The result showed: across a sequence of 4,096 tokens, there were almost no punctuation marks or common words—the sequence was filled with truncated garbled bytes such as `\uA4\uB6\uFF\uC2` and meaningless Unicode replacement characters (placeholders). This high-entropy sequence exceeded the stable processing range of the model's attention mechanism, triggering numerical overflow in the forward computation.
+Engineers decoded the anomalous token IDs with the same tokenizer used for training. The sequence contained little natural-language structure and many replacement characters and abnormal byte-decoding artifacts. A batch-isolation experiment associated the anomalous sample with the loss spike, but garbled text alone does not prove that it directly caused numerical overflow. The team also had to inspect masks, sequence lengths, mixed precision, activation scale, optimizer state, and kernel logs.
 
 **Action 3: Batch-to-Source Tracing**
-Using the globally unique identifier (GUID), the data team queried the document's lineage. The result pointed to a large-scale pull of a public thesis PDF repository conducted three weeks earlier.
+Using the sample identifier and batch manifest, the data team queried the document's lineage. The result pointed to a bulk collection from a public thesis PDF repository three weeks earlier.
 
 **Action 4: Locating the Cleaner Defect**
 Investigation of the cleaning logs from that time revealed: these PDFs had been encrypted by early third-party software, and their underlying text layer was actually a byte stream that had been obfuscated. When processed by the conventional language identification model (FastText Language ID), this garbled content was misclassified as a low-resource language (confidence 0.92), thereby evading the "excessive proportion of non-standard characters" filtering funnel; subsequently, because this sequence was extremely rare, it was retained as "unique content" during the deduplication stage and ultimately entered the high-weight data queue.
@@ -346,7 +346,7 @@ If the evolution of a large model's data infrastructure relies solely on post-ho
 **Core participants**: Pre-training model engineers, data engineers, lead architects.
 **Key workflow**:
 
-1. **A/B outcome comparison**: On Thursday morning, the mini-experiment results are available. Model engineers report whether the validation loss curves of the two data versions intersect, and the pass rate difference on specific downstream evaluation benchmarks (e.g., the MMLU (Hendrycks et al. 2021) code subcategory or GSM8K (Cobbe et al. 2021)).
+1. **A/B outcome comparison**: After the mini-experiments finish, compare validation-loss curves and examine metrics aligned with the target capability, such as HumanEval (Chen et al. 2021), GSM8K (Cobbe et al. 2021), or a frozen project evaluation set. The benchmark should follow from the data-change hypothesis rather than an unrelated subcategory.
 2. **Qualitative analysis**: If the new data (`v1.2_CodePatch`) allows the target code capability to reach the preset threshold without weakening general instruction-following ability, the cleaning patch can enter candidate merge status.
 3. **Data subset ratio rebalancing**: At this step, the team decides the data mix to be pushed to the large cluster in the following week. For example, if recent evaluations show that foundational reasoning capability is weak, the sampling weight of arXiv papers, high-quality books, or math-solution data can be increased while the weight of low-value open-web samples can be reduced. Concrete proportions need to be calibrated through ablation experiments.
 
@@ -356,7 +356,7 @@ If the evolution of a large model's data infrastructure relies solely on post-ho
 **Key workflow**:
 1. **Weekly version freeze**: Incorporating the fix scripts validated during the week, generate the latest incremental tokens from the raw data lake. All metadata is recorded and updated, stored in the cloud-hosted environment, and the pointer to this latest corpus is updated in the DataLoader configuration file.
 2. **Release smoke test**: Run a short-cycle simulation in a set of idle nodes to ensure that the sequence incorporating the new weights, after tokenization loading, binary compressed reading, and tensor assembly, can be successfully pushed to the GPU without errors. The node count and runtime should be determined by production cluster scale and historical failure modes.
-3. **Main training data switchover**: After confirming all is well, execute a smooth switchover on the "7B main model training cluster" on Friday evening; the model will read the latest `v1.3` data version at the next checkpoint. The entire workflow is thereby closed.
+3. **Main training data switchover**: After release gates, rollback paths, and training-system compatibility have been verified, update the DataLoader's immutable data-version reference during the approved change window. The time, model scale, and effective checkpoint are project-specific and belong in the release record.
 
 ---
 
@@ -381,7 +381,7 @@ Most benchmark evaluation failures can be attributed to one of two extreme tende
 
 In large model engineering, the final and greatest strategic value of the pre-training corpus cleaning pipeline is the "downstream flow of assets."
 
-Data that has undergone multiple rounds of rigorous evaluation and manual review during pre-training and has ultimately contributed to improvements in model metrics is commonly referred to as a "Golden Dataset." This high-value content (for example, well-formatted long-form expository text, or structured data with high-resolution typographic layouts) should not be used only in a single pre-training run.
+Data versions that have undergone repeated evaluation and human review, and whose contribution to a target capability is supported by controlled experiments, may be treated as candidate gold-standard datasets. Their provenance, license, version, processing configuration, evaluation evidence, and applicable tasks must remain attached; a single metric improvement does not establish universal value.
 
 During the subsequent SFT (supervised fine-tuning) phase, high-quality data from this pool can be used to reverse-generate unsupervised questions, using a teacher model (e.g., GPT-4) for instruction generation. During RAG (retrieval-augmented generation) system development, the clean, semantically aligned, and appropriately sized high-quality text chunks retained during pre-training can be converted into vector index sources for the knowledge base.
 
