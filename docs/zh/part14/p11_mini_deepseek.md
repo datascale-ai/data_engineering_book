@@ -74,9 +74,9 @@ Mini-DeepSeek；多源预训练配方；跨源去重；超大词表 tokenizer；
 
 1. **低成本验证**：在全量 14.8T tokens 的真实数据上做实验，成本极为高昂。通过等比例缩放，可以在 1B tokens 的规模上快速验证多源混合策略的有效性。
 2. **揭示数据间的影响**：只有在多源混合的环境下，跨源去重（Cross-source Deduplication）、数据配比调整对 Tokenizer 词表分布的影响等工程问题才会暴露。
-3. **平滑的放缩曲线**：验证通过的 1B tokens 数据流水线，只需要替换底层数据源集群与算力节点，可以直接横向扩展（Scale-out）到 7B、14B 甚至 70B tokens。
+3. **暴露放大前的工程问题**：缩小实验可以检验 schema、去重、分词和打包接口，但不能证明配方效果会随规模线性保持。扩展到百亿 token 还需重新设计流式采样、全局计量、分布式去重、分片容错和成本门禁。
 
-本项目旨在用约 1B tokens（对应单机 8 卡 4090/A100 可在数十小时内处理完毕的数据量），在缩小规模上复现 DeepSeek-V3 的数据配方。项目形成一套可复用的多源混合采样器、跨源去重引擎以及面向 150K 超大词表的 Tokenizer 训练代码，为大规模预训练提供工程基础。
+本项目以约 1B tokens 为目标量级，构建一个受 DeepSeek-V3 启发的多源预训练数据工程原型，而非复现其未公开的数据配方。项目形成多源混合采样、跨源去重、Tokenizer 训练和 packing 等接口，用于在放大前检查工程链路；资源耗时取决于数据访问、CPU、存储和 tokenizer 配置，不能仅由 GPU 型号推定。
 
 ## 2. 架构设计
 
@@ -87,9 +87,9 @@ Mini-DeepSeek；多源预训练配方；跨源去重；超大词表 tokenizer；
 
 流水线的四个核心组件包括：
 
-1. **多源混合采样器（Multi-source Sampler）**：负责从 Hugging Face 获取多种不同的开源数据集（如 FineWeb-Edu、The Stack v2 等），并根据 DeepSeek-V3 披露的各领域配比进行精确抽样。
+1. **多源混合采样器（Multi-source Sampler）**：负责从 Hugging Face 获取 FineWeb-Edu、The Stack v2 等数据集，并按项目自定义工程配比进行按文档数近似采样。DeepSeek-V3 未披露可直接复现的领域混合比例；若要控制 token 配比，需在采样后增加 token 计量和迭代校准。
 2. **跨源去重引擎（Cross-source MinHash Deduplication）**：当数据来源不仅有普通网页，还包含 GitHub 代码、arXiv 论文时，数据源之间可能存在隐性重合。该组件基于 MinHash LSH 算法（Broder，1997），实现在不同数据源间的高效去重。
-3. **词表训练器（Tokenizer Training）**：采用 BPE 算法（Sennrich et al.，2016），针对混合后的多语种、多代码领域语料，训练并构建一个 150K 容量的超大词表，确保对中英文及专业代码的高效压缩。
+3. **词表训练器（Tokenizer Training）**：采用 BPE 算法（Sennrich et al.，2016），针对混合后的多语种和代码语料训练自定义词表。示例把词表大小设为 128K，以接近 DeepSeek-V3 报告的 tokenizer 规模，但压缩效率仍须在目标语料上单独评测。
 4. **打包与分片（packing 与 shuffle）**：在经过 tokenize 后，将变长的序列高效地“拼接（packing）”成定长的训练序列，并全局打乱（shuffle），最终输出适用于大规模分布式训练的 `.arrow` 格式文件。
 
 表 P11-2 将架构组件与代码入口、阶段产物和复核字段对应起来，使工程叙述能够落到 `code/zh/project_11_mini_deepseek` 中的脚本，避免章节只停留在概念介绍。
@@ -183,16 +183,16 @@ unique.save_to_disk("./data/mixed_1b_dedup")
 
 *代码清单P11-3：Python 实现片段*
 
-### 3.3 训练 150K 超大 Tokenizer
+### 3.3 训练 128K Tokenizer
 
-DeepSeek-V3 (DeepSeek-AI et al. 2024) 采用了一个规模为 150K 左右的超大词表（相较于 Llama-2 的 32K 提升巨大），这使其在处理中文与代码时效率极高。在此步骤，我们将以混合且去重后的数据训练 BPE Tokenizer。
+DeepSeek-V3 技术报告披露其使用 128K 词表的 Byte-level BPE tokenizer（DeepSeek-AI et al. 2024）。词表规模本身不能证明中文或代码压缩效率；本步骤在混合且去重后的目标语料上训练 128K BPE tokenizer，并要求通过分领域 tokens/char、未知符号和往返解码测试验证效果。
 
 代码清单P11-4给出了Python 实现片段。
 
 ```python
 from tokenizers import Tokenizer, models, trainers, pre_tokenizers, normalizers
 
-def train_large_tokenizer(dataset, vocab_size=150_000):
+def train_large_tokenizer(dataset, vocab_size=128_000):
     tokenizer = Tokenizer(models.BPE())
     tokenizer.normalizer = normalizers.Sequence([normalizers.NFKC()])
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)

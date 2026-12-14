@@ -103,25 +103,32 @@ from pathlib import Path
 
 enc = tiktoken.get_encoding("cl100k_base")   # GPT-4's base BPE vocabulary
 
-def tokenize_document(doc: dict, max_length: int = 4096) -> dict | None:
+def tokenize_document(doc: dict, max_length: int = 4096) -> list[dict]:
     """
-    Tokenize a single document and attach metadata.
-    Returns None if the document is too short after tokenization to be included in training.
+    Tokenize a document, split long sequences, and attach metadata.
+    Chunks shorter than 64 tokens are excluded from this example pipeline.
     """
     token_ids = enc.encode(doc["text"], disallowed_special=())
-    if len(token_ids) < 64:        # Filter out documents that are too short
-        return None
-    return {
-        "token_ids": token_ids,
-        "num_tokens": len(token_ids),
-        "source": doc.get("source", "unknown"),
-        "quality_tier": doc.get("quality_tier", "medium"),
-    }
+    chunks = []
+    for start in range(0, len(token_ids), max_length):
+        chunk = token_ids[start:start + max_length]
+        if len(chunk) < 64:        # Covers both short documents and short tail chunks
+            continue
+        chunks.append({
+            "token_ids": chunk,
+            "num_tokens": len(chunk),
+            "doc_id": doc["doc_id"],
+            "token_offset": start,
+            "source": doc.get("source", "unknown"),
+            "quality_tier": doc.get("quality_tier", "medium"),
+            "tokenizer_name": enc.name,
+        })
+    return chunks
 ```
 
 *Listing 6-2: Example code for offline batch tokenization*
 
-Production environments should add shard validation, failed retries, vocabulary-version records, and output-consistency checks.
+This example demonstrates offline encoding and chunking with an existing tokenizer; it does not imply that a target model can directly use `cl100k_base`. Production systems must pin and version the model-specific tokenizer, special-token contract, vocabulary hash, and chunking policy, and must validate token conservation and offsets. A short tail may be merged rather than discarded when the training policy requires full coverage.
 
 ### 6.2.2 Vocabulary Design and Domain Adaptation: More Than "Good Enough"
 
@@ -316,7 +323,7 @@ import numpy as np
 class MemmapDataset(torch.utils.data.Dataset):
     def __init__(self, bin_path, seq_len=4096):
         # Use np.memmap to map a large binary .bin file (Raw Token IDs)
-        # Completely avoids loading the entire dataset into memory; relies on OS Page Cache for fast random access
+        # Avoids preloading the entire dataset; OS page cache serves pages on demand
         self.seq_len = seq_len
         self.data = np.memmap(bin_path, dtype=np.uint16, mode='r')
         self.total_tokens = len(self.data)

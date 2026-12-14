@@ -1,0 +1,115 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(relative_path: str) -> str:
+    return (ROOT / relative_path).read_text(encoding="utf-8")
+
+
+class StudentReviewRegressionTests(unittest.TestCase):
+    def test_p04_does_not_describe_timeout_only_execution_as_a_sandbox(self) -> None:
+        zh = read("docs/zh/part14/p04_synthetic_textbook.md")
+        en = read("docs/en/part14/p04_synthetic_textbook.md")
+
+        self.assertIn("限时子进程验证", zh)
+        self.assertNotIn("在沙箱里执行", zh)
+        self.assertIn("timeout-limited subprocess validation", en)
+        self.assertNotIn("execute them in a sandbox", en)
+
+
+    def test_p11_states_recipe_and_scale_limits(self) -> None:
+        zh = read("docs/zh/part14/p11_mini_deepseek.md")
+        en = read("docs/en/part14/p11_mini_deepseek.md")
+
+        self.assertIn("128K", zh)
+        self.assertIn("自定义工程配比", zh)
+        self.assertIn("按文档数近似采样", zh)
+        self.assertNotIn("150K 左右", zh)
+        self.assertNotIn("精确抽样", zh)
+        self.assertNotIn("只需要替换底层数据源集群与算力节点", zh)
+
+        self.assertIn("128K", en)
+        self.assertIn("custom engineering mixture", en)
+        self.assertIn("document-count approximation", en)
+        self.assertNotIn("approximately 150K", en)
+        self.assertNotIn("precise sampling according to", en)
+
+
+    def test_ch44_distinguishes_evidence_from_hypotheses(self) -> None:
+        zh = read("docs/zh/part13/ch44_pretrain_recipes.md")
+        en = read("docs/en/part13/ch44_pretrain_recipes.md")
+
+        self.assertIn("示意性假设", zh)
+        self.assertIn("未经对照实验验证", zh)
+        self.assertNotIn("对比实验表明", zh)
+        self.assertNotIn("确定因果关系", zh)
+        self.assertIn("illustrative hypothesis", en)
+        self.assertIn("not established by controlled experiments", en)
+
+
+    def test_ch44_figure_and_table_metadata_match_the_content(self) -> None:
+        zh = read("docs/zh/part13/ch44_pretrain_recipes.md")
+
+        self.assertIn("主流开源大模型数据透明度光谱 (6 行 × 6 列)", zh)
+        self.assertIn("四模型数据组成饼图对比", zh)
+        self.assertNotIn("三模型数据组成饼图对比", zh)
+
+
+    def test_unicode_sanitization_preserves_legitimate_join_controls(self) -> None:
+        zh = read("docs/zh/part10/ch35_security_permission_collaboration.md")
+        en = read("docs/en/part10/ch35_security_permission_collaboration.md")
+
+        self.assertIn("按字段类型、语言和载体", zh)
+        self.assertIn("确认属于异常载荷时才删除", zh)
+        self.assertNotIn("检测并移除零宽空格", zh)
+        self.assertIn("field type, language, and medium", en)
+        self.assertIn("remove them only when", en)
+
+
+    def test_ch40_complete_json_example_is_arithmetically_closed(self) -> None:
+        zh = read("docs/zh/part12/ch40_visual_document_table_data_engineering.md")
+        en = read("docs/en/part12/ch40_visual_document_table_data_engineering.md")
+
+        self.assertIn('"Total_Cost": 58.96', zh)
+        self.assertIn('"Total_Cost": 58.96', en)
+        self.assertIn("两行明细构成可独立校验的完整示例", zh)
+        self.assertIn("two line items form a self-contained, verifiable example", en)
+
+
+    def test_project_context_and_nonproduction_labels_are_preserved(self) -> None:
+        p09 = read("docs/zh/part14/p09_privacy_pipeline.md")
+        p10 = read("docs/zh/part14/p10_flywheel.md")
+
+        self.assertIn("生产、课程教学、科研实验或公开复现环境", p09)
+        self.assertIn("演示型原型", p09)
+        self.assertIn("非生产示例", p09)
+        self.assertIn("教学型最小参考实现", p10)
+        self.assertIn("离线教学基线", p10)
+
+
+    def test_mechanical_monograph_replacements_are_removed(self) -> None:
+        appendix_a = read("docs/zh/appendix_a_tools_and_frameworks_quick_reference.md")
+        appendix_f = read("docs/zh/appendix_f_terminology_and_chinese_english_mapping.md")
+        ch41 = read("docs/zh/part12/ch41_visual_reasoning_tool_data_engineering.md")
+
+        self.assertIn("教学复现、内部交接与公开复现", appendix_a)
+        self.assertNotIn("后续流程明确区分", appendix_a)
+        self.assertIn("研究人员、授课教师与工程团队", appendix_f)
+        self.assertNotIn("研究学者", appendix_f)
+        self.assertNotIn("示意性示例", ch41)
+        self.assertNotIn("示意示例", ch41)
+
+
+    def test_p01_names_the_ray_api_that_the_example_uses(self) -> None:
+        zh = read("docs/zh/part14/p01_mini_c4.md")
+        en = read("docs/en/part14/p01_mini_c4.md")
+
+        self.assertIn("Ray Core 任务 API", zh)
+        self.assertIn("Ray Core task API", en)
+
+
+if __name__ == "__main__":
+    unittest.main()

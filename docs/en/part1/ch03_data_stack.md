@@ -14,7 +14,7 @@ AI-native data stack; data infrastructure; Ray Data; Apache Iceberg; object stor
 
 - Distinguish traditional data warehouses from LLM data stacks in goals and workloads.
 - Understand the five-layer architecture of an AI-native data stack and its key interfaces.
-- Understand the cost components of data processing, storage, annotation, inference services, and training I/O.
+- Understand the incremental costs of data acquisition, processing, annotation, storage, inference services, and training I/O.
 - Choose a lightweight stack, platform stack, or multi-tenant data platform according to team scale.
 
 ## Opening Scenario: Risks When a Data Platform Lacks Governance
@@ -27,27 +27,23 @@ Reactive construction is expensive because the team must fill platform gaps whil
 
 ## 3.1 Why an AI-Native Data Stack Differs from a Traditional Data Warehouse
 
-For many engineers, "data infrastructure" means the classic big-data stack of Hadoop, Hive, and Spark, plus relational databases, data warehouses, and BI reporting systems. Over the past decade, that stack has supported countless analytics and machine-learning workloads. It is mature and production-proven.
-
-However, if this stack is moved unchanged into LLM data engineering, it fails to match almost every key dimension.
+Enterprise data infrastructure commonly includes Hadoop, Hive, Spark, relational databases, data warehouses, and business-intelligence systems. Many of these mature capabilities remain reusable in large-model data engineering, including object storage, distributed compute, orchestration, lineage, and access control. What changes most are the data objects, consumption patterns, quality objectives, and training interfaces, rather than the entire infrastructure stack.
 
 ### 3.1.1 Different Goals: From Analytical Queries to Training Supply
 
-The core goal of a traditional data warehouse is **analysis and insight**: gather business data and use SQL queries and BI tools to help decision makers answer "what happened" and "what is the current business state?" Under this goal, the core value of data lies in **query performance** and **consistency**: data must be accurate, well structured, and quickly joinable and aggregatable.
+One important goal of a traditional data warehouse is **analysis and insight**: gather business data and support operational analysis through SQL and BI tools. Under this goal, data usually emphasizes query performance, semantic consistency, structural constraints, and auditability.
 
-An LLM data stack serves a different core goal: **training a neural network model**. The final consumer is not a human but attention computation running on GPUs. Under this goal, the core value of data lies in **training throughput** and **signal-to-noise ratio**. GPU utilization must remain high, and tokens must be filtered to reduce the risk that the model learns incorrect knowledge or low-quality language patterns.
-
-This difference in goals leads directly to a full divergence in technical choices.
+An LLM data stack must also serve training, alignment, evaluation, and application retrieval. It therefore places additional emphasis on training throughput, signal-to-noise ratio, sample-level lineage, release freezing, and large sequential reads. These goals change partitioning, indexing, caching, and publication patterns, while many underlying components remain shared with enterprise data platforms.
 
 ### 3.1.2 Essential Workload Differences
 
-The typical workload of a traditional data warehouse is **read-heavy, write-light OLAP queries**: many users concurrently execute `SELECT` queries, with occasional batch ETL writes. Data scale usually ranges from GB to TB, and peak performance aims for sub-second query latency.
+Typical warehouse workloads include online analytical processing, batch or streaming integration, and feature serving, and their scale can extend from GB to PB. LLM data engineering is not necessarily larger; its distinguishing access patterns include long-text and multimodal parsing, corpus-wide deduplication, token serialization, and sequential training reads.
 
 The workload of an LLM data stack has a very different structure.
 
-**Pretraining data processing** is the heaviest workload in the system. Tens of TB to PB of raw corpus data must pass through serial steps such as deduplication, filtering, format conversion, and tokenization. Each step is CPU-intensive and must run across thousands of cores to complete in a reasonable time window. These workloads require the compute layer to schedule and track hundreds of millions of file- or document-level tasks efficiently.
+**Pretraining data processing** may be constrained by compute, memory, network, disk, and object-storage request rates at the same time. Parsing, hashing, and some tokenization are often CPU-intensive; near-duplicate detection can be limited by memory and shuffle; OCR, visual-quality models, and embedding generation may be GPU-intensive. Architecture decisions should be based on profiling and end-to-end throughput tests over representative samples.
 
-**I/O alignment with GPU training** is another key constraint. During model training, the DataLoader must feed data to GPUs at high frequency, often every step. Any I/O wait causes GPU idle time and increases compute cost. The storage layer must therefore provide read bandwidth that matches GPU training demand. This imposes strict requirements on object-storage access patterns, such as large sequential files versus random small files, and on network bandwidth such as InfiniBand or 100GbE Ethernet.
+**I/O alignment with GPU training** is another key constraint. During training, the DataLoader must continuously supply batches; input stalls reduce accelerator utilization. Object storage, parallel file systems, local NVMe caches, and network designs have different boundaries. They should be tested against sample size, sequential-versus-random access, concurrency, and training topology instead of assuming one network specification as a universal requirement.
 
 **Coexistence of online inference and real-time feedback** adds further complexity. When the model serves inference traffic, user interaction data, including conversations, satisfaction feedback, and valuable correction cases, must flow back into SFT or RLHF pipelines after cleaning and annotation. The stack must therefore support both offline batch processing, such as pretraining-corpus cleaning, and low-latency online writes, such as user-feedback ingestion. These workloads have different storage and compute requirements and need explicit isolation and coordination in system design.
 
@@ -79,7 +75,7 @@ Figure 3-1 illustrates the corresponding workflow or structure.
 
 The ingestion and access layer is the entry point of the stack. It brings data scattered across sources into platform management in a unified and controlled way. It may sound ordinary, but it is one of the easiest layers to neglect and one of the most expensive to fix later.
 
-LLM data engineering has highly diverse sources: public web pages from Common Crawl snapshots or custom crawlers, GitHub code repositories through API datasets or incremental mirrors, academic papers from arXiv, PubMed, and Semantic Scholar, high-quality books from sources such as Books3 or licensed channels, private enterprise documents, and online user feedback. Each source has distinct crawling methods, file formats, and update frequency.
+LLM data engineering draws from public web snapshots or first-party collection, code-hosting platforms, academic-paper services, explicitly licensed books or databases, enterprise documents, and user feedback with an appropriate processing basis. Public accessibility does not establish permission for training, redistribution, or commercial use. Before ingestion, teams should verify licenses, contracts, rights reservations, personal-data processing grounds, and applicable jurisdictions. Historically disputed datasets such as Books3 should be treated as risk cases rather than default recommended sources.
 
 The core challenge of the ingestion layer is not "how to get data," which is mainly crawler and API development. It is **how to create a complete metadata record the moment data enters the platform**. When a batch lands, the platform must record key information: source, such as source URL or API endpoint; ingestion timestamp for freshness management; file format and version; data owner or license type for compliance audit; original file size and count; and the ingestion task ID for resume and traceability. Without this metadata, data becomes a black box after entering the platform. You know data exists, but you do not know where it came from, when it arrived, or which cleaning-pipeline version processed it. When a problem appears, root-cause analysis is impossible.
 
@@ -88,7 +84,7 @@ Listing 3-1 shows an example data-ingestion metadata registration implementation
 ```python
 # Example metadata registration: automatically write a record during ingestion
 from dataclasses import dataclass, asdict
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 
 @dataclass
@@ -96,7 +92,8 @@ class DataIngestionRecord:
     ingestion_id: str          # Unique task ID
     source_name: str           # Source name, such as "common_crawl_2024_04"
     source_url: str            # Original crawl URL or API endpoint
-    ingestion_timestamp: str   # Ingestion timestamp, ISO 8601
+    source_captured_at: str    # Source collection time, ISO 8601
+    registered_at: str | None  # Platform registration time, set by the system
     license_type: str          # License, such as "CC-BY-4.0", "Unknown", "Proprietary"
     file_format: str           # File format, such as "jsonl", "parquet", "warc"
     raw_file_count: int        # Number of raw files
@@ -105,11 +102,10 @@ class DataIngestionRecord:
     crawl_agent: str           # Crawler script version
 
 def register_ingestion(record: DataIngestionRecord, metadata_db_path: str):
-    """Write an ingestion record to a metadata DB."""
+    """Append to JSONL for demonstration; production should use transactional storage."""
     record_dict = asdict(record)
-    record_dict["ingestion_timestamp"] = datetime.now().isoformat()
-    # In production, write to PostgreSQL, DynamoDB, or another transactional store.
-    with open(metadata_db_path, "a") as f:
+    record_dict["registered_at"] = datetime.now(timezone.utc).isoformat()
+    with open(metadata_db_path, "a", encoding="utf-8") as f:
         f.write(json.dumps(record_dict, ensure_ascii=False) + "\n")
 ```
 
@@ -133,15 +129,15 @@ The comparison is based on open-source framework documentation and LLM data-proc
 
 | Dimension | Apache Spark | Ray Data |
 | :--- | :--- | :--- |
-| **Core language runtime** | Scala/Java core; Python through PySpark, with JVM-Python serialization overhead | Python-native, no JVM overhead, seamless with PyTorch and Hugging Face |
-| **Data abstraction** | DataFrame, batch-processing mindset, emphasizes full-batch materialization | Dataset, pipeline mindset, streams data between operators |
-| **GPU support** | Requires NVIDIA RAPIDS plugins such as cuDF/cuML; integration is more complex | Native GPU scheduling; operators can directly call CUDA kernels or deploy ML models |
-| **Memory pattern** | Intermediate results between operators must materialize to disk or memory, increasing pressure | Pipeline execution allows upstream and downstream overlap, improving memory efficiency |
+| **Core language runtime** | Scala/Java core; cross-language PySpark UDFs may incur serialization overhead | Python-native; object serialization, process communication, and format conversion still have costs |
+| **Execution model** | DataFrames are lazy; narrow dependencies can pipeline, while shuffle boundaries may materialize | Datasets can execute lazily or as streams; repartitioning and global operators may also materialize or spill |
+| **GPU support** | Can schedule GPU resources; RAPIDS Accelerator speeds up selected SQL/DataFrame operations | Operators can request GPUs and invoke GPU models; batch sizing and placement still require tuning |
+| **Memory pattern** | Depends on caching, shuffle, broadcast, and serialization strategy | Depends on object storage, pipeline overlap, backpressure, and spill strategy; compare through benchmarks |
 | **SQL and BI ecosystem** | Very mature Spark SQL with Hive metadata compatibility | Weaker SQL support and no mature SQL query interface |
 | **Fault tolerance and stability** | More than a decade of PB-scale production validation | Younger system; fewer large-scale best practices than Spark |
 | **Typical code style** | Functional chained calls such as `map`, `filter`, and `groupBy` | Declarative pipeline topology such as chained `ds.map_batches()` |
 
-The right choice depends on team background and workload. If the team has traditional big-data experience and the pipeline contains much SQL logic or depends heavily on Hive/Iceberg, Spark is the more robust choice. If the team comes from AI/ML and frequently calls ML models during data processing, such as PPL classifiers or NER models for PII detection, Ray Data's Python-native runtime and GPU scheduling advantages are clear. Many large teams eventually use a hybrid: Spark handles massive coarse filtering, such as language identification and rule deduplication, while Ray Data handles fine-grained steps that require ML inference, such as quality scoring and benchmark-contamination detection.
+The choice depends on team background, data scale, UDF type, shuffle pattern, model-inference share, and existing operations. Spark is often easier to integrate when pipelines contain substantial SQL and depend on Hive or Iceberg; Ray Data can simplify interfaces when Python processing frequently invokes models. Perplexity is computed by a language model, whereas a quality classifier returns a class or regression score; the two should not be conflated. A hybrid architecture should be justified through comparable workloads and acceptance metrics.
 
 The following is a typical Ray Data cleaning pipeline.
 
@@ -207,7 +203,7 @@ Table 3-2 summarizes the corresponding comparison and engineering considerations
 
 For LLM data-engineering scenarios that require multi-engine collaboration and object-storage scalability, **Apache Iceberg** (Apache Software Foundation 2024) **+ S3** is a common priority candidate because it is engine-neutral. It allows engineering teams to use Spark for massive cleaning, DuckDB for lightweight exploration, and other engines without migrating data or being locked into one vendor.
 
-**Vector data, or embeddings**, are the second storage need, mainly serving RAG. A vector database converts massive text chunks into high-dimensional dense vectors, builds indexes, and supports efficient approximate nearest-neighbor retrieval (Malkov and Yashunin 2020). Mainstream vector databases include Milvus, which is open source and suited for large distributed deployments; Qdrant, implemented in Rust and friendly for lightweight high-performance deployment; and Weaviate, which has built-in multimodal vector support and friendly schema management. The key selection factors are vector scale, such as below one million versus hundreds of millions; whether hybrid search is needed, combining dense vectors and BM25 sparse retrieval (Robertson and Zaragoza 2009); and whether the operations team can manage distributed systems.
+**Vector data, or embeddings**, are the second storage need, mainly serving retrieval-augmented generation. An embedding model or service converts chunks into vectors; a vector database persists vectors and metadata and provides indexing, filtering, and approximate nearest-neighbor retrieval (Malkov and Yashunin 2020). Selection should consider vector scale, filter predicates, update frequency, hybrid-search needs, and operational capability. The embedding model, preprocessing, and index versions must be recorded because model changes usually require re-embedding and index rebuilding or migration.
 
 **Model checkpoints and experiment artifacts** are the third category. They include model weight files saved during training, often hundreds of GB, TensorBoard or W&B logs, tokenizer configuration, and related artifacts. These data are large and have uneven access frequency: frequent writes during training, mostly read-only afterward. Object storage is suitable as primary storage, with DVC (Data Version Control) (DVC 2024) or MLflow Artifacts for version tracking.
 
@@ -216,10 +212,11 @@ Listing 3-3 gives example DVC commands for dataset version tracking.
 ```bash
 # Use DVC to track a dataset version.
 dvc init
+dvc remote add -d storage s3://example-bucket/dvc-cache
 dvc add datasets/sft/v2.3/  # Track the dataset directory with DVC.
 git add datasets/sft/v2.3.dvc .gitignore
 git commit -m "feat: add SFT dataset v2.3 (84k samples, legal domain)"
-dvc push  # Push actual data to S3 remote storage.
+dvc push  # Push to the configured default remote after credentials and permissions are set.
 # Other engineers can use dvc pull to fetch the exact same data.
 ```
 
@@ -237,7 +234,7 @@ A mature evaluation operations layer should cover at least four dimensions. A **
 
 As privacy regulations such as GDPR and China's Personal Information Protection Law become stricter, and as LLM training-data copyright disputes lead to lawsuits, including media organizations suing OpenAI and Getty Images suing Stability AI, governance and security have moved from optional future planning to a current requirement.
 
-Core functions include **copyright and license management**, which records the license type of each data batch, such as CC-BY, CC-BY-SA, CC-BY-NC, commercial license, or unknown source, and filters high-risk sources at ingestion through technical methods such as `robots.txt` compliance checks and license classifiers; **PII detection and de-identification**, which uses NER models or regular expressions to identify names, phone numbers, email addresses, ID numbers, and other sensitive information, then de-identifies them before storage; **permission and access control**, which applies strict RBAC policies to different data sensitivity levels, such as user-conversation feedback data, so only authorized engineers can access or process them; and **data lineage tracking**, which records the full transformation chain from original source to final training dataset and provides complete provenance evidence during compliance audits.
+Core functions include **copyright and license management**, which records licenses, contractual grounds, rights reservations, and allowed uses. `robots.txt` is only a site collection-control signal; it does not establish copyright permission, privacy consent, or lawful training use. **PII detection and de-identification** should combine named-entity recognition, rules, sampling review, and false-positive and false-negative evaluation. **Role-based access control** should be paired with data classification, least privilege, audit logs, and deletion-request handling. **Data lineage tracking** records sources, processing configurations, release versions, and downstream uses so that audits, withdrawals, and reprocessing have evidence.
 
 ---
 
@@ -263,7 +260,7 @@ LLM data-engineering cost can be decomposed into five main dimensions. Understan
 
 A more practical cost framework decomposes the training lifecycle into three stages.
 
-In the **pre-training stage before model training**, data acquisition and processing dominate cost. The key budget decisions are target data scale, usually measured in tokens, and whether to build a processing cluster or use cloud Spot instances. For projects below roughly 10 billion tokens, cloud Spot instances, such as Ray on AWS Spot, are often the most cost-effective. For projects above hundreds of billions of tokens, dedicated CPU clusters, whether owned or leased, can reduce processing cost per token.
+In the **pre-training stage**, data acquisition and processing often dominate cost. The same model should include data scale, operator profile, cloud prices or depreciation, utilization, retry rate, network traffic, and operations labor, with unit cost measured on representative samples. The break-even point among Spot, owned, and long-term leased clusters changes with region, discount, interruptibility, and team capability; it cannot be inferred from token count alone.
 
 During the **training stage**, compute cost dominates, but data I/O quality directly affects GPU utilization and therefore actual compute cost. If the training process waits for the DataLoader or remote storage for long periods, the same effective compute requires more wall-clock time. Data I/O optimization therefore often has high ROI.
 
@@ -273,11 +270,11 @@ In the **post-training stage**, model evaluation, data-version archiving, and kn
 
 When choosing among several data-quality improvement plans, engineers need a quantified ROI framework to avoid intuition-driven spending such as "this feels useful":
 
-$$\text{Data Engineering ROI} = \frac{\Delta\text{Model Performance} \times \text{Model Business Value}}{\text{Data Processing Cost} + \text{Annotation Cost} + \text{Storage Cost}}$$
+$$\text{Data Engineering ROI} = \frac{\text{Attributable Incremental Benefit}}{\text{Incremental Acquisition, Processing, Evaluation, Annotation, Training, Storage, Inference, Labor, and Compliance Cost}}$$
 
 For example, if an investment in legal-domain SFT data brings a statistically significant improvement in user satisfaction and that improvement can be mapped to retention, conversion, or reduced manual review cost, the team can compare the incremental return against data acquisition, annotation, training, and launch costs to estimate the payback period. This type of quantitative thinking is essential for avoiding a situation where data engineering "does a lot" without contributing to model capability.
 
-Connecting planning, monitoring, evaluation, optimization, and postmortem into a continuous loop forms the **cost-governance loop** of a large-model team, as shown below.
+Mapping the five governance activities of planning, monitoring, evaluation, optimization, and postmortem to the pre-training, training, and post-training stages forms the **cost-governance loop** of a large-model team.
 
 Figure 3-2 illustrates the corresponding workflow or structure.
 
@@ -315,9 +312,9 @@ The recommended mid-sized-team stack is: upgrade compute to **Ray Data**, which 
 
 The core challenge is **multi-tenancy**. How can different LLM projects share the underlying processing cluster while ensuring that dirty data from Project A does not pollute Project B's pipeline? How should resources and priorities be scheduled across dozens of parallel processing jobs?
 
-The recommended large-team pattern centers on a **unified data platform**. At the bottom, Kubernetes manages compute resources, including CPU and GPU nodes. Ray on Kubernetes or Spark on Kubernetes provides scheduling. Data isolation is implemented through S3 IAM policies at bucket level, with independent buckets for projects or shared buckets with strict prefix isolation. Metadata management uses data-catalog tools such as Apache Atlas or AWS Glue Data Catalog to manage company-wide data lineage. The platform team maintains a standardized data operator library, and business lines build their cleaning pipelines by calling its interfaces, ensuring unified quality-check logic.
+The recommended large-team pattern centers on a **unified data platform**. Kubernetes manages CPU and GPU resources, while Ray on Kubernetes or Spark on Kubernetes provides compute scheduling. Isolation strength should follow risk: high-risk projects should prefer separate accounts, buckets, and keys; projects within one trust domain may combine S3 Access Points, bucket or prefix policies, KMS keys, and network boundaries, but prefix isolation alone is not strong multi-tenant isolation. Metadata management may use Apache Atlas or AWS Glue Data Catalog, and the platform team should maintain a versioned operator library.
 
-An important lesson is that large-team data platforms should be built in **three stages**, not all at once. Stage 1, taking one to three months, should connect the core path: storage ingestion, basic cleaning operators, and version management, so data can flow in a controlled way. Stage 2, taking three to six months, should build observability: quality dashboards, experiment tracking, and alerting systems, turning the platform into a transparent system. Stage 3, after six months, should add more complex multi-tenant isolation, cross-project lineage insight, and resource quota management. Entering Stage 3 too early can make platform complexity exceed real needs and reduce core data-flow efficiency.
+This book recommends staged construction by capability maturity, without treating public-dataset processing histories as evidence for an organization's platform schedule. Stage 1 connects storage ingestion, basic cleaning, version management, and a minimum audit trail. Stage 2 adds quality dashboards, experiment tracking, and alerting. Stage 3 introduces stronger isolation, cross-project lineage, and quotas when tenant count, risk, and resource contention justify them. The durations in Table 3-3 are planning examples and must be re-estimated from team size, approval flow, existing infrastructure, and acceptance scope.
 
 Table 3-3 summarizes the corresponding comparison and engineering considerations.
 
@@ -335,31 +332,23 @@ Table 3-3 summarizes the corresponding comparison and engineering considerations
 
 The AI-native data stack built in this chapter is not an isolated menu of technical options. It is the **shared infrastructure foundation** for the engineering content in the rest of the book. Understanding this helps readers map later technical details to the corresponding layer in the architecture blueprint.
 
-In **Part II: Text Pretraining Data Engineering**, large-scale MinHash deduplication in Chapter 5, KenLM perplexity filtering in Chapter 6, and DataLoader I/O optimization in Chapter 7 all run on the **processing orchestration layer** described in Section 3.2.2, using Ray Data or Spark clusters, and depend on the **metadata ingestion layer** in Section 3.2.1 for lineage tracking.
+In **Part II: Text Pretraining Data Engineering**, Chapter 5 covers large-scale MinHash deduplication and KenLM perplexity filtering, while Chapter 6 covers tokenization, serialization, and DataLoader I/O optimization. These capabilities can run on the processing-orchestration layer in Section 3.2.2 and depend on the ingestion metadata in Section 3.2.1 for lineage.
 
-In **Part III: Multimodal Data Engineering**, image-text cleaning and video slicing require GPU scheduling, which is supported by the GPU-native scheduling capability of Ray Data discussed in Section 3.2.2.
+In **Part III: Multimodal Data Engineering**, image-text cleaning and video slicing may use GPU models. Their scheduling belongs to the processing-orchestration layer in Section 3.2.2; whether to use Ray Data should be decided through workload and infrastructure benchmarks.
 
 In **Part VII: RAG Application Data Engineering**, real-time knowledge-base update pipelines rely on the vector-database choices in Section 3.2.3, such as Milvus or Qdrant, to host vector indexes, and on the compliance-audit capability in Section 3.2.5 to ensure documents entering the knowledge base do not carry copyright risk.
 
-**Part VIII: DataOps Platform Development** is an expanded version of this chapter: it will build on the five-layer architecture to discuss end-to-end observability for data pipelines, automated governance of data assets, and deep integration of quality scorecards with CI/CD pipelines, upgrading the platform from a manual workshop to an intelligent data factory.
+**Part VIII: Data Operations and Platform Development** builds on the five-layer architecture to discuss pipeline observability, data operations, platform collaboration, and automated governance. Integration between quality scorecards and continuous integration or delivery should follow Section 2.4 and the concrete implementations in Part VIII.
 
 The core principle for capability boundaries is: **capabilities needed by multiple projects or multiple data stages should be platformized**, such as deduplication operator libraries, quality-scorecard frameworks, and data-version management; **capabilities highly customized to one business scenario should remain project-specific**, such as entity-recognition rules for one vertical domain or parsing logic for one source. Bigger platform boundaries are not automatically better. Over-abstraction reduces iteration speed and forces project teams to adapt to platform interfaces instead of letting the platform serve real needs.
 
 ---
 
-**Chapter Summary**
-
-This chapter established a full architecture blueprint for an AI-native data stack. It first analyzed why traditional warehouse technology stacks designed for BI cannot be directly moved into LLM data engineering, using three dimensions: goal differences, workload characteristics, and cost constraints. On that basis, it decomposed the stack into five functional layers: ingestion and access, processing orchestration, storage and indexing, evaluation operations, and governance and security. Each layer included mainstream industrial choices and concrete comparison criteria. The cost-model section revealed five cost dimensions, stage-based accounting, and a quantified ROI decision framework. Finally, the chapter provided differentiated architecture patterns for startup, mid-sized, and large teams, helping readers avoid introducing platform complexity beyond team capability and business need during early stages.
-
-With this infrastructure blueprint in place, the next chapter begins Part II: Text Pretraining Data Engineering, where we will discuss how to build trainable, traceable, and evaluable pretraining datasets from large-scale public corpora on top of this stack.
-
 ## Chapter Summary
 
-This chapter organized the core issues, process flows, and acceptance criteria for AI-native data stacks and cost governance in large-model data engineering. It places concepts, data objects, quality signals, and engineering delivery in the same narrative so that readers can judge which links must be explicitly recorded and which results require sampling, evaluation, or audit.
+This chapter presented a five-layer stack for large-model data engineering. Ingestion records source, permission, and version; orchestration schedules CPU, GPU, memory, network, and I/O according to operator profiles; storage and indexing manage batch corpora, vector indexes, and experiment artifacts separately; evaluation operations connect quality metrics with runtime monitoring; governance and security provide access control, lineage, audit, and withdrawal capabilities.
 
-The methods in this chapter should be applied according to data source, business objective, model capability, cost budget, and compliance requirements. In scenarios involving sensitive information, cross-system calls, automated decisions, or public release, teams should retain human review, version freezing, access control, and rollback mechanisms rather than extrapolating illustrative workflows into production promises.
-
-Within the structure of the book, this chapter belongs to the foundational-framework layer and connects previous concepts to text and multimodal data processing. Readers can combine the framework with the figures, references, and appendix checklists to turn the methods into reproducible, inspectable, and deliverable engineering workflows.
+Cost governance must cover acquisition, processing, annotation, evaluation, training or retraining, storage, inference calls, labor, and compliance. Training I/O is a cost driver because it affects accelerator utilization and should be benchmarked together with the data pipeline. Lightweight, platform, and multi-tenant stacks correspond to different team sizes and risk boundaries; the comparison tables provide decision dimensions rather than fixed prescriptions.
 
 ## References
 

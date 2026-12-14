@@ -76,7 +76,7 @@ Why do we need a Mini pre-training pipeline?
 2. **Exposing inter-source interactions**: Engineering problems such as cross-source deduplication and the effect of data-mix adjustments on the tokenizer vocabulary distribution only surface in a multi-source mixing environment.
 3. **Smooth scaling curve**: A validated 1B-token data pipeline requires only replacing the underlying data-source cluster and compute nodes to scale out horizontally to 7B, 14B, or even 70B tokens.
 
-This project aims to fully replicate the data recipe of DeepSeek-V3 using approximately 1B tokens—an amount that a single node with 8× 4090/A100 GPUs can process in tens of hours. Upon completing this project, readers will have a multi-source mixing sampler, a cross-source deduplication engine, and tokenizer training code targeting a 150K super-vocabulary, all meeting industrial-grade standards, providing a solid foundation for large-scale pre-training.
+This project targets an approximately 1B-token, DeepSeek-V3-inspired engineering prototype rather than a full reproduction of an undisclosed recipe. It connects multi-source sampling, cross-source deduplication, tokenizer training, and sequence packing so that interfaces and failure modes can be inspected before scaling. Runtime depends on data access, CPU, storage, and tokenizer settings and cannot be inferred from GPU type alone.
 
 ## 2. Architecture Design
 
@@ -87,9 +87,9 @@ To achieve the objectives above, we designed a data pipeline consisting of four 
 
 The four core components of the pipeline are:
 
-1. **Multi-source Sampler**: Responsible for fetching multiple open-source datasets from Hugging Face (e.g., FineWeb-Edu, The Stack v2) and performing precise sampling according to the per-domain proportions disclosed in the DeepSeek-V3 report.
+1. **Multi-source Sampler**: Fetches datasets such as FineWeb-Edu and The Stack v2 and applies a custom engineering mixture using a document-count approximation. DeepSeek-V3 does not disclose domain proportions that can be reproduced directly; token-level targets require post-sampling token measurement and iterative calibration.
 2. **Cross-source MinHash Deduplication Engine**: When data sources include not only ordinary web pages but also GitHub code and arXiv papers, implicit overlap may exist between sources. This component implements efficient deduplication across different data sources using the MinHash LSH algorithm (Broder 1997).
-3. **Tokenizer Trainer**: Using the BPE algorithm (Sennrich et al. 2016), this component trains and constructs a super-vocabulary of 150K entries on the mixed multilingual and multi-code-domain corpus, ensuring efficient compression of both Chinese and English text as well as specialized code.
+3. **Tokenizer Trainer**: Uses BPE (Sennrich et al. 2016) to train a custom tokenizer on multilingual and code data. The example uses a 128K vocabulary to approximate the scale reported for DeepSeek-V3, while compression efficiency remains an empirical property to be measured on each target domain.
 4. **Pack & Shuffle**: After tokenization, variable-length sequences are efficiently "packed" into fixed-length training sequences, globally shuffled, and output as `.arrow` format files suitable for large-scale distributed training.
 
 Table P11-2 maps each architectural component to its code entry point, stage artifact, and review fields. Project chapters need to retain tables of this kind because they connect "the engineering narrative visible to the reader" with the scripts in `code/zh/project_11_mini_deepseek`, preventing the chapter from remaining at the level of conceptual introduction alone.
@@ -183,16 +183,16 @@ unique.save_to_disk("./data/mixed_1b_dedup")
 
 *Listing P11-3: Python implementation excerpt*
 
-### 3.3 Training a 150K Super-Vocabulary Tokenizer
+### 3.3 Training a 128K Tokenizer
 
-DeepSeek-V3 (DeepSeek-AI et al. 2024) employs a super-vocabulary of approximately 150K entries (a substantial increase over Llama-2's 32K), which makes it highly efficient at processing Chinese text and code. In this step, we train a BPE tokenizer on the mixed and deduplicated data.
+The DeepSeek-V3 technical report describes a 128K-vocabulary byte-level BPE tokenizer (DeepSeek-AI et al. 2024). Vocabulary size alone does not establish compression efficiency for Chinese or code. This step trains a 128K BPE tokenizer on the mixed, deduplicated corpus and evaluates tokens per character, symbol coverage, and round-trip decoding by domain.
 
 Listing P11-4 provides a Python implementation excerpt.
 
 ```python
 from tokenizers import Tokenizer, models, trainers, pre_tokenizers, normalizers
 
-def train_large_tokenizer(dataset, vocab_size=150_000):
+def train_large_tokenizer(dataset, vocab_size=128_000):
     tokenizer = Tokenizer(models.BPE())
     tokenizer.normalizer = normalizers.Sequence([normalizers.NFKC()])
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
