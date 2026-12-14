@@ -2,7 +2,7 @@
 
 ## G.1 附录定位
 
-本附录说明 DataGallery 与[项目十五](part14/p15_dataagent_semantic_nl2sql_agent.md)的关系，介绍 DataAgent 的配置、运行产物与复现条件。复现时先选定发布标签或提交编号，再查阅该版本的 README、示例配置、依赖说明和发布记录。[DataGallery 组织入口](https://gitcode.com/datagallery)
+本附录说明 DataGallery 与[项目十五](part14/p15_dataagent_semantic_nl2sql_agent.md)的关系，介绍 DataAgent 的配置、运行产物与复现条件。复现时先选定发布标签或提交编号，再查阅该版本的 README、示例配置、依赖说明和发布记录。[https://gitcode.com/datagallery](https://gitcode.com/datagallery)
 
 在本书语境中，DataGallery 更适合被理解为围绕 Data + AI 实践组织的一组开源工程入口，而不是单一工具名称。项目十五使用 DataAgent 构建企业级语义问数助手，其核心问题并不是“如何调用一个模型生成 SQL”，而是如何把业务问题、语义层、自然语言到 SQL（Natural Language to SQL，NL2SQL）子 Agent、工具调用、workspace 资产、运行轨迹和服务接口组织成可复查的数据工程系统。DataGallery 提供公开组织和项目入口，DataAgent 则是本书最直接引用的工程项目。
 
