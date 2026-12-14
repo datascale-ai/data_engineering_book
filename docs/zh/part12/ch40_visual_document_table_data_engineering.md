@@ -195,14 +195,14 @@ schema 的三个组成部分 $\{K, T, C\}$ 与最终的层级 JSON 存在清晰�
 
 #### 40.1.5.3 完整样本结构示例
 
-代码清单 40-2 给出了一份抽象化的 StructBill-CN 层级 JSON 样本示例（为控制篇幅仅摘录前两行明细，完整清单中所有明细行 `Amount` 之和等于 `Total_Cost`）。该样本包含两类算术校验点：行级校验要求每行满足 `Amount = Unit_Price × Quantity`（如 `54.76 = 54.76 × 1.00`、`4.20 = 2.10 × 2.00`）；文档级校验要求整单满足 `Total_Cost = Σ Amount`（示例完整清单汇总为 `699.02`）。
+代码清单 40-2 给出一份抽象化的 StructBill-CN 层级 JSON 样本，两行明细构成可独立校验的完整示例。行级校验要求 `Amount = Unit_Price × Quantity`；文档级校验要求 `Total_Cost = Σ Amount`，本例汇总为 `58.96`。
 
 ```json
 {
   "key_information": {
     "Hospital_Name": "<医院名称>",
     "Invoice_No": "4700852972",
-    "Total_Cost": 699.02
+    "Total_Cost": 58.96
   },
   "Fee_List": [
     {

@@ -16,13 +16,13 @@ When read in engineering order, this chapter corresponds to a complete processin
 
 **Web Archive → Body Text Extraction → Basic Cleaning → Near-Duplicate Deduplication → Language Splitting → Quality Filtering → Training Packaging → Evaluation and Validation**
 
-This structure corresponds to the core objective: reproducing an interpretable and reusable web pretraining data pipeline under single-machine CPU and Ray Data conditions.
+This structure corresponds to the core objective: reproducing an interpretable and reusable web pretraining data pipeline on a single-machine CPU with the Ray Core task API.
 
 ---
 
 ## Keywords
 
-Mini-C4; Ray Data; distributed cleaning; corpus packaging; quality acceptance
+Mini-C4; Ray Core; distributed cleaning; corpus packaging; quality acceptance
 
 ## Project Objectives and Reader Takeaways
 
@@ -30,7 +30,7 @@ This project uses the "Mini-C4 distributed web corpus pipeline" as its core case
 
 ## Scenario Constraints and Data Boundaries
 
-Single shard, single-machine CPU, and Ray Data environment, with emphasis on validating web body text extraction, cleaning and deduplication, language splitting, and training packaging. These boundaries ensure the case can be reproduced and audited; when data scale, data sources, permission scope, or deployment environment change, sampling strategies, quality thresholds, operational costs, and compliance requirements must be re-evaluated.
+Single shard, single-machine CPU, and the Ray Core task API, with emphasis on validating web body text extraction, cleaning and deduplication, language splitting, and training packaging. These boundaries ensure the case can be reproduced and audited; when data scale, data sources, permission scope, or deployment environment change, sampling strategies, quality thresholds, operational costs, and compliance requirements must be re-evaluated.
 
 ## Architectural Decisions
 
@@ -440,6 +440,8 @@ Especially as the number of texts increases, single-threaded processing will not
 
 Ray plays a very clear role here:
 It is not to demonstrate the concept of "distributed computing," but to enable a single-machine multi-core CPU to run batch processing tasks in parallel.
+
+Listing P01-4 uses the Ray Core task API: `@ray.remote` declares the batch function as a remote task, and `ray.get` gathers task results. It does not call the Ray Data `Dataset` API. Ray Data remains a possible extension for dataset-level I/O, transformation, and sharding.
 
 The corresponding implementation is as follows:
 
@@ -1098,7 +1100,7 @@ From this perspective, the structured fields and intermediate artifacts currentl
 
 This chapter examined the Mini-C4 distributed web corpus pipeline as a compact example of auditable pretraining corpus construction from a Common Crawl shard. Its main contribution is the way it keeps task definition, data boundaries, architecture choices, sample schema, acceptance metrics, and reproducibility resources on the same traceable path.
 
-The case remains intentionally narrow: one shard, a single-machine CPU environment, and Ray Data, with emphasis on web body extraction, cleaning and deduplication, language splitting, and training packaging. At larger scale, or under stronger compliance constraints, data sources, permission status, manual review proportions, operational costs, and rollback plans need fresh review.
+The case remains intentionally narrow: one shard, a single-machine CPU environment, and the Ray Core task API, with emphasis on web body extraction, cleaning and deduplication, language splitting, and training packaging. At larger scale, or under stronger compliance constraints, data sources, permission status, manual review proportions, operational costs, and rollback plans need fresh review.
 
 As part of Chapter 14, this chapter corresponds to the project-level empirical validation of the methods presented in earlier chapters. Readers can combine this case with the data recipes from Chapter 13, the platform governance chapters in preceding sections, and the checklists in the appendices to form a closed loop from methodological understanding to engineering delivery.
 
