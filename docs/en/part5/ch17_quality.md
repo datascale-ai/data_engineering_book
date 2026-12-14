@@ -382,7 +382,7 @@ def nearest_neighbor_sim(vs: List[List[float]]) -> List[float]:
 
 
 if __name__ == "__main__":
-    # Textbook demonstration: using "dummy vectors" instead of real embeddings
+    # Use sample vectors in place of actual embeddings.
     vectors = [
         [1, 0, 0],
         [0.98, 0.05, 0],
@@ -455,9 +455,9 @@ One of the most troublesome aspects of synthetic data risk is that offline and o
 
 One viable approach is to establish a mapping between "online problem types" and "offline proxy metrics." For example, if style uniformity and off-target answers appear online, one should check whether the offline style diversity metrics and open-ended Q&A robustness metrics are drifting synchronously; if complex scenario success rates are declining online, one should check whether degradation in long-tail sets, hard sets, and cross-domain sets occurred earlier. Only by decomposing online problems into signals that can be proxied by offline measurements can the governance system form a truly closed loop.
 
-Table 17-2 summarizes the corresponding comparison and engineering considerations.
+Table 17-2 links each group of metrics to warning signs and recommended actions.
 
-*Table 17-2: Detection Metrics, Thresholds, and Governance Actions*
+*Table 17-2: Detection Metrics, Warning Signs, and Governance Actions*
 
 | Metric Category | Representative Metrics | Risk Signal | Recommended Action |
 |---|---|---|---|

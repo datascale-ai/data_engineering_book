@@ -72,7 +72,7 @@ First actions:
 - Run an A/B comparison with another parser.
 - Preserve page screenshots and intermediate artifacts.
 
-If parsing output contains many broken titles, merged tables, or reordered lists, do not rush into post-processing. First check whether the layout layer already corrupted reading order. Post-processing often beautifies a wrong ordering rather than fixing it.
+If parsing output contains many broken titles, merged tables, or reordered lists, do not rush into post-processing. First check whether the layout layer already corrupted reading order. Post-processing often beautifies a wrong ordering rather than fixing it. DocLayNet and Nougat illustrate why PDF and OCR errors can originate in page layout, reading order, formulas, and table structure (Pfitzmann et al. 2022; Blecher et al. 2023).
 
 ## E.5 Cleaning and Splitting Bugs
 
@@ -84,7 +84,7 @@ Ask three questions first:
 - Were template samples mistaken for dirty samples?
 - Were similar samples from different sources treated as duplicates?
 
-Also distinguish literal duplication from semantic duplication. Literal duplicates fit rule-based deduplication. Semantic duplicates depend on task goals. Moderate repetition may be acceptable for training data; repetition in evaluation data often indicates contamination. They cannot use the same ruler.
+Also distinguish literal duplication from semantic duplication. Literal duplicates fit rule-based deduplication. Semantic duplicates depend on task goals. Moderate repetition may be acceptable for training data; repetition in evaluation data often indicates contamination. Apply separate criteria to the two sets. Leakage across splits, including near-duplicates, can inflate evaluation scores and obscure poor generalization (Kapoor and Narayanan 2023).
 
 ### E.5.2 Training Performance Suddenly Gets Worse
 
@@ -147,7 +147,7 @@ Check first:
 - Are permissions too broad?
 - Did failure retry change state?
 
-For agent systems, many bugs are not "cannot do it" but "did the wrong thing and continued." Record tool calls as structured events and distinguish plan, execution, retry, and rollback states. Otherwise debugging sees only final output, not the intermediate process.
+For agent systems, many bugs are not "cannot do it" but "did the wrong thing and continued." Record tool calls as structured events and distinguish plan, execution, retry, and rollback states. Otherwise debugging sees only final output, not the intermediate process. AIOpsLab uses fault injection, telemetry, interaction interfaces, and task trajectories to evaluate how well agents diagnose operational problems (Chen, Shetty et al. 2025).
 
 ### E.7.2 Problem Recurs After Rollback
 
@@ -245,7 +245,7 @@ Too few logs are bad, but too many logs are also bad. Logs must be readable, fil
 2. Runtime logs: where the program ran under what conditions.
 3. Diagnostic logs: state, input, and intermediate values when exceptions occur.
 
-Do not mix these into one large text block. Otherwise the team ends up with many logs and none that localizes the issue.
+Keep the three types of logs separate and link them by request ID so that an incident can be traced to the relevant runtime state and actions.
 
 ## E.14 Version, Cache, and Permission
 
@@ -370,7 +370,7 @@ Mature teams do not treat every incident as improvisation. They turn troubleshoo
 
 ### E.20.2 Benefits of Standardization
 
-Standardization is not formality. It lowers cognitive load. If everyone checks in the same order, team members can share judgment and hand over problems more easily. Site reliability engineering practice similarly emphasizes that incident response, monitoring, postmortems, and automated operations must become standard actions to reduce the long-term cost of repeated incidents (Google SRE 2016).
+Standardization is not formality. It lowers cognitive load. If everyone checks in the same order, team members can share judgment and hand over problems more easily.
 
 ## E.21 Three Recurrence Patterns
 

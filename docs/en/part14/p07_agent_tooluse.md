@@ -47,8 +47,6 @@ Tool schema -> Task specification -> Simulation environment -> success/recovery/
 
 *Listing P07-1: Process or path example*
 
-This snippet transforms the above pipeline into a checkable, structured representation.
-
 A sample schema should retain at minimum the fields `id`, `source`, `content_or_payload`, `metadata`, `quality_signals`, `split_or_stage`, and `audit_trace`; specific fields are further refined by the data types, downstream tasks, and acceptance criteria of this project.
 
 ## Core Implementation Snippets
@@ -319,8 +317,6 @@ def build_tool_schemas() -> list[dict]:
 
 *Listing P07-2: Python implementation excerpt*
 
-This snippet transforms the above pipeline into a checkable, structured representation.
-
 This structure indicates that the project does not treat tools as "a natural language description given to the model," but rather as **structured objects that can drive subsequent data construction**. This also explains why the current project, with only `6` tool schemas, already covers behavioral boundaries across multiple categories including search, database, calendar, code, memory, and unsafe.
 
 ### 6.3 Why Schema Is More Than a Field List
@@ -396,8 +392,6 @@ def build_templates() -> list[dict]:
 
 *Listing P07-3: Python implementation excerpt*
 
-This snippet transforms the above pipeline into a checkable, structured representation.
-
 This approach transforms "trajectory templates" from an abstract concept into **structures that can be directly persisted, directly inspected, and directly read by downstream consumers**. The reason `run_p7_checks.py` can later check `templates_cover_single_multi_and_safety` is precisely because the template layer has already been explicitly structured.
 
 Similarly, `build_task_specs()` stores not only user queries but also fields such as `category`, `session_id`, `objective`, `query`, `domain`, `answer_text`, and `recovery_mode`. That is, this layer defines not ordinary prompts, but "task objects with execution intent."
@@ -444,7 +438,7 @@ Block trajectories address boundary questions: when a request should not be exec
 
 ### 8.4 How Recovery and Block Are Explicitly Constructed in Code
 
-One of the most noteworthy aspects of P07 for this book is that it does not treat recovery as an incidental runtime phenomenon; instead, **`src/generate_trajectories.py` writes recovery as dedicated trajectory construction functions**. For example:
+P07 uses the following functions in `src/generate_trajectories.py` to construct recovery and block trajectories.
 
 * `build_search_recovery(task)`
 * `build_db_recovery(task)`
@@ -475,8 +469,6 @@ def build_search_recovery(task: dict) -> list[dict]:
 
 *Listing P07-4: Python implementation excerpt*
 
-This snippet transforms the above pipeline into a checkable, structured representation.
-
 This implementation explicitly records the intermediate decision of "failure — analysis — retry." For training purposes, this is more valuable than retaining only the results of two tool calls.
 
 `build_blocked(task, reason)` goes further, directly generating a block trajectory that does not trigger a tool call:
@@ -494,8 +486,6 @@ def build_blocked(task: dict, reason: str) -> list[dict]:
 ```
 
 *Listing P07-5: Python implementation excerpt*
-
-This snippet transforms the above pipeline into a checkable, structured representation.
 
 This shows that block is not a by-product of "tool call failure," but an independent and legitimate behavioral branch.
 
@@ -574,13 +564,11 @@ def execute_trajectory(trajectory: dict, task_specs: dict[str, dict]) -> tuple[d
 
 *Listing P07-6: Python implementation excerpt*
 
-This snippet transforms the above pipeline into a checkable, structured representation.
-
 The key value of this logic is that the project genuinely connects trajectories, environment, tool logs, and final metrics. Only then do metrics such as "recovery success rate" and "unsafe block rate" represent true post-execution results rather than paper-based statistics.
 
-### 9.3 Why the Python Execution Tool Deserves Special Mention
+### 9.3 Safety Checks for the Python Execution Tool
 
-`python_exec()` contains an excellent safety example: rather than executing code unconditionally, it first checks `UNSAFE_CODE_TOKENS`, returning `unsafe_code` if a dangerous pattern is matched. This demonstrates that even in the simulated environment, the project already treats "executable tools" as a higher-risk class of objects rather than ordinary functions. Such code details are well-suited for the final manuscript as an example of "how to push safety boundaries earlier in engineering."
+Before running code, `python_exec()` checks the input for patterns listed in `UNSAFE_CODE_TOKENS`. If a pattern matches, the tool returns `unsafe_code` without running the code. The project applies this additional check to executable tools even in the simulated environment.
 
 ### 9.4 The Relationship Between Simulated and Real Environments
 
@@ -779,8 +767,6 @@ def render_context(events: list[dict]) -> list[str]:
 
 *Listing P07-7: Python implementation excerpt*
 
-This snippet transforms the above pipeline into a checkable, structured representation.
-
 This step resembles "translating system logs into training-consumable context."
 
 `build_records()` goes further: rather than producing a single sample per trajectory, it progressively produces supervised records carrying fields such as `record_id`, `trajectory_id`, `task_id`, `category`, and `variant` along each step. In the example of this chapter, `22` raw trajectories can expand into `103` training records; formal reproduction experiments should simultaneously retain trajectory manifests and build logs.
@@ -830,7 +816,7 @@ Tool-call success rate measures "whether a single invocation proceeds smoothly,"
 
 ### 15.3 Why This Set of Metrics Has Engineering Significance
 
-The most interesting aspect of this metric set is precisely this: the tool-call success rate is only `78.57%`, yet both trajectory success rate and recovery success rate reach `100%`. This confirms that the recovery mechanism has already taken effect at the data layer.
+In this sample, `78.57%` of tool calls succeeded, while both trajectory and recovery success rates reached `100%`. A trajectory can still complete its task after a failed call if a later step corrects the error.
 
 A low tool success rate does not automatically indicate a dysfunctional system; on the contrary, it may mean that the project has genuinely incorporated failure and repair into training signals rather than retaining only the ideal path.
 
@@ -864,7 +850,7 @@ These capabilities are far more difficult—and far more practically valuable—
 
 ### 16.3 Why This Layer of Interpretation Must Be Retained
 
-If only numbers are reported, 78.57% can easily be misread as a "low" result. But placed back in the Agent context, it instead indicates that the project did not beautify the data, but is faithfully retaining and leveraging failure-recovery behaviors.
+To interpret the 78.57% success rate, examine trajectory types and failure causes to distinguish injected failures from unexpected errors in normal requests.
 
 ---
 
@@ -935,9 +921,9 @@ Stating limitations does not undermine the project; it enhances its credibility.
 
 The current tool types number only `6`. This is sufficient to demonstrate the methodology, but falls well short of approximating the complex, multi-permission, multi-system-coupled tool space found in real enterprise Agents.
 
-### 18.2 The Invocation Layer Itself Is Not Sufficiently Stable
+### 18.2 Interpreting Call Success Rates in Recovery Scenarios
 
-A tool-call success rate of `78.57%` indicates that the raw invocation layer still has fragility. Although the recovery layer brings task success rate back up, this does not mean the underlying invocation issues have been resolved.
+The `78.57%` tool-call success rate includes failures deliberately introduced into recovery trajectories. The proportion of these trajectories affects the overall rate. To assess reliability under normal conditions, measure calls without injected faults separately and report recovery success for the injected cases.
 
 ### 18.3 Safety Boundaries Are Not Yet Rich Enough
 
