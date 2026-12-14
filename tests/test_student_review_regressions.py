@@ -253,5 +253,18 @@ class StudentReviewRegressionTests(unittest.TestCase):
         self.assertIn("cannot be explained solely by parameter count", en47)
 
 
+    def test_appendices_and_afterword_use_monograph_style(self) -> None:
+        afterword = read("docs/zh/afterword.md")
+        appendix_g = read("docs/zh/appendix_g_datagallery_note.md")
+        appendix_h = read("docs/zh/appendix_h_mindspore_note.md")
+
+        self.assertIn("系统性技术专著", afterword)
+        self.assertNotIn("系统性教材", afterword)
+        self.assertNotIn("读者完全可以", afterword)
+        self.assertIn("https://gitcode.com/datagallery", appendix_g)
+        self.assertIn("https://www.mindspore.cn/", appendix_h)
+        self.assertIn("r2.10.0", appendix_h)
+
+
 if __name__ == "__main__":
     unittest.main()

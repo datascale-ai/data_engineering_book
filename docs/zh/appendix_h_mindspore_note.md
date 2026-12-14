@@ -246,14 +246,14 @@ MindSpore 的分布式训练能力通常可以从多个并行维度理解。数�
 
 本书部分教学、实践与配套实现工作，得到了 MindSpore 生态相关经费与资源支持。相关支持为课程实验组织、环境搭建、实现验证和工程复现提供了帮助。在此谨向有关支持方表示感谢。
 
-上述致谢用于说明部分实践工作的合作背景与资源来源，不改变本书在数据工程方法、工具选择、技术判断和实现路径上的独立讨论立场。书中涉及的框架、工具和实现方案，均应回到具体任务、硬件条件、复现要求和教学目标中加以理解与取舍。
+上述致谢用于说明部分实践工作的合作背景与资源来源，不改变本书在数据工程方法、工具选择、技术判断和实现路径上的独立讨论立场。书中涉及的框架、工具和实现方案，均应依据具体任务、硬件条件、复现要求和实践目标加以理解与取舍。
 
 ## 参考文献
 
 MindFace Contributors (2026) MindFace source repository. https://gitee.com/mindspore-lab/mindface.
 
-MindSpore Contributors (2026a) MindSpore Documentation. https://www.mindspore.cn/view/en.
+MindSpore Contributors (2026a) MindSpore Documentation. https://www.mindspore.cn/.
 
 MindSpore Contributors (2026b) MindSpore source repository. https://gitcode.com/mindspore/mindspore.
 
-MindSpore Contributors (2026c) Automatic Differentiation, MindSpore Tutorials. https://www.mindspore.cn/tutorials/en/r2.9.0/beginner/autograd.html.
+MindSpore Contributors (2026c) Automatic Differentiation, MindSpore 2.10.0 Tutorials. https://www.mindspore.cn/tutorials/en/r2.10.0/beginner/autograd.html.
