@@ -24,9 +24,9 @@ P06 聚焦把推理过程本身组织成可训练、可验证、可分析、可�
 
 CoT；PRM；过程监督；推理轨迹；奖励建模
 
-## 项目目标与读者收获
+## 项目范围
 
-本项目以“CoT 推理数据集与 PRM 训练”为核心案例，目标是构建包含正例、负例和修复路径的过程监督样本，用于训练或评估 PRM。CoT 轨迹设计参考 chain-of-thought prompting 的基本发现 (Wei et al. 2022)，过程监督与 step 级验证的验收口径参考 “Let's Verify Step by Step” (Lightman et al. 2023)。读者完成本章后，应能够辨认该场景的关键数据对象、拆分工程链路、设置验收指标，并将案例方法迁移到相近的数据工程任务中。
+本项目以“CoT 推理数据集与 PRM 训练”为核心案例，目标是构建包含正例、负例和修复路径的过程监督样本，用于训练或评估 PRM。CoT 轨迹设计参考 chain-of-thought prompting 的基本发现 (Wei et al. 2022)，过程监督与 step 级验证的验收口径参考 “Let's Verify Step by Step” (Lightman et al. 2023)。
 
 ## 场景约束与数据边界
 
@@ -79,7 +79,7 @@ CoT；PRM；过程监督；推理轨迹；奖励建模
 
 ## 可复现资源说明
 
-复现材料应包括数据来源说明、最小样本、配置文件、运行命令、指标脚本、检查报告和产物目录。正文保留必要片段；完整 notebook、长脚本和大文件作为配套资源独立维护。
+第 6 节说明输入文件与采样条件，环境配置和脚本执行顺序见 `code/zh/project_6_prm_data/README.md`。每次运行应保留输入版本、配置、任务规格 `data/processed/task_spec.json`、指标 `data/reports/p6_metrics.json` 和检查结果 `data/reports/p6_test_results.json`。比较不同批次的通过率前，先核对种子数量和轨迹类型分布。
 
 ## 1. 项目背景：CoT 与 PRM 数据工厂的必要性
 
@@ -272,7 +272,7 @@ CoT；PRM；过程监督；推理轨迹；奖励建模
 
 ## 6. 任务采样与规格设计：前置调度层
 
-`sampler.py` 在这一层负责从 GSM8K、MATH 和 MBPP 构造两类种子：数学任务抽取最终答案并拆成参考步骤，代码任务保留 `reference_code`、`test_setup_code` 与 `test_list`，最后统一落到 `seed_pool.jsonl` 与 `task_spec.json`。MATH 数据集的题目结构为多步推理和过程验证提供了典型来源 (Hendrycks et al. 2021)。这样可以在上游阶段就准备好后续 trace 生成和验证所需字段。
+`sampler.py` 从 GSM8K 中选取最多 24 道含最终答案且至少有两个推理步骤的数学题，从 MBPP 中选取最多 12 道 `test_list` 至少含两个测试用例的编程题。编程题保留 `reference_code`、`test_setup_code`、`test_list` 和 `challenge_test_list`。采样器将种子写入 `seed_pool.jsonl`，将任务分布和验证目标写入 `task_spec.json`。MATH 数据集 (Hendrycks et al. 2021) 可供多步推理任务设计参考，本次采样只使用 GSM8K 和 MBPP。
 
 对应实现如下：
 
@@ -320,7 +320,7 @@ task_spec = {
 
 *代码清单P06-3：Python 实现片段*
 
-项目流程的第一步是 `src/sampler.py`：先采样任务并生成规格，再进入推理轨迹生成。P06 从一开始就把“数据分布”作为需要显式管理的工程对象，而不是交给模型随机性。
+运行 `src/sampler.py` 前，先检查 `code/zh/project_4_synth/data/` 中的 `gsm8k_train.jsonl` 和 `mbpp_train.jsonl`。如需重新下载，在安装了 `datasets` 的环境中进入该目录，执行 `python download_data.py`。脚本会覆盖当前目录下的两个同名文件，应先保留已有副本，并记录输入版本或文件摘要。随后进入 `code/zh/project_6_prm_data/`，执行 `python src/sampler.py`，核对 `data/processed/task_spec.json` 中两类任务的数量后再生成轨迹。
 
 ### 6.1 规格设计解决什么问题
 
@@ -1148,7 +1148,7 @@ P06 这类项目还有一项很值得长期保留的资产，就是 replay 集�
 
 该案例的边界同样需要被清楚保留。以可验证推理任务和结构化 step 标签为主，不覆盖所有开放域复杂推理。在更大规模、更高风险或更强合规约束的场景中，应重新评估数据来源、权限状态、人工复核比例、运行成本和失败回滚方案。
 
-作为第十四篇的一部分，本章对应前文方法在项目层面的落地验证。读者可将本案例与第十三篇的数据配方、前文的平台治理章节以及附录中的检查清单合并使用，形成从方法理解到工程交付的闭环。
+将第十三篇的数据配方用于新任务时，复核记录应能从每条种子追溯到生成轨迹、步骤标签和验证结果。
 
 ## 参考文献
 

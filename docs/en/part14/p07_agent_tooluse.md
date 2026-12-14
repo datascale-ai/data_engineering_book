@@ -24,9 +24,9 @@ The core objective underlying this structure is to build an Agent Tool-Use data 
 
 Agent Tool-Use; tool invocation; execution trajectory; recovery modeling; safety blocking
 
-## Project Goals and Reader Takeaways
+## Project Scope
 
-This project uses the "Agent Tool-Use Data Factory" as its central case study, with the goal of organizing tool schemas, task environments, and interaction trajectories into training data for Agent tool use. Trajectory organization draws on the reasoning-action synergy paradigm of ReAct (Yao et al. 2023), while tool-call sample construction follows Toolformer's approach of enabling language models to learn tool use (Schick et al. 2023). After completing this chapter, readers should be able to identify the key data objects for this scenario, decompose the engineering pipeline, set acceptance metrics, and transfer the case methods to related data engineering tasks.
+This project uses the "Agent Tool-Use Data Factory" as its central case study, with the goal of organizing tool schemas, task environments, and interaction trajectories into training data for Agent tool use. Trajectory organization draws on the reasoning-action synergy paradigm of ReAct (Yao et al. 2023), while tool-call sample construction follows Toolformer's approach of enabling language models to learn tool use (Schick et al. 2023).
 
 ## Scenario Constraints and Data Boundaries
 
@@ -1189,7 +1189,7 @@ This chapter used the Agent Tool-Use Data Factory to organize tool schemas, task
 
 The project operates mainly in a simulated environment with a controlled tool set. It does not represent the open internet or a real enterprise permission environment. Larger-scale, higher-risk, or compliance-sensitive scenarios require renewed review of sources, permissions, manual review proportions, operating costs, and rollback plans.
 
-As part of Part Fourteen, this chapter corresponds to the project-level validation of the methodologies presented in earlier parts of the book. Readers may combine this case with the data recipes of Part Thirteen, the platform governance chapters from earlier sections, and the inspection checklists in the appendices to form a complete loop from methodology understanding to engineering delivery.
+When a tool version changes, replay normal, recovery, and blocked trajectories separately. The platform governance checks should cover both execution results and authorization boundaries.
 
 ## References
 

@@ -45,6 +45,20 @@ conda env create -f environment.yml
 conda env update -n p6-prm -f environment.lock.yml --prune
 ```
 
+## Prepare the input files
+
+The sampler reads the training splits of GSM8K and MBPP from the sibling project directory `../project_4_synth/data/`. It does not read the MATH dataset. Check for `gsm8k_train.jsonl` and `mbpp_train.jsonl` there before starting. To reproduce a prior run, reuse its input files and record their SHA-256 hashes. A fresh download may differ.
+
+If both files are absent, use a separate environment with Hugging Face `datasets` installed and network access. From `code/zh/project_6_prm_data/`, run the following commands. The downloader writes both files into the current directory and overwrites existing copies. Preserve any existing input first.
+
+```bash
+cd ../project_4_synth/data
+python download_data.py
+cd ../../project_6_prm_data
+```
+
+Return to the P6 environment. On Windows with a legacy console encoding, set `$env:PYTHONUTF8='1'` in PowerShell before running the scripts so child processes also use UTF-8. After sampling, check `domain_distribution` in `data/processed/task_spec.json`. The sampler takes up to 24 math problems with a final answer and at least two reasoning steps, and up to 12 programming tasks with at least two tests. The reported 108 traces assume all 36 seeds are present.
+
 ## Recommended Run Order
 
 ```bash

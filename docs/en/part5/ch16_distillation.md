@@ -10,12 +10,9 @@ Knowledge distillation is often reduced to "feeding a large model's answers into
 
 Knowledge distillation and model collaboration; synthetic data; knowledge distillation; quality control; model collapse
 
-## Learning Objectives
+## Chapter Scope
 
-- Explain why distillation success depends on sample design rather than training algorithms, and identify three canonical failure modes: misaligned supervision objectives, incomplete sample fields, and distorted sample distributions.
-- Use capability units rather than sample volume as the starting point for defining student objectives, and align teacher outputs, student inputs, and business goals through task mapping, representation mapping, and objective mapping.
-- Distinguish the four distillation pathways—answer distillation, process distillation, style distillation, and tool-trajectory distillation—along with their differences in supervision density, and design retention strategies for teacher confidence, explanation chains, and failure samples.
-- Differentiate the filtering, scoring, and ranking roles of judge models under single-teacher, multi-teacher, and Mixture-of-Experts strategies; integrate cost, latency, and inference quality to measure distillation returns; and determine when distillation should be stopped.
+This chapter examines how misaligned supervision, missing fields, and distribution shifts affect distillation for the student’s target tasks. Task, representation, and objective mappings determine which signals to retain from answers, reasoning, style, and tool traces. The discussion covers filtering, scoring, and ranking by model judges in single-teacher, multi-teacher, and mixture-of-experts settings, including how to use teacher confidence, explanations, and failures. Quality gains, inference latency, and cost inform the stopping decision.
 
 
 As large language models progressively enter production engineering, teams increasingly move away from "a larger teacher model" as the sole answer and instead focus on "how to have multiple models collaboratively generate high-quality samples, then transfer those capabilities to student models reliably and at low cost." This is the core value of knowledge distillation and model collaboration (Gou et al. 2021). For teams responsible for multi-model collaborative generation, distillation, and teacher–student pipelines, the main difficulty is not training a student model once; it is building a reusable, verifiable, and continuously improvable pipeline for sample production and capability transfer.

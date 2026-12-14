@@ -10,12 +10,9 @@ Synthetic data delivers productivity gains, long-tail coverage, and reduced anno
 
 Synthetic data quality; model collapse; self-bootstrapping training; distribution drift; risk gates; rollback strategies
 
-## Learning Objectives
+## Chapter Scope
 
-- Explain the mechanism by which model self-bootstrapping yields simultaneous benefits and risks, and describe why an overly narrow generation–judge–training loop triggers stylistic uniformity, knowledge drift, and error amplification.
-- Identify early signals of model collapse in long-tail scenarios and in the divergence between offline stability and online volatility, and trace these to diversity decay, judge bias, template rigidity, and excessive synthetic ratios.
-- Establish detection metrics for distributional divergence, repetition rate, perplexity, and evaluation degradation, and design synthetic-ratio gradient experiments and ablation controls.
-- Design risk gates and rollback procedures—including synthetic-ratio caps, model freezing, real-data infusion, version rollback, and template revision—to maintain the real-distribution boundary.
+Repeated use of the same templates for generation, judging, and training can mask declining performance on long-tail tasks behind stable offline scores. This chapter examines diversity loss, judge bias, template reuse, and the fraction of synthetic data. Experiments vary that fraction and use ablations to compare distribution shifts, duplication, perplexity, and evaluation scores. Responses include capping synthetic inputs, freezing model versions, reintroducing real data, rolling back releases, and revising templates.
 
 ---
 
