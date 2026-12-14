@@ -64,13 +64,13 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 ![图4-1：预训练数据源分层地图](../../images/part2/Yu-Chap04-Fig01.svg)
 
-*图4-1：预训练数据源分层地图*
+*图4-1：预训练数据源分层地图。来源：本书自绘；Alt text：预训练数据源按开放网页、论坛问答、百科知识、代码、学术论文、书籍、企业内部数据和用户反馈数据分层的示意图。*
 
 ### 4.2.1 八类核心数据源
 
 **开放网页（Open Web）** 是体量最大、也最难驾驭的一类来源，以 Common Crawl 为代表。Common Crawl 从 2008 年起持续抓取互联网，每月发布数十亿网页的快照，累计数据量超过 PB 级，是目前许多大规模预训练数据集的上游来源。然而，开放网页的原始数据质量差异很大——据 FineWeb 项目的统计 (Penedo et al. 2024)，Common Crawl 原始内容中，真正具备知识密度的正文内容占比有限，大量内容为广告、导航栏、SEO 垃圾、JavaScript 代码等噪声。这意味着网页数据必须经过严格清洗才能使用（见第5章）。
 
-**论坛与问答（Forums & Q&A）** 以 Reddit、StackOverflow、知乎、Quora 等平台为代表。这类数据包含真实用户的问题、追问、答案修正和社区讨论，可为对话和技术问答建模提供候选材料。StackOverflow 等技术社区也常被纳入代码相关语料研究。采集前必须核对平台服务条款、应用程序编程接口（application programming interface，API）政策、帖子级许可证和用户隐私要求；这些条件会随平台和时间变化。
+**论坛与问答（Forums & Q&A）** 以 Reddit、Stack Overflow、知乎、Quora 等平台为代表。这类数据包含真实用户的问题、追问、答案修正和社区讨论，可为对话和技术问答建模提供候选材料。Stack Overflow 等技术社区也常被纳入代码相关语料研究。采集前必须核对平台服务条款、应用程序编程接口（application programming interface，API）政策、帖子级许可证和用户隐私要求；这些条件会随平台和时间变化。
 
 **百科与结构化知识（Encyclopedia & Structured Knowledge）** 以 Wikipedia、Wikidata、Fandom Wiki 为代表。Wikipedia 是许多预训练数据集的重要来源——其多语言、高密度、事实准确率较高的特征，使其即使在体积占比不大的情况下，也能为模型提供稳定的事实知识基础。
 
@@ -90,12 +90,12 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 许可风险应以具体数据源条款、robots.txt、服务协议和法务审核结论为准。
 
-*表4-1：数据源类型、许可与风险矩阵*
+*表4-1：数据源类型、许可与风险矩阵。来源：本书整理。*
 
 | 数据源类型 | 代表来源 | 平台/容器条件 | 单条内容权利状态 | 主要风险 | 知识密度 | 规模潜力 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 开放网页 | Common Crawl, RefinedWeb | 数据集访问条款不替代网页权利 | 逐页判定版权、隐私和合同限制 | 高：来源混合且权利状态不一 | 低-中（2/5） | PB级（5/5） |
-| 论坛与问答 | Reddit, StackOverflow, 知乎 | 平台条款与 API 政策 | 帖子许可证、用户授权和隐私逐项核对 | 中-高：条款变化与个人信息 | 中（3/5） | TB级（3/5） |
+| 论坛与问答 | Reddit, Stack Overflow, 知乎 | 平台条款与 API 政策 | 帖子许可证、用户授权和隐私逐项核对 | 中-高：条款变化与个人信息 | 中（3/5） | TB级（3/5） |
 | 百科全书 | Wikipedia, Wikidata | 项目许可及署名/相同方式共享条件 | 条目和媒体文件可能采用不同许可 | 中：许可兼容与署名义务 | 高（4/5） | 数百GB（2/5） |
 | 开源代码 | GitHub / The Stack | 托管或数据集条款 | 仓库、文件及依赖许可证分别核对 | 中：许可证识别误差与再分发条件 | 高（4/5） | 数TB（4/5） |
 | 学术论文 | arXiv, PubMed Central | 平台访问条件 | 逐篇许可、版本与第三方图表权利 | 中-高：开放访问不等于统一许可 | 极高（5/5） | 数百GB（3/5） |
@@ -108,14 +108,14 @@ FineWeb 的论文（Penedo et al. 2024）提供了一个重要观察：在相同
 
 数据配比（Data Mix Ratio）是预训练数据工程中最具策略性的决策之一。没有一个放之四海而皆准的固定配比，因为不同的业务目标需要不同的数据组合。以下是面向四类典型业务目标的配比策略参考：
 
-*表4-2：数据配比策略与业务目标*
+*表4-2：数据配比策略与业务目标。来源：本书整理。*
 
 | 业务目标 | 网页通用语料 | 代码 | 学术论文 | 书籍/百科 | 垂直领域数据 | 说明 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **通用中文基座模型** | 高 | 中 | 低-中 | 中 | 低 | 追求广泛知识覆盖，代码比例不可过低（影响推理能力） |
 | **代码/技术专项模型** | 中 | 高 | 低-中 | 低-中 | 低 | 代码比例大幅提升，但需保留足够通用语言理解能力 |
 | **垂直行业模型（如金融/医疗）** | 中 | 低 | 中 | 中 | 高 | 领域数据占比显著提升，通用语料保底维持通用能力 |
-| **多语言base模型** | 高 | 中 | 低-中 | 低-中 | 按语言目标分配 | 网页数据中需控制各语言分布与目标语言能力需求一致 |
+| **多语言基座模型** | 高 | 中 | 低-中 | 低-中 | 按语言目标分配 | 网页数据中需控制各语言分布与目标语言能力需求一致 |
 
 表4-2使用“高/中/低”而非固定百分比，以避免把单个项目的实验配方误读为通用规律。配比策略还可以按训练阶段动态调整，例如在退火或能力强化阶段提高经验证的高质量数据权重，但不应预设书籍、学术论文或企业数据必然优于其他来源。LLaMA 3 技术报告披露了 15T 级训练数据和多阶段训练流程 (Grattafiori et al. 2024)，但没有给出可直接复用的完整数据配方；生产项目仍需通过小模型消融、冻结评测集和许可审查共同校准。
 
@@ -297,7 +297,7 @@ def parse_warc_to_clean_text(warc_path: str) -> list[dict]:
 
 ![图4-2：数据采集与权属存证流程图](../../images/part2/Yu-Chap04-Fig02.svg)
 
-*图4-2：数据采集与权属存证流程图*
+*图4-2：数据采集与权属存证流程图。来源：本书自绘；Alt text：从 robots.txt 校验、异步抓取、WARC 解析到元数据存证与对象存储落盘的采集流程图。*
 
 ### 4.3.4 断点续传与任务可靠性
 
@@ -449,7 +449,7 @@ Blecher L, Cucurull G, Scialom T, Stojnic R (2023) Nougat: Neural Optical Unders
 
 Grattafiori A, Dubey A, Jauhri A, Pandey A, Kadian A, Al-Dahle A, Letman A, Mathur A, Schelten A, Vaughan A, others (2024) The Llama 3 Herd of Models. arXiv preprint arXiv:2407.21783.
 
-Joulin A, Grave E, Bojanowski P, Douze M, Jegou H, Mikolov T (2017) FastText.zip: Compressing Text Classification Models. arXiv preprint arXiv:1612.03651.
+Joulin A, Grave E, Bojanowski P, Mikolov T (2017) Bag of Tricks for Efficient Text Classification. In: Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics, pp 427-431.
 
 Lopez P (2009) GROBID: Combining Automatic Bibliographic Data Recognition and Term Extraction for Scholarship Publications. In: Proceedings of the 13th European Conference on Digital Libraries, pp 473-474.
 

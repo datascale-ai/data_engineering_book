@@ -4,7 +4,7 @@
 
 ## 摘要
 
-本章讨论文本预训练数据从原始语料转化为训练语料的关键步骤，覆盖规则过滤、模型质量评分、文本标准化、精确去重、模糊去重、语义去重、个人身份信息（personally identifiable information，PII）脱敏和基准去污染。章节首先说明重复、低信息密度、隐私泄露和评测污染如何在训练阶段被放大，随后给出规则、模型和人工抽检协同的清洗框架。去重部分从 SHA-256 精确匹配扩展到 MinHash LSH 和 Embedding 相似度，强调去重不足与去重过度的双重风险。隐私和去污染部分分别讨论结构化 PII、命名实体、API Key 等机密检测，以及评测集 N-gram 指纹隔离。最后，章节通过匿名化复合案例和三档团队配置说明清洗管线的落地路径，以及数据规模、团队资源和目标模型能力对可追溯、可抽检、可迭代清洗方案的约束。
+本章讨论文本预训练数据从原始语料转化为训练语料的关键步骤，覆盖规则过滤、模型质量评分、文本标准化、精确去重、模糊去重、语义去重、个人身份识别信息（Personally Identifiable Information，PII）脱敏和基准去污染。章节首先说明重复、低信息密度、隐私泄露和评测污染如何在训练阶段被放大，随后给出规则、模型和人工抽检协同的清洗框架。去重部分从 SHA-256 精确匹配扩展到 MinHash LSH 和 Embedding 相似度，强调去重不足与去重过度的双重风险。隐私和去污染部分分别讨论结构化 PII、命名实体、API Key 等机密检测，以及评测集 N-gram 指纹隔离。最后，章节通过匿名化复合案例和三档团队配置说明清洗管线的落地路径，以及数据规模、团队资源和目标模型能力对可追溯、可抽检、可迭代清洗方案的约束。
 
 ## 关键词
 
@@ -54,13 +54,13 @@ FineWeb 项目（Penedo et al. 2024）给出了一个量化答案：针对同样
 
 ![图5-1：清洗与去污染全景流程图](../../images/part2/Yu-Chap05-Fig01.svg)
 
-*图5-1：清洗与去污染全景流程图*
+*图5-1：清洗与去污染全景流程图。来源：本书自绘；Alt text：从规则过滤、模型评分、文本标准化、去重、PII 脱敏、基准去污染到人工抽检的清洗流程图。*
 
 ### 5.2.1 第一道闸门：规则过滤
 
 规则过滤（Rule-Based Filtering）是清洗流水线的第一道防线，也是性价比最高的一关。它基于一系列可量化的启发式规则，在不需要运行任何模型的前提下，快速剔除明显低质量文档。过滤比例取决于来源质量，不能跨项目复用。
 
-**语言识别**是多语言语料库清洗的必要起点。FastText (Joulin et al. 2017) 的多语言识别模型（`lid.176.bin`，支持 176 种语言）是常用工程选择。实践中需要注意的是，置信度阈值应基于人工抽检校准；低置信度的混合语言文档（如中英夹杂的技术博客）可以保留并单独处理，而非直接丢弃。
+**语言识别**是多语言语料库清洗的必要起点。fastText (Joulin et al. 2017) 的多语言识别模型（`lid.176.bin`，支持 176 种语言）是常用工程选择。实践中需要注意的是，置信度阈值应基于人工抽检校准；低置信度的混合语言文档（如中英夹杂的技术博客）可以保留并单独处理，而非直接丢弃。
 
 **长度与字符比例过滤**是最基础的规则集。典型做法是为文档最小长度、最大长度、特殊字符占比和数字字符占比设置项目阈值。过短内容通常是导航栏或标签文字，超长文档可能是被合并的多页内容，需要分段处理；日志、代码和数据表格类内容应使用独立阈值，避免被通用文本规则误杀。
 
@@ -115,7 +115,7 @@ class HeuristicQualityFilter:
 
 规则过滤能快速过滤"明显"的低质量内容，但面对一段语法完全正确、格式也没有问题、但实质上是无意义的广告堆砌或 SEO 软文，规则过滤往往无能为力。这时需要**模型过滤（Model-Based Filtering）**——利用训练好的评分模型，对文档的语言质量进行更细粒度的判断。
 
-**困惑度过滤（Perplexity Filter）**是常见的模型过滤方法。使用 **KenLM (Heafield 2011) n-gram 语言模型**（而非神经网络模型）计算困惑度时，PPL 表示文本相对于参考模型分布的可预测程度，只能作为语言分布异常的代理指标，不能直接等同于内容质量。PPL 阈值必须绑定训练 KenLM 的语料、分词方式和目标语言：高质量新闻、百科、普通网页、乱码和广告堆砌样本会呈现不同分布，生产系统应先在人工确认样本上建立各来源基线，再用分位数或 Z-score 异常检测设置拦截水位。较低的困惑度并不总是更好；异常偏低的文本可能是高度同质化的样板内容，如格式近似固定的法律条文或商品说明，同样需要额外检查。若改用神经网络参照模型计算，相同文本的 PPL 数值分布也会改变，两者不能共用阈值。
+**困惑度过滤（Perplexity Filter）**是常见的模型过滤方法。使用 **KenLM (Heafield 2011) N-gram 语言模型**（而非神经网络模型）计算困惑度时，PPL 表示文本相对于参考模型分布的可预测程度，只能作为语言分布异常的代理指标，不能直接等同于内容质量。PPL 阈值必须绑定训练 KenLM 的语料、分词方式和目标语言：高质量新闻、百科、普通网页、乱码和广告堆砌样本会呈现不同分布，生产系统应先在人工确认样本上建立各来源基线，再用分位数或 Z-score 异常检测设置拦截水位。较低的困惑度并不总是更好；异常偏低的文本可能是高度同质化的样板内容，如格式近似固定的法律条文或商品说明，同样需要额外检查。若改用神经网络参照模型计算，相同文本的 PPL 数值分布也会改变，两者不能共用阈值。
 
 **质量分类器（Quality Classifier）**是 RefinedWeb (Penedo et al. 2023)、Dolma (Soldaini et al. 2024) 等代表性数据集采用的进阶手段（注意：Nait Saada et al. 2025 的实证研究表明，分类器过滤实质上起到的是"领域选择"而非"绝对质量"筛选的作用，需配合人工抽检验证）：用一个经过人工标注的高质量文档 vs 低质量文档数据集，微调一个 fastText 或轻量级 BERT 分类器，将质量打分做成强监督的二分类或五分类问题。这种方法在覆盖"规则和困惑度都无法发现但人类能判断"的质量问题上有显著优势，代价是需要一定量的人工标注成本来构建训练集。
 
@@ -131,13 +131,13 @@ class HeuristicQualityFilter:
 
 ### 5.2.4 文本标准化：让数据"说同一种话"
 
-在完成质量过滤之后，还有一类工作经常被忽视，但对下游 Tokenizer 和模型训练有深远影响——**文本标准化（Text Normalization）**。来自不同来源的数据往往在编码格式、标点习惯、空白字符使用等方面存在大量差异，如果不在清洗阶段统一处理，这些细节差异会被分词器（Tokenizer）识别为成千上万种"不同的 token"，不仅增大了词表压力，还会干扰模型对语义等价内容的统一表示。
+在完成质量过滤之后，还有一类工作经常被忽视，但对下游 Tokenizer 和模型训练有深远影响——**文本标准化（Text Normalization）**。来自不同来源的数据往往在编码格式、标点习惯、空白字符使用等方面存在大量差异，如果不在清洗阶段统一处理，这些细节差异会被分词器（Tokenizer）识别为成千上万种"不同的 Token"，不仅增大了词表压力，还会干扰模型对语义等价内容的统一表示。
 
 **Unicode 规范化**是最基础的一步。同一个汉字可能以 NFC（组合形式）或 NFD（分解形式）编码，导致字符级别的文本看起来一样，但实际字节序列不同，在精确去重时会被当作不同文档处理。推荐统一将所有文本归一化为 `unicodedata.normalize('NFC', text)`，这在 Python 中只需一行代码，但能消除大量来自不同操作系统和编辑器的编码差异。
 
 **全半角与标点策略**应按语种和内容类型配置。中文正文通常保留全角标点及引号层级；代码、英文和结构化字段可采用各自规范。兼容字符可按明确映射处理，但不应把所有中文标点机械转换为半角。每次规范化都应记录规则版本并保留可回滚的原文。
 
-**多余空白字符清理**包括连续空格压缩为单空格、移除行首/行尾多余空格、将 Windows 风格换行（`\r\n`）统一为 Unix 风格（`\n`）、以及清除零宽度不可见字符（如 `\u200b`、`\ufeff` BOM 标记）。这些隐形字符来自不同平台的文本粘贴和格式转换，在模型 tokenization 阶段可能产生意外的 `<unk>` token，影响训练稳定性。
+**多余空白字符清理**包括连续空格压缩为单空格、移除行首/行尾多余空格、将 Windows 风格换行（`\r\n`）统一为 Unix 风格（`\n`）、以及清除零宽度不可见字符（如 `\u200b`、`\ufeff` BOM 标记）。这些隐形字符来自不同平台的文本粘贴和格式转换，在模型 tokenization 阶段可能产生意外的 `<unk>` Token，影响训练稳定性。
 
 **繁简体处理策略**对中文大模型有特别的重要性。训练全参数的多方言中文模型时，繁体字和简体字应当共存；但若目标是一个专注于大陆简体中文的模型，建议对繁体语料进行简体转换（opencc 库可以实现高质量的繁简转换）。需注意：机械的繁简转换会丢失一些台湾、香港等地区特有的词汇和表达，对于涉及这些地区的垂直领域模型，需要谨慎处理而非一刀切简繁归一。
 
@@ -177,7 +177,7 @@ def normalize_text(text: str, to_simplified: bool = False) -> str:
 
 *代码清单5-2：文本标准化处理示意代码。生产环境应按目标语种、标点策略和繁简体策略建立可回滚配置*
 
-文本标准化虽然在单条数据上的效果不显眼，但在 TB 级语料库的整体层面，它能有效减少分词器的词表碎片化程度，降低训练集中语义等价内容的 token 表示多样性，使模型的注意力更集中于真正的语义学习而非格式差异。这是清洗管线中成本极低、收益稳定的一环，建议在任何规模的项目中都作为标配步骤纳入。
+文本标准化虽然在单条数据上的效果不显眼，但在 TB 级语料库的整体层面，它能有效减少分词器的词表碎片化程度，降低训练集中语义等价内容的 Token 表示多样性，使模型的注意力更集中于真正的语义学习而非格式差异。这是清洗管线中成本极低、收益稳定的一环，建议在任何规模的项目中都作为标配步骤纳入。
 
 
 
@@ -201,9 +201,9 @@ def normalize_text(text: str, to_simplified: bool = False) -> str:
 
 模糊去重（Fuzzy Deduplication）的目标是识别"相似度超过阈值（如 Jaccard 相似度 > 0.8）"的文档对，并从中只保留一个版本。MinHash LSH (Broder 1997; Indyk and Motwani 1998) 是目前处理 TB 级数据规模下模糊去重的工业标准算法，其核心思想是在极大降低计算量的前提下，以高概率识别出真正相似的文档对。
 
-**第一步：N-gram 分解**。将文档转化为字符级或词级 n-gram 的集合（通常使用 5-gram）。两个文档的 Jaccard 相似度定义为它们 n-gram 集合的交集与并集之比。
+**第一步：N-gram 分解**。将文档转化为字符级或词级 N-gram 的集合（通常使用 5-gram）。两个文档的 Jaccard 相似度定义为它们 N-gram 集合的交集与并集之比。
 
-**第二步：MinHash 签名压缩**。使用 k 个随机哈希函数，为每个文档的 n-gram 集合生成一个长度为 k 的 MinHash 签名向量（通常 k=128）。MinHash 的关键性质是：两个文档签名的匹配率，是它们 Jaccard 相似度的无偏估计。
+**第二步：MinHash 签名压缩**。使用 k 个随机哈希函数，为每个文档的 N-gram 集合生成一个长度为 k 的 MinHash 签名向量（通常 k=128）。MinHash 的关键性质是：两个文档签名的匹配率，是它们 Jaccard 相似度的无偏估计。
 
 **第三步：LSH 分桶**。将 128 维签名向量分成 b 个 band（每 band 含 r = 128/b 个维度）。两个文档只要在任意一个 band 内的签名完全匹配，就被放入同一个"候选桶"，后续只需对同桶内的文档对进行精确相似度计算。调节 b 和 r 可以控制实际的相似度检测阈值与召回率之间的权衡。
 
@@ -302,7 +302,7 @@ class MinHashLSH:
 
 ### 5.4.1 常见 PII 类型与危害
 
-个人可识别信息（Personally Identifiable Information，PII）是训练数据中隐藏最深、危害最滞后的一类缺陷。与噪声和重复不同，PII 的存在不会直接影响 Loss 指标或基准评测分数，但会在模型上线后形成严重的隐私泄露风险。
+个人身份识别信息（PII）是训练数据中隐藏最深、危害最滞后的一类缺陷。与噪声和重复不同，PII 的存在不会直接影响 Loss 指标或基准评测分数，但会在模型上线后形成严重的隐私泄露风险。
 
 中文训练语料中的个人信息候选包括手机号、身份证号、电子邮件地址、家庭住址和可识别自然人的姓名。密码、API Token、私钥和连接串属于凭证或秘密（secrets），不一定是 PII，但泄露后可能造成更直接的安全事故。工程上应把个人信息检测与秘密检测拆成两条管线，分别记录治理依据、处置动作和复核结果。
 
@@ -533,7 +533,7 @@ class DocumentQualityScore:
 
 ![图5-2：质量过滤漏斗与抽检闭环图](../../images/part2/Yu-Chap05-Fig02.svg)
 
-*图5-2：质量过滤漏斗与抽检闭环图*
+*图5-2：质量过滤漏斗与抽检闭环图。来源：本书自绘；Alt text：从原始语料到规则过滤、模型过滤、去重、隔离区与人工抽检反馈闭环的漏斗示意图。*
 
 每个清洗批次完成后，固定执行以下"质量快照"流程：随机抽取一批样本，由数据工程师进行人工标注（OK / 噪声 / PII 遗漏 / 误杀的高质量内容 / 近似重复漏网），统计各类错误的发生率，并追踪是哪个过滤步骤导致了该错误（误杀 or 漏检）。当某类错误率连续多个批次超过项目水位线，必须触发对应规则或模型阈值的审查和更新。这套机制将清洗管线从"一次性工程产物"转变为"持续迭代的质量引擎"。
 
@@ -543,12 +543,12 @@ class DocumentQualityScore:
 
 表5-1汇总了常见语料缺陷、检测方法、漏检代价以及推荐阈值或工具。
 
-*表5-1：常见缺陷、检测方法与代价*
+*表5-1：常见缺陷、检测方法与代价。来源：本书整理。*
 
 | 缺陷类型 | 典型表现 | 检测方法 | 漏检代价 | 推荐阈值/工具 |
 | :--- | :--- | :--- | :--- | :--- |
 | **HTML/噪声残留** | 标签如 `<div>`、CSS、JS 代码混入正文 | 特殊字符比例分位数；正则规则 | 模型输出乱码/标签 | 以人工确认样本校准项目水位 |
-| **语言错误** | 目标语言外的内容混入 | FastText 语言识别及置信度分布 | 模型学习错误语言分布 | 按目标语言和来源设置置信度水位 |
+| **语言错误** | 目标语言外的内容混入 | fastText 语言识别及置信度分布 | 模型学习错误语言分布 | 按目标语言和来源设置置信度水位 |
 | **低信息密度** | SEO 关键词堆砌、广告文案、无意义重复 | KenLM PPL 分布；质量分类器 | 模型输出空洞、凑字数文本 | 在目标语料上建立 PPL 分位数基线 |
 | **精确重复** | 相同文档被多次爬取 | SHA-256 哈希全局去重 | 模型过拟合特定内容 | 相同哈希仅保留 1 份 |
 | **近似重复** | 同一文章在不同网站转载（略有改动）| MinHash LSH（Jaccard 相似度） | "复读机"、泛化差 | 通过消融实验选择 Jaccard 判重水位 |
@@ -556,7 +556,7 @@ class DocumentQualityScore:
 | **基准污染** | 测试集题目混入训练集 | 13-gram 与评测集比对 | 评测分虚高，诚信风险 | 高重叠样本隔离并人工复核 |
 | **低词汇多样性** | Type-Token Ratio 极低（循环体文本）| TTR 分布异常 | 模型词汇使用僵化 | 按语言和内容类型设置 TTR 基线 |
 
-*表5-2：清洗动作对训练效果的影响*
+*表5-2：清洗动作对训练效果的影响。来源：本书整理。*
 
 | 清洗动作 | 不做时的典型模型症状 | 完整做时的风险缓解方向 | 成本周期 |
 | :--- | :--- | :--- | :--- |
@@ -612,11 +612,11 @@ class DocumentQualityScore:
 
 表5-3汇总了相应的对比和工程要点。
 
-*表5-3：轻量级清洗方案最小可行组合*
+*表5-3：轻量级清洗方案最小可行组合。来源：本书整理。*
 
 | 步骤 | 实现方案 | 工具 | 是否必须 |
 |:--- |:--- |:--- |:--- |
-| 语言过滤 | FastText 识别，置信度阈值按语种校准 | fasttext | 必须 |
+| 语言过滤 | fastText 识别，置信度阈值按语种校准 | fasttext | 必须 |
 | 规则过滤 | 长度、特殊字符、重复行 | 自实现 Python | 必须 |
 | 精确去重 | SHA-256 哈希全局去重 | hashlib | 必须 |
 | PII 脱敏 | 正则规则（手机/邮箱/身份证/API Key） | re | 必须 |
@@ -651,24 +651,24 @@ class DocumentQualityScore:
 
 Broder A Z (1997) On the Resemblance and Containment of Documents. In: Proceedings of the Compression and Complexity of Sequences, pp 21-29. https://doi.org/10.1109/sequen.1997.666900.
 
+Chen M, Tworek J, Jun H, Yuan Q, Pinto H P d O, Kaplan J, Edwards H, Burda Y, Joseph N, Brockman G, Ray A, Puri R, Krueger G, Petrov M, Khlaaf H, Sastry G, Mishkin P, Chan B, Gray S, Ryder N, Pavlov M, Power A, Kaiser L, Bavarian M, Winter C, Tillet P, Such F P, Cummings D, Plappert M, Chantzis F, Barnes E, Herbert-Voss A, Guss W H, Nichol A, Paino A, Tezak N, Tang J, Babuschkin I, Balaji S, Jain S, Saunders W, Hesse C, Carr A N, Leike J, Achiam J, Misra V, Morikawa E, Radford A, Knight M, Brundage M, Murati M, Mayer K, Welinder P, McGrew B, Amodei D, Sutskever I, Zaremba W (2021) Evaluating Large Language Models Trained on Code (HumanEval). arXiv preprint arXiv:2107.03374.
+
+Cobbe K, Kosaraju V, Bavarian M, Chen M, Jun H, Kaiser L, Plappert M, Tworek J, Hilton J, Nakano R, Hesse C, Schulman J (2021) Training Verifiers to Solve Math Word Problems (GSM8K). arXiv preprint arXiv:2110.14168.
+
 Heafield K (2011) KenLM: Faster and Smaller Language Model Queries. In: Proceedings of the Sixth Workshop on Statistical Machine Translation, pp 187-197.
+
+Hendrycks D, Burns C, Basart S, Zou A, Mazeika M, Song D, Steinhardt J (2021) Measuring Massive Multitask Language Understanding (MMLU). In: International Conference on Learning Representations.
 
 Honnibal M, Montani I, Van Landeghem S, Boyd A (2023) explosion/spaCy: v3.7.2: Fixes for APIs and requirements. Zenodo. <https://doi.org/10.5281/zenodo.1212303>.
 
 Indyk P, Motwani R (1998) Approximate Nearest Neighbors: Towards Removing the Curse of Dimensionality. In: Proceedings of the 30th Annual ACM Symposium on Theory of Computing, pp 604-613.
 
-Joulin A, Grave E, Bojanowski P, Douze M, Jegou H, Mikolov T (2017) FastText.zip: Compressing Text Classification Models. arXiv preprint arXiv:1612.03651.
+Joulin A, Grave E, Bojanowski P, Mikolov T (2017) Bag of Tricks for Efficient Text Classification. In: Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics, pp 427-431.
 
-Penedo G, Kydlíček H, Ben Allal L, Lozhkov A, Mitchell M, Raffel C, von Werra L, Wolf T (2024) The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale. arXiv preprint arXiv:2406.17557.
+Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) The Data-Quality Illusion: Rethinking Classifier-Based Quality Filtering for LLM Pretraining. arXiv preprint arXiv:2510.00866.
 
 Penedo G, Malartic Q, Hesslow D, Cojocaru R, Cappelli A, Alobeidli H, Pannier B, Almazrouei E, Launay J (2023) The RefinedWeb Dataset for Falcon LLM: Outperforming Curated Corpora with Web Data Only. In: Advances in Neural Information Processing Systems 36.
 
+Penedo G, Kydlíček H, Ben Allal L, Lozhkov A, Mitchell M, Raffel C, von Werra L, Wolf T (2024) The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale. arXiv preprint arXiv:2406.17557.
+
 Soldaini L, Kinney R, Bhagia A, Schwenk D, Atkinson D, Authur R, Bogin B, Chandu K, Dumas J, Elazar Y, Hofmann V, Jha A H, Kumar S, Lucy L, Lyu X, Lambert N, Magnusson I, Morrison J, Muennighoff N, Naik A, Nam C, Peters M E, Ravichander A, Richardson K, Shen Z, Strubell E, Subramani N, Tafjord O, Walsh P, Zettlemoyer L, Smith N A, Hajishirzi H, Beltagy I, Groeneveld D, Dodge J, Lo K (2024) Dolma: An Open Corpus of Three Trillion Tokens for Language Model Pretraining Research. arXiv preprint arXiv:2402.00159.
-
-Cobbe K, Kosaraju V, Bavarian M, Chen M, Jun H, Kaiser L, Plappert M, Tworek J, Hilton J, Nakano R, Hesse C, Schulman J (2021) Training Verifiers to Solve Math Word Problems (GSM8K). arXiv preprint arXiv:2110.14168.
-
-Hendrycks D, Burns C, Basart S, Zou A, Mazeika M, Song D, Steinhardt J (2021) Measuring Massive Multitask Language Understanding (MMLU). In: International Conference on Learning Representations.
-
-Chen M, Tworek J, Jun H, Yuan Q, Pinto H P d O, Kaplan J, Edwards H, Burda Y, Joseph N, Brockman G, Ray A, Puri R, Krueger G, Petrov M, Khlaaf H, Sastry G, Mishkin P, Chan B, Gray S, Ryder N, Pavlov M, Power A, Kaiser L, Bavarian M, Winter C, Tillet P, Such F P, Cummings D, Plappert M, Chantzis F, Barnes E, Herbert-Voss A, Guss W H, Nichol A, Paino A, Tezak N, Tang J, Babuschkin I, Balaji S, Jain S, Saunders W, Hesse C, Carr A N, Leike J, Achiam J, Misra V, Morikawa E, Radford A, Knight M, Brundage M, Murati M, Mayer K, Welinder P, McGrew B, Amodei D, Sutskever I, Zaremba W (2021) Evaluating Large Language Models Trained on Code (HumanEval). arXiv preprint arXiv:2107.03374.
-
-Nait Saada T, Bethune L, Klein M, Grangier D, Cuturi M, Ablin P (2025) The Data-Quality Illusion: Rethinking Classifier-Based Quality Filtering for LLM Pretraining. arXiv preprint arXiv:2510.00866.
