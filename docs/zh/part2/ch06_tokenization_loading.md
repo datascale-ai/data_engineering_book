@@ -4,7 +4,7 @@
 
 ## 摘要
 
-本章讨论清洗后的文本如何被转换为可供大模型高效训练的输入管道，覆盖分词器设计、数据格式选择、序列 Packing、多源混采、DataLoader 配置、缓存策略和分布式读取。章节首先通过匿名化复合案例说明 输入输出（input/output，I/O）瓶颈如何导致图形处理器（GPU）空转和训练成本浪费，随后比较 字节对编码（Byte Pair Encoding，BPE）、WordPiece 与 SentencePiece 的工程特性，并分析词表大小、领域词表扩充和多语言平衡对训练效率与能力分布的影响。序列化部分比较 JSON Lines（JSONL）、Parquet、Arrow、Mosaic Data Shard（MDS）、WebDataset 与内存映射文件（memmap） 等格式，强调离线分词和二进制 shard 对吞吐的作用。后半章进一步讨论 Packing、温度采样、课程学习和 Smoke Test，并给出多节点读取的 rank-aware 配置。读者应能够为不同规模的预训练任务设计稳定、可诊断、成本可控的输入管道。
+本章讨论清洗后的文本如何被转换为可供大模型高效训练的输入管道，覆盖分词器设计、数据格式选择、序列 Packing、多源混采、DataLoader 配置、缓存策略和分布式读取。章节首先通过匿名化复合案例说明 输入输出（input/output，I/O）瓶颈如何导致图形处理器（GPU）空转和训练成本浪费，随后比较 字节对编码（Byte Pair Encoding，BPE）、WordPiece 与 SentencePiece 的工程特性，并分析词表大小、领域词表扩充和多语言平衡对训练效率与能力分布的影响。序列化部分比较 JSON Lines（JSONL）、Parquet、Arrow、Mosaic Data Shard（MDS）、WebDataset 与内存映射文件（memmap） 等格式，强调离线分词和二进制 shard 对吞吐的作用。后半章进一步讨论 Packing、温度采样、课程学习和 Smoke Test，并给出多节点读取的 rank-aware 配置。不同规模的预训练任务需要稳定、可诊断、成本可控的输入管道，本章给出的配置与取舍可作为设计基线。
 
 ## 关键词
 
@@ -12,13 +12,13 @@
 
 ## 学习目标
 
-- 能够比较 BPE、WordPiece 和 SentencePiece 在大模型输入管道中的工程取舍。
-- 能够解释词表大小、领域词表扩充和多语言采样对模型训练的影响。
-- 能够选择适合预训练规模的数据格式、shard 策略和离线分词方案。
-- 能够通过 Smoke Test、GPU 利用率、I/O 监控和 Profiler 定位输入瓶颈。
-- 能够设计多节点分布式读取方案，避免重复读取、NFS 瓶颈和全局 shuffle 失效。
+- 比较 BPE、WordPiece 和 SentencePiece 在大模型输入管道中的工程取舍。
+- 解释词表大小、领域词表扩充和多语言采样对模型训练的影响。
+- 选择适合预训练规模的数据格式、Shard 策略和离线分词方案。
+- 通过 Smoke Test、GPU 利用率、I/O 监控和 Profiler 定位输入瓶颈。
+- 设计多节点分布式读取方案，避免重复读取、NFS 瓶颈和全局 shuffle 失效。
 
-## 开篇：一次"数据管线比模型慢"的训练事故
+## 开篇：一次“数据管线比模型慢”的训练事故
 
 以下为匿名化复合案例，用于说明输入管道瓶颈的排查路径；其中吞吐和利用率应在目标集群上压测，不应跨项目复用。某团队在启动中等规模基座模型预训练时，训练早期出现异常：`nvidia-smi` 显示 GPU 利用率长期低于项目基线。初步排查认为是模型配置问题，直到工程师打开 `iostat`、DataLoader wait time 和 profiler 监控，才发现磁盘 I/O 与在线分词成为瓶颈，DataLoader 追不上 GPU 的消费速度。
 
@@ -26,7 +26,7 @@
 
 这类事故的代价应按真实集群单价、暂停策略、排队时间和重处理成本重新核算。更重要的是，它完全可以在训练启动前的 smoke test 阶段被发现。
 
-这个案例说明了本章的核心命题：**数据输入管道（Input Pipeline）的效率，是预训练中最容易被低估、一旦出问题代价最高的工程环节之一。** 它处于"清洗已完成，训练还没开始"的灰色地带——既不属于数据工程的关注重点，也不属于训练系统的调优范围，结果往往被双方忽视，直到真实的算力浪费产生才被迫正视。
+这个案例说明了本章的核心命题：**数据输入管道（Input Pipeline）的效率，是预训练中最容易被低估、一旦出问题代价最高的工程环节之一。** 它处于“清洗已完成，训练还没开始”的灰色地带——既不属于数据工程的关注重点，也不属于训练系统的调优范围，结果往往被双方忽视，直到真实的算力浪费产生才被迫正视。
 
 ---
 
@@ -34,7 +34,7 @@
 
 ### 6.1.1 GPU 空转的隐性成本
 
-在大规模预训练场景下，GPU 集群的租用成本通常以小时计，且价格会因地区、供应商、实例规格和采购协议大幅波动。在这种成本结构下，"GPU 利用率"不再只是一个性能指标，而是直接换算为财务损耗的经济指标：任何由数据等待造成的低利用率，都会拉长达到同等有效训练 token 所需的时间。
+在大规模预训练场景下，GPU 集群的租用成本通常以小时计，且价格会因地区、供应商、实例规格和采购协议大幅波动。在这种成本结构下，“GPU 利用率”不再只是一个性能指标，而是直接换算为财务损耗的经济指标：任何由数据等待造成的低利用率，都会拉长达到同等有效训练 token 所需的时间。
 
 更精确的指标是 **Model FLOPS Utilization，MFU**。MFU 受模型结构、并行策略、通信拓扑、batch size、混合精度和 kernel 实现共同影响，不能用单一阈值判断好坏。如果 MFU 或 GPU utilization 长期低于项目历史基线，就需要同时排查 DataLoader wait time、存储吞吐、网络读取和在线预处理。
 
@@ -58,11 +58,11 @@
 
 ### 6.2.1 分词算法：三大流派的工程选型
 
-分词（Tokenization）是训练输入管道的起点，也是整个输入处理链路中唯一具有"不可逆"特性的环节——一旦词表和分词模型确定，就难以在不重新分词全部数据的前提下更换。因此，词表选型决策必须在正式开始大规模分词之前慎重做出。
+分词（tokenization）是训练输入管道的起点，也是整个输入处理链路中最难更改的环节——一旦词表和分词模型确定，就难以在不重新分词全部数据的前提下更换。因此，词表选型决策必须在正式开始大规模分词之前慎重做出。
 
 目前主流大模型采用的分词算法以三种为主：
 
-**BPE（Byte Pair Encoding）** (Sennrich et al. 2016) 是最广泛使用的算法，GPT 系列（包括 ChatGPT、GPT-4）均基于此。其核心思想是从字符（或字节）级别出发，反复合并出现频率最高的相邻 token 对。
+**BPE（Byte Pair Encoding）** (Sennrich et al. 2016) 是最广泛使用的算法，GPT 系列（如 GPT-3 (Brown et al. 2020)、ChatGPT、GPT-4）均基于此。其核心思想是从字符（或字节）级别出发，反复合并出现频率最高的相邻 token 对。
 
 代码清单6-1展示了 BPE 合并过程的简化伪代码。
 
@@ -86,20 +86,18 @@ BPE 的字节级变体（Byte-level BPE，如 GPT-2 的 tiktoken）通过将原�
 
 **WordPiece** 是 BERT 的分词方案，与 BPE 较为相似，但合并标准并非绝对频率，而是**基于语言模型的最大似然估计（Likelihood）**。WordPiece 在合并 $A$ 和 $B$ 时，考察的是 $\frac{P(AB)}{P(A)P(B)}$ 的得分（类似互信息）。这意味着如果 $A$ 和 $B$ 各自单独出现的概率较低，但它们一起出现的概率较高，WordPiece 会倾向于将它们合并。
 
-**OOV（Out-of-Vocabulary）危机与未登录词问题**：
-在传统的基于词级（Word-level）的旧时代分词器中，如果遇到未被记录在词表中的生僻字或罕见词，模型通常会抛出一个代表未知的 `<UNK>`（Out-of-Vocabulary）占位符。这在医学、法律等专业领域风险很高：一段含有复杂化学式的文本可能被大量 `<UNK>` 稀释。而 BPE 和 WordPiece 这种基于 Subword 的方案，在遇到未见过的单词时，会继续向下拆分为更基础的子词甚至单字母/单字节。字节级方案还可以退化到字节表示，从而减少信息被 `<UNK>` 直接替代的情况；代价是序列长度可能明显增加，且稀有字节片段的语义学习仍需要足够样本支持。
+**OOV 与未登录词问题**：在传统词级分词器中，如果遇到未记录在词表中的生僻字或罕见词，模型通常会抛出一个代表未知的 `<UNK>`（Out-of-Vocabulary）占位符。这在医学、法律等专业领域风险很高：一段含有复杂化学式的文本可能被大量 `<UNK>` 替换。BPE 和 WordPiece 等子词方案会把未见词拆分为更小的子词或字符；字节级 BPE 还可以进一步退化为字节序列，从而减少 `<UNK>` 直接替代信息的情况。代价是序列长度可能明显增加，且稀有字节片段的语义学习仍需要足够样本支持。
 
 **SentencePiece（Unigram）** (Kudo and Richardson 2018) 则是 Google 推广的方案，它不走“从小到大合并”的路线，而是“从大到小裁剪”。Unigram 从超大基础词表出发，逐步计算并删除对整体语料似然度下降最小的 token。它对中文、日文等无显式词边界的语言更为友好。
 
-对于中文大模型，推荐以 **Byte-level BPE**（tiktoken 实现）为基础方案，词表大小建议在 **64K-100K** 之间——这一区间在中文字符覆盖率（中文汉字约 5 万字，基础常用字约 3500 字）和嵌入矩阵参数量之间取得了合理平衡。词表过小（32K）会导致大量中文汉字被切分为字节级别的多个 token，严重增加序列长度；词表过大（200K+）则会使嵌入矩阵参数量过于庞大，影响训练效率。
+对于中文大模型，推荐以 **Byte-level BPE** 为基础方案（可用 Hugging Face `tokenizers` 训练，推理阶段使用 `tiktoken` 等高效实现），词表大小建议在 **64K–100K** 之间——这一区间在中文覆盖率（常用汉字约 3500 字，通用规范汉字约 8105 字）和嵌入矩阵参数量之间取得了合理平衡。词表过小（32K）会导致大量中文汉字被切分为字节级别的多个 token，严重增加序列长度；词表过大（200K+）则会使嵌入矩阵参数量过于庞大，影响训练效率。
 
 代码清单6-2展示了使用 `tiktoken` 进行离线批量分词的示意实现。
 
 
 ```python
 # 使用 tiktoken 进行离线批量分词（推荐用于预处理阶段）
-import tiktoken, json
-from pathlib import Path
+import tiktoken
 
 enc = tiktoken.get_encoding("cl100k_base")   # GPT-4 的基础 BPE 词表
 
@@ -108,7 +106,7 @@ def tokenize_document(doc: dict, max_length: int = 4096) -> dict | None:
     对单条文档进行分词，并附加元数据。
     返回 None 表示文档在分词后长度过短，不纳入训练集。
     """
-    token_ids = enc.encode(doc["text"], disallowed_special=())
+    token_ids = enc.encode(doc["text"], disallowed_special=())[:max_length]
     if len(token_ids) < 64:        # 过短文档过滤
         return None
     return {
@@ -123,19 +121,19 @@ def tokenize_document(doc: dict, max_length: int = 4096) -> dict | None:
 
 生产环境应补充分片校验、失败重试、词表版本记录和输出一致性检查。
 
-### 6.2.2 词表设计与领域适配：不只是"够用就好"
+### 6.2.2 词表设计与领域适配：不只是“够用就好”
 
-词表（Vocabulary）是分词器的核心产出，也是大模型整体架构中唯一在训练开始后几乎无法更改的组件。一旦词表确定，后续所有的数据处理、模型嵌入矩阵、输出 logit 层都与之强绑定——更换词表意味着重新分词所有训练数据、重新初始化嵌入矩阵（丢失预训练权重的嵌入部分），代价极高。因此，词表设计决策必须在整个工程启动之前完成，而不是在训练中途发现问题再回来修正。
+词表（Vocabulary）是分词器的核心产出，也是大模型整体架构中最难在训练开始后更改的组件之一。一旦词表确定，后续所有的数据处理、模型嵌入矩阵、输出 logit 层都与之强绑定——更换词表意味着重新分词所有训练数据，并重新初始化或映射嵌入矩阵，原有嵌入权重无法直接复用，代价极高。因此，词表设计决策必须在整个工程启动之前完成，而不是在训练中途发现问题再回来修正。
 
-**词表大小的权衡**是首要决策。较大的词表（如 100K 量级）能够将更多高频词和领域专业术语保留为单个 token，减少序列长度，降低 Transformer 的计算量（因为 attention 复杂度是序列长度的平方）；但更大的嵌入矩阵会增加参数量，且稀有 token 在训练中见到的样本更少，嵌入质量较低。LLaMA-3 (Grattafiori et al. 2024) 将词表从 LLaMA-2 的 32K 大幅扩展至 128K，并在技术报告中把更大的词表列为改进多语言与代码能力的重要设计之一。嵌入层新增参数可按“新增 token 数 × hidden size”估算，显存开销还取决于参数精度、是否 tied embedding 以及优化器状态，不能脱离模型配置给出固定 GB 数。
+**词表大小的权衡**是首要决策。较大的词表（如 100K 量级）能够将更多高频词和领域专业术语保留为单个 token，减少序列长度，降低 Transformer 的计算量（因为 attention 复杂度是序列长度的平方）；但更大的嵌入矩阵会增加参数量，且稀有 token 在训练中见到的样本更少，嵌入质量较低。Llama 3 (Grattafiori et al. 2024) 将词表从 Llama 2 的 32K 大幅扩展至 128K，并在技术报告中把更大的词表列为改进多语言与代码能力的重要设计之一。嵌入层新增参数可按“新增 token 数 × hidden size”估算，显存开销还取决于参数精度、是否 tied embedding 以及优化器状态，不能脱离模型配置给出固定 GB 数。
 
 **领域词表扩充（Domain Vocabulary Extension）** 是垂直领域大模型的常见需求。当基础词表对特定领域的专业术语覆盖不足时（如医学术语的分子式、法律术语的专有名称、代码语言的关键字组合），这些词会被切分为多个子 token，导致：一是序列长度增长，模型上下文窗口中能容纳的领域信息减少；二是模型需要从碎片化的 token 中重建语义，学习成本更高。
 
-领域词表扩充的常见方案是：收集目标领域的大量专业文本，统计在基础词表下分词后"切割比例最高"（即最常以多 token 表示）的词汇，选取 Top-K 词汇加入词表，并对应扩展嵌入矩阵（新增 token 的嵌入向量通常以其子 token 嵌入的均值初始化，以减少训练初期的分布偏移）。一些中文 LLaMA 衍生项目采用过在原始词表基础上新增中文汉字和词汇的策略；是否能提升中文生成质量和推理效率，需要通过目标任务的消融实验确认。
+领域词表扩充的常见方案是：收集目标领域的大量专业文本，统计在基础词表下分词后“切割比例最高”（即最常以多 token 表示）的词汇，选取 Top-K 词汇加入词表，并对应扩展嵌入矩阵（新增 token 的嵌入向量通常以其子 token 嵌入的均值初始化，以减少训练初期的分布偏移）。一些中文 Llama 衍生项目采用过在原始词表基础上新增中文汉字和词汇的策略；是否能提升中文生成质量和推理效率，需要通过目标任务的消融实验确认。
 
-**跨语言词表平衡** 对多语言基座模型（如 BLOOM、mT5、Qwen）是另一个关键挑战。若词表直接在多语言语料上联合训练，高资源语言（英文）会因其高频率占据更多词表空间，低资源语言（如泰语、阿拉伯语）的词汇被严重压缩，出现所谓"词表诅咒"（Vocabulary Curse）——这些语言的文本在模型看来是一串几乎无意义的字节碎片，导致低资源语言的理解和生成能力远低于高资源语言。
+**跨语言词表平衡**对多语言基座模型（如 BLOOM、mT5、Qwen）是另一个关键挑战。若词表直接在多语言语料上联合训练，高资源语言（英文）会因其高频率占据更多词表空间，低资源语言（如泰语、阿拉伯语）的词汇被严重压缩，出现低资源语言词表覆盖不足的问题——这些语言的文本被切分成大量碎片，模型难以从中稳定学习语义，导致低资源语言的理解和生成能力远低于高资源语言。
 
-解决方案是在训练分词器时对不同语言的语料进行**上采样均衡**：将每种目标语言的训练文本采样到大致相同的 token 数量（或使用温度参数 T=3-5），确保每种语言都获得足够的词表"席位"；同时通过 SentencePiece 的 `character_coverage=0.9999` 参数，确保每种语言的基本字符集（哪怕频率很低）都被纳入词表。这是 mT5、BLOOM 等多语言模型词表设计中的常见工程实践。
+解决方案是在训练分词器时对不同语言的语料进行**上采样均衡**：将每种目标语言的训练文本采样到大致相同的 token 数量（或使用温度参数 T=3-5），确保每种语言都获得足够的词表“席位”；同时通过较高的 `character_coverage`（如 0.9999）降低罕见字符被丢弃的概率；对于字符集差异大的语言，还需在语料配比和字符覆盖上单独验证。这是 mT5、BLOOM 等多语言模型词表设计中的常见工程实践。
 
 代码清单6-3展示了 SentencePiece 多语言词表训练的示意配置。
 
@@ -149,10 +147,10 @@ spm.SentencePieceTrainer.train(
     model_prefix="tokenizer_multilingual_100k",
     vocab_size=100_000,
     model_type="bpe",
-    character_coverage=0.9999,   # 确保每种语言基本字符集全覆盖
+    character_coverage=0.9999,   # 高字符覆盖率，减少罕见字符被丢弃
     byte_fallback=True,           # Unicode 字符不在词表时退化为字节表示
     pad_id=0, unk_id=1, bos_id=2, eos_id=3,
-    # 对小语种上采样（权重文件中指定每行的采样权重）
+    # 限制训练句数并打乱顺序以控制内存；语种配比需在输入语料层面完成
     input_sentence_size=20_000_000,
     shuffle_input_sentence=True,
 )
@@ -164,9 +162,7 @@ spm.SentencePieceTrainer.train(
 
 ### 6.2.3 数据格式与序列化：性能决定性选择
 
-数据格式的选择对 DataLoader 的吞吐量有直接的数量级级别的影响。以下是主流格式的性能与工程权衡：
-
-表6-1汇总了相应的对比和工程要点。
+数据格式的选择会直接影响 DataLoader 吞吐，某些场景下差异可达数量级。主流格式的对比见表6-1。
 
 *表6-1：数据格式、压缩与访问模式*
 
@@ -183,19 +179,19 @@ spm.SentencePieceTrainer.train(
 
 ### 6.2.4 Shard 策略与全局 Shuffle
 
-数据集应当被切分为大量等大小的 shard 文件，而不是存储为单个大文件。Shard 大小需要结合对象存储请求开销、文件系统元数据压力、单节点缓存容量和跨节点负载均衡压测决定：shard 过小会导致文件元数据（文件打开、seek）的开销占比过大；shard 过大会导致跨节点分配时的负载不均衡，且单 shard 损坏会导致更大量的数据不可用。
+数据集应当被切分为大量等大小的 shard 文件，而不是存储为单个大文件。shard 大小需要结合对象存储请求开销、文件系统元数据压力、单节点缓存容量和跨节点负载均衡压测决定：shard 过小会导致文件元数据（文件打开、seek）的开销占比过大；shard 过大会导致跨节点分配时的负载不均衡，且单 shard 损坏会导致更大量的数据不可用。
 
-Shuffle 是预训练数据准备中的另一个关键步骤。未经 shuffle 的数据按来源顺序排列，同一来源的数据集中出现，会导致模型在训练时遇到连续的"局部分布偏移"，影响 Loss 收敛的平滑性。全局 Shuffle（Global Shuffle）要求在所有 shard 之间进行随机打乱——这在单机上容易实现，但在分布式训练中需要专门的设计（MDS 格式内置支持跨 shard 的流式 shuffle 缓冲区，推荐使用）。
+Shuffle 是预训练数据准备中的另一个关键步骤。未经 shuffle 的数据按来源顺序排列，同一来源的数据连续出现，会导致模型在训练时遇到“局部分布偏移”，影响 Loss 收敛的平滑性。全局 Shuffle（Global Shuffle）要求在所有 shard 之间进行随机打乱——这在单机上容易实现，但在分布式训练中需要专门的设计（MDS 格式内置支持跨 shard 的流式 shuffle 缓冲区，推荐使用）。
 
 ---
 
 ## 6.3 Packing、Mixing 与 Curriculum 策略
 
-### 6.3.1 序列 Packing：消除 Padding 的"算力税"
+### 6.3.1 序列 Packing：消除 Padding 的“算力税”
 
-在标准的 DataLoader 实现中，一个 batch 内的所有样本被填充（Padding）到同一长度。当训练集中存在大量短文档时（如大量 QA 对、简短代码片段），Padding token 的比例可能显著升高，这意味着一部分 GPU 计算资源被浪费在对 `<pad>` token 做无效的注意力计算上。
+在标准的 DataLoader 实现中，一个 batch 内的所有样本被填充（padding）到同一长度。当训练集中存在大量短文档时（如大量 QA 对、简短代码片段），padding token 的比例可能显著升高，这意味着一部分 GPU 计算资源被浪费在对 `<pad>` token 做无效的注意力计算上。
 
-**序列 Packing（Sequence Packing）** 是解决这一问题的标准工程手段：将多个短文档拼接在同一个序列中，用特殊的 `[EOS]` token 作为文档边界，提高每个序列中的有效 token 比例。Attention Mask 中对应地在 `[EOS]` 处切断跨文档的注意力（避免文档 A 的末尾影响文档 B 的开头的 attention），保持各文档的语义独立性。
+**序列 Packing（Sequence Packing）** 是解决这一问题的标准工程手段：将多个短文档拼接在同一个序列中，用特殊的 `[EOS]` token 作为文档边界，提高每个序列中的有效 token 比例。是否切断跨文档注意力取决于实现：标准 `attention_mask` 只屏蔽 padding，若需要严格保持文档独立，应使用块对角 attention mask，或在每个文档起始处重置位置编码。
 
 代码清单6-4展示了贪心序列 Packing 的示意实现。
 
@@ -214,7 +210,9 @@ def greedy_pack_sequences(
     doc_count = 0
 
     for token_ids in token_id_lists:
-        token_ids = token_ids + [eos_token_id]   # 文档结束标记
+        if len(token_ids) >= max_seq_len:
+            token_ids = token_ids[:max_seq_len - 1]  # 超长文档截断，保留 EOS 位置
+        token_ids = token_ids + [eos_token_id]       # 文档结束标记
         if len(current_seq) + len(token_ids) > max_seq_len:
             if current_seq:
                 # 用 0 (pad) 填充到 max_seq_len
@@ -230,6 +228,14 @@ def greedy_pack_sequences(
         current_mask.extend([1] * len(token_ids))
         doc_count += 1
 
+    if current_seq:
+        pad_len = max_seq_len - len(current_seq)
+        packed.append({
+            "input_ids":      current_seq + [0] * pad_len,
+            "attention_mask": current_mask + [0] * pad_len,
+            "num_docs":       doc_count
+        })
+
     return packed
 ```
 
@@ -241,7 +247,7 @@ def greedy_pack_sequences(
 
 当训练数据来自多个异构来源（网页语料、代码、学术论文、书籍、企业数据）时，如何在训练过程中控制每种来源的采样比例，是一个直接影响模型能力分布的关键决策。
 
-最常用的方案是**温度采样（Temperature Sampling）**：将每个来源的数据量 $n_i$ 经过温度参数 $T$ 的幂次变换后，归一化为采样权重：
+最常用的方案是**温度采样（Temperature Sampling）**：将每个来源的数据量 $n_i$ 经过温度参数 $T$ 的幂次变换后，归一化为采样权重。常见混采策略的对比见表6-2。
 
 $$p_i = \frac{n_i^{1/T}}{\sum_j n_j^{1/T}}$$
 
@@ -259,9 +265,9 @@ $$p_i = \frac{n_i^{1/T}}{\sum_j n_j^{1/T}}$$
 
 ### 6.3.3 课程学习（Curriculum Learning）
 
-课程学习（Curriculum Learning）是一种在训练过程中**动态调整数据配方**的策略：模型训练的早期阶段使用更"简单"（句子更短、语言更通顺、领域更通用）的数据，随着训练进行逐步引入更长、更复杂的样本，以模拟"先易后难"的渐进式学习路径 (Bengio et al. 2009)。
+课程学习（Curriculum Learning）是一种在训练过程中**动态调整数据配方**的策略：模型训练的早期阶段使用更“简单”（句子更短、语言更通顺、领域更通用）的数据，随着训练进行逐步引入更长、更复杂的样本，以模拟“先易后难”的渐进式学习路径 (Bengio et al. 2009)。
 
-在工程实现上，课程学习的难度度量可以来自多个维度：token 序列长度（短→长）、困惑度分数（低困惑度→高困惑度）、质量层级（High→Medium→Low）。LLaMA-3 (Grattafiori et al. 2024) 的技术报告明确提到，在预训练的 Cooldown 阶段大幅提升高质量精选数据（代码、数学推理、书籍）的权重，这本质上正是一种**数据质量课程**——先用海量通用数据建立广泛的世界知识，再用高质量精选数据在最后阶段强化特定能力。
+在工程实现上，课程学习的难度度量可以来自多个维度：token 序列长度（短→长）、困惑度分数（低困惑度→高困惑度）、质量层级（Low→Medium→High）。Llama 3 (Grattafiori et al. 2024) 的技术报告明确提到，在预训练的 cooldown 阶段大幅提升高质量精选数据（代码、数学推理、书籍）的权重，这本质上正是一种**数据质量课程**——先用海量通用数据建立广泛的世界知识，再用高质量精选数据在最后阶段强化特定能力。
 
 ---
 
@@ -307,14 +313,17 @@ dataloader = DataLoader(
 
 
 ```python
-# 应对千万级小文件 IO 优化的 Memmap 二进制加载器伪代码
+# 针对大规模 Token ID 二进制文件的 Memmap 加载器示意
 import numpy as np
+import torch
+
 class MemmapDataset(torch.utils.data.Dataset):
     def __init__(self, bin_path, seq_len=4096):
         # 使用 np.memmap 映射大型二进制 .bin 文件 (Raw Token IDs)
         # 完全避免了将整个数据集加载进内存，依靠 OS 的 Page Cache 极速随机读取
         self.seq_len = seq_len
-        self.data = np.memmap(bin_path, dtype=np.uint16, mode='r')
+        # 词表超过 65535 时必须使用 uint32，否则 token ID 会溢出
+        self.data = np.memmap(bin_path, dtype=np.uint32, mode='r')
         self.total_tokens = len(self.data)
         self.num_samples = self.total_tokens // self.seq_len
 
@@ -338,53 +347,53 @@ class MemmapDataset(torch.utils.data.Dataset):
 
 *图6-1：吞吐瓶颈诊断流程图*
 
-**Step 1 - 确认 GPU 是否在等数据**：运行 `nvidia-smi dmon -s u` 监控 SM 利用率；若 SM 利用率周期性下降且 `sm_active` 间歇性接近 0，说明 GPU 可能正在等待。同时检查 MFU（Model FLOPS Utilization）和 DataLoader wait time，判断问题是否来自数据管线。
+**第一步：确认 GPU 是否在等数据**：运行 `nvidia-smi dmon -s u` 监控 SM 利用率；若 SM 利用率周期性下降且 `sm_active` 间歇性接近 0，说明 GPU 可能正在等待。同时检查 MFU（Model FLOPS Utilization）和 DataLoader wait time，判断问题是否来自数据管线。
 
-**Step 2 - 定位 I/O 层级**：运行 `iostat -x 1` 监控磁盘 I/O；如果磁盘利用率、等待时间或队列长度长期高于项目基线，说明磁盘可能是瓶颈。同时用 `top` 或 `htop` 检查 DataLoader worker 进程的 CPU 占用，若 CPU 核心长期打满，说明在线分词/解压可能是瓶颈。
+**第二步：定位 I/O 层级**：运行 `iostat -x 1` 监控磁盘 I/O；如果磁盘利用率、等待时间或队列长度长期高于项目基线，说明磁盘可能是瓶颈。同时用 `top` 或 `htop` 检查 DataLoader worker 进程的 CPU 占用，若 CPU 核心长期打满，说明在线分词/解压可能是瓶颈。
 
-**Step 3 - 检查 PCIe 传输**：使用 PyTorch 的 Profiler 记录 `cudaMemcpyH2D` 的时间占比；若 H2D 传输在 step 时间中占比异常偏高，说明 PCIe 传输可能是瓶颈，需要启用 `pin_memory` 或优化 tensor 内存布局。
+**第三步：检查 PCIe 传输**：使用 PyTorch 的 Profiler 记录 `cudaMemcpyH2D` 的时间占比；若 H2D 传输在 step 时间中占比异常偏高，说明 PCIe 传输可能是瓶颈，需要启用 `pin_memory` 或优化 tensor 内存布局。
 
 ### 6.4.3 训练前 Smoke Test：上线前 30 分钟的自动检验
 
 在正式启动长周期预训练任务之前，强烈建议执行一个简短的 **Smoke Test**——用完整的数据管线（真实 shard 文件，真实 DataLoader 配置），但只运行 100-200 步训练，专门用于检验以下指标：
 
-- **DataLoader 吞吐**：Token/s 是否达到目标值（可根据 GPU 数量和 MFU 目标预计算）
+- **DataLoader 吞吐**：tokens/s 是否达到目标值（可根据 GPU 数量和 MFU 目标预计算）
 - **GPU 利用率**：是否达到项目基线，且不存在周期性等待数据的波动
 - **Loss 初始值**：是否在合理范围内（对于 LLM，随机初始化的 Loss 约等于 ln(vocab_size)，如 vocab 为 100K 则 Loss 初始值约 11.5）
 - **无异常崩溃**：DataLoader 没有 worker crash，CUDA 没有 OOM
 
-这类 Smoke Test 可以在正式训练前暴露大量配置问题，避免开篇案例中"训练跑起来后才发现管线是瓶颈"的高代价错误。
+这类 Smoke Test 可以在正式训练前暴露大量配置问题，避免开篇案例中“训练跑起来后才发现管线是瓶颈”的高代价错误。
 
-### 6.4.4 多节点分布式读取：避免"数据孤岛"
+### 6.4.4 多节点分布式读取：避免“数据孤岛”
 
 当训练规模扩展到多机多卡（如 8 台服务器 × 8 GPU = 64 GPU）时，数据加载面临单机场景不会遇到的新挑战：**如何让所有节点高效、无冲突地读取同一个数据集，同时保证全局数据分布的正确性（不重复、不遗漏、shuffle 随机性全局一致）？**
 
-最常见的错误做法是"共享 NFS 挂载"——所有节点挂载同一个 NFS 文件系统，每个节点的 DataLoader 直接从 NFS 读取 shard。这种方案配置简单，但在大规模并发读取时，NFS 服务器很快成为带宽瓶颈，且 NFS 随机访问的延迟通常高于本地 SSD，严重影响 DataLoader 的吞吐。
+最常见的错误做法是“共享 NFS 挂载”——所有节点挂载同一个 NFS 文件系统，每个节点的 DataLoader 直接从 NFS 读取 shard。这种方案配置简单，但在大规模并发读取时，NFS 服务器很快成为带宽瓶颈，且 NFS 随机访问的延迟通常高于本地 SSD，严重影响 DataLoader 的吞吐。
 
-**推荐方案一：本地 SSD + 数据预拷贝（Data Pre-staging）**。在训练开始前，将 shard 文件预先分发（rsync 或 S3 批量下载）到每个节点的本地 NVMe SSD 上，训练期间各节点只读本地磁盘。这种方案的 I/O 性能较优，但需要额外的存储空间和预拷贝时间，耗时取决于数据量、网络带宽和拷贝并发。Shard 的分配策略推荐采用"静态分配+全局排列"：将所有 shard 按全局顺序打乱后，均匀分配给各节点（节点 0 取 shard 0, 8, 16..., 节点 1 取 shard 1, 9, 17...），确保每个节点的数据分片是全局 shuffle 后的等份。
+**推荐方案一：本地 SSD + 数据预拷贝（Data Pre-staging）**。在训练开始前，将 shard 文件预先分发（rsync 或 S3 批量下载）到每个节点的本地 NVMe SSD 上，训练期间各节点只读本地磁盘。这种方案的 I/O 性能较优，但需要额外的存储空间和预拷贝时间，耗时取决于数据量、网络带宽和拷贝并发。Shard 的分配策略推荐采用“静态分配+全局排列”：将所有 shard 按全局顺序打乱后，均匀分配给各节点（节点 0 取 shard 0, 8, 16..., 节点 1 取 shard 1, 9, 17...），确保每个节点的数据分片是全局 shuffle 后的等份。
 
-**推荐方案二：MosaicML Streaming 从 S3 流式读取**。这是近年来大型团队越来越流行的方案——数据集存放在 S3/GCS 等对象存储上，每个节点在训练期间通过 `StreamingDataset` 按需下载 shard（下载一个 shard，训练完毕后删除，再下载下一个），本地磁盘只作为缓存层（缓存大小可配置）。这种方案的优势是数据集无需预先拷贝到各节点，新节点可以立即加入训练；局限是需要稳定的对象存储读取带宽和低抖动网络，不适合 shard 极小或对延迟敏感的场景。
+**推荐方案二：MosaicML Streaming 从 S3 流式读取**。这是近年来大型团队越来越流行的方案——数据集存放在 S3/GCS 等对象存储上，每个节点在训练期间通过 `StreamingDataset` 按需下载 shard（按需下载并缓存 shard，再依据缓存上限回收），本地磁盘只作为缓存层（缓存大小可配置）。这种方案的优势是数据集无需预先拷贝到各节点，新节点可以立即加入训练；局限是需要稳定的对象存储读取带宽和低抖动网络，不适合 shard 极小或对延迟敏感的场景。
 
 代码清单6-7展示了多节点分布式训练中的 DataLoader 配置示意。
 
 
 ```python
-# 多节点分布式训练中的 DataLoader 配置
+# 多节点分布式训练中的 DataLoader 配置（假设已初始化进程组）
+import torch
 import torch.distributed as dist
-from torch.utils.data import DistributedSampler
+from torch.utils.data import DataLoader
 from streaming import StreamingDataset
 
-# 初始化分布式
-rank = dist.get_rank()
 world_size = dist.get_world_size()
+num_nodes = world_size // max(1, torch.cuda.device_count())
 
 # MosaicML Streaming：S3 流式读取，节点间自动协调 shard 分配
 dataset = StreamingDataset(
-    local=f"/nvme/cache/rank_{rank}/",     # 每节点独立的本地缓存目录
+    local="/nvme/cache/streaming/",        # 同一节点共享本地缓存目录
     remote="s3://my-bucket/pretrain_shards/",
     shuffle=True,
     shuffle_seed=42,
-    num_canonical_nodes=world_size,         # 按总节点数进行 shard 分发
+    num_canonical_nodes=num_nodes,          # 节点数，不是全局进程数
 )
 
 # 每个 rank 自动接收不重叠的 shard 子集
@@ -409,17 +418,17 @@ dataloader = DataLoader(
 
 ## 6.5 工程案例与性能优化清单
 
-### 图与案例
+### 6.5.1 输入管道分层图与迁移案例
 
-图6-2展示了相应的流程或结构。
+训练输入管道的完整分层关系见图6-2。
 
 ![图6-2：训练输入管道分层图](../../images/part2/Wang-Chap06-Fig02.svg)
 
 *图6-2：训练输入管道分层图*
 
-### 案例：从 JSONL+在线分词 到 MDS+离线分词 的迁移收益
+#### 迁移案例：从 JSONL+在线分词到 MDS+离线分词
 
-接续开篇匿名化复合案例，下面给出完成存储格式迁移后的压测对比模板。表中不写固定数值，是为了避免将某个集群的结果误读为通用收益；实际结果取决于硬件、存储、数据格式、batch size 和框架实现。
+接续开篇匿名化复合案例，下面给出完成存储格式迁移后的压测对比模板。这里不写固定数值，是为了避免将某个集群的结果误读为通用收益；实际结果取决于硬件、存储、数据格式、batch size 和框架实现。
 
 **迁移前**（JSONL.gz，HDD，在线分词）：
 
@@ -435,14 +444,14 @@ dataloader = DataLoader(
 
 **核心收益的核算方式**：比较迁移前后的端到端 tokens/s、DataLoader wait time、GPU wait time 和预处理总成本，再折算为达到同等训练 token 所需的 GPU 小时。只有在同一模型配置、同一 batch size 和同一训练目标下，迁移前后的收益才具备可比性。
 
-### 6.5.1 输入管道优化检查清单
+### 6.5.2 输入管道优化检查清单
 
 以下是一份可直接使用的输入管道优化检查清单，建议在每个新训练任务启动前逐项核对：
 
 **存储与格式**
 
 - [ ] 数据以二进制格式存储（MDS / .bin memmap），而非 JSONL
-- [ ] 存储在高速设备（NVMe SSD / 高性能网络存储），而非 HDD 或 NFS
+- [ ] 存储在高速设备（NVMe SSD / 高性能对象存储），避免将 HDD 或普通 NFS 作为高并发训练的主存储
 - [ ] Shard 大小已通过目标集群压测确定
 - [ ] 数据已完成校验和（checksum）验证，确保无损坏 shard
 
@@ -470,11 +479,13 @@ dataloader = DataLoader(
 
 ## 本章小结
 
-本章以一个匿名化复合案例说明 I/O 瓶颈如何导致 GPU 空转和成本浪费，系统建立了训练输入管道的完整技术认知。我们详细梳理了分词算法选型（BPE/SentencePiece 的工程权衡）、数据格式选择（从 JSONL 到 MDS/Arrow 的性能取舍）、Packing 策略（减少 Padding 带来的无效计算）、温度采样与课程学习的混采策略（表6-2），以及系统化的 I/O 瓶颈诊断三步法（图6-1）。附录中的"输入管道优化检查清单"可直接作为生产级预训练任务的启动前核验工具。
+本章以一个匿名化复合案例说明 I/O 瓶颈如何导致 GPU 空转和成本浪费，系统建立了训练输入管道的完整技术认知。本章梳理了分词算法选型（BPE、WordPiece 与 SentencePiece 的工程权衡）、数据格式选择（从 JSONL 到 MDS/Arrow 的性能取舍）、Packing 策略（减少 Padding 带来的无效计算）、温度采样与课程学习的混采策略（表6-2），以及系统化的 I/O 瓶颈诊断三步法（图6-1）。6.5.2 节的“输入管道优化检查清单”可直接作为生产级预训练任务的启动前核验工具。
 
-本章与第3章成本治理的视角呼应：在 GPU 算力成本极高的预训练项目中，输入管道的工程质量会直接影响有效训练时间和总预算。进入下一章，我们将视角从"如何把数据送进模型"转向"如何评价模型用这些数据学到了什么"：**第7章 数据评估、质量闭环与运营迭代**。
+本章与第3章成本治理的视角呼应：在 GPU 算力成本极高的预训练项目中，输入管道的工程质量会直接影响有效训练时间和总预算。进入下一章，我们将视角从“如何把数据送进模型”转向“如何评价模型用这些数据学到了什么”：**第7章 数据评估、质量闭环与运营迭代**。
 
 ## 参考文献
+
+Asgari E, El Kheir Y, Javaheri M A S (2025) MorphBPE: A Morpho-Aware Tokenizer Bridging Linguistic Complexity for Efficient LLM Training Across Morphologies. arXiv preprint arXiv:2502.00894.
 
 Bengio Y, Louradour J, Collobert R, Weston J (2009) Curriculum Learning. In: Proceedings of the 26th Annual International Conference on Machine Learning, pp 41-48.
 
@@ -489,5 +500,3 @@ Mosaic AI Research (2022) MosaicML Streaming. GitHub repository. <https://github
 Sennrich R, Haddow B, Birch A (2016) Neural Machine Translation of Rare Words with Subword Units (BPE). In: Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics, pp 1715-1725.
 
 Xue L, Constant N, Roberts A, Kale M, Al-Rfou R, Siddhant A, Barua A, Raffel C (2021) mT5: A Massively Multilingual Pre-trained Text-to-Text Transformer. In: Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics, pp 483-498.
-
-Asgari E, El Kheir Y, Javaheri M A S (2025) MorphBPE: A Morpho-Aware Tokenizer Bridging Linguistic Complexity for Efficient LLM Training Across Morphologies. arXiv preprint arXiv:2502.00894.
