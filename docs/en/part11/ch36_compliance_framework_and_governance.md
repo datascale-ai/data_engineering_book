@@ -1150,13 +1150,13 @@ Governance effectiveness is measured by metrics. A useful system may include:
 
 Once metrics exist, governance becomes a managed object rather than an initiative.
 
-## 36.9 Further Thinking
+## 36.8 Open Questions and Engineering Checkpoints
 
-1. In generative AI applications, what is the biggest difference between prompt compliance and traditional data masking?
-2. Why does the right to deletion test full lineage and lifecycle governance rather than single-table deletion?
-3. If an organization cannot build a full governance platform in the short term, which default guardrails should launch first?
-4. When business goals conflict with compliance requirements, how can minimum necessity and replacement fields help find a workable compromise?
-5. For cross-border, multi-region, and multi-product businesses, how can governance remain unified while allowing differentiated local rules?
+1. **Boundary between prompt compliance and traditional field masking**: Implicit exposure surfaces introduced by unstructured context inputs, multi-turn memory, and generated outputs in generative AI applications, and the design limits of corresponding detection and blocking controls.
+2. **End-to-end deletion rights and lineage consistency**: Propagating deletion requests across source tables, feature stores, training snapshots, caches, and downstream artifacts with auditable completion evidence.
+3. **Deployment priority for minimal default guardrails**: Sequencing default controls—classification metadata, non-production masking, least-privilege access, and pre-release preflight gates—when a full governance platform is not yet available.
+4. **Engineering trade-offs between business goals and minimum necessity**: Balancing utility and privacy risk through replacement fields, masking transforms, aggregated features, and purpose-scoped authorization.
+5. **Layered rule management across jurisdictions and product lines**: Maintaining a unified governance framework, data contracts, and audit semantics while enforcing differentiated regional and product-level policies.
 
 ---
 

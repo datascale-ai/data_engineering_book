@@ -10,9 +10,9 @@ This project constructs a reproducible data engineering case study around the "P
 
 R1; project practice; reproducible data engineering; data pipeline; acceptance metrics
 
-## Project Objectives and Reader Takeaways
+## Project Goals and Deliverables
 
-This project uses the "Pedagogical R1 Reasoning Data Flywheel" as its core case study. The objective is to build a closed-loop reasoning data pipeline covering Long-CoT cold start, rejection sampling, and recirculated SFT. Upon completing this chapter, readers should be able to identify the key data objects in this scenario, decompose the engineering chain, define acceptance metrics, and transfer the case methodology to comparable data engineering tasks.
+This project uses the "Pedagogical R1 Reasoning Data Flywheel" as its core case study. The objective is to build a closed-loop reasoning data pipeline covering Long-CoT cold start, rejection sampling, and recirculated SFT. The outputs include candidate traces, individual verification results, merged SFT examples, and a training manifest with the domain distribution.
 
 ## Scenario Constraints and Data Boundaries
 
@@ -88,7 +88,7 @@ OpenThoughts / GSM8K / MATH-500 / HumanEval
 
 *Listing P12-2: Process or path example*
 
-Upon completing this project, readers should understand three things. First, the key engineering objects in an R1-style system are not individual model weights but the task pool, sampled traces, verifier, rejection-sampling results, and training data manifest. Second, the reasoning data flywheel can be validated first using rule-based rewards and supervised recirculation, without entering full RL from the outset. Third, as long as the target task can construct an automatic verifier, this structure can be transferred to SQL generation, code repair, structured extraction, tool calls, or an enterprise-internal question bank.
+The task pool, sampled traces, verifier, rejection-sampling results, and training manifest make each stage auditable. Rule-based rewards and supervised feedback can test the data pipeline before full reinforcement learning begins. Adapting it to SQL generation, code repair, structured extraction, tool use, or internal question banks requires an automatic verifier suited to the target task.
 
 ## 2. Architecture Design: A Six-Component Pedagogical R1 Reasoning Data Flywheel
 
@@ -503,7 +503,7 @@ This chapter presented the Pedagogical R1 Reasoning Data Flywheel as a closed-lo
 
 The focus is a pedagogical, small-scale reasoning data engineering pipeline. It does not cover a complete reinforcement learning platform, large-scale online training, or full DeepSeek-R1 reproduction. Larger-scale, higher-risk, or stricter compliance settings require reassessment of data sources, permission status, manual review rates, operating costs, and rollback plans.
 
-As part of Part XIV, this chapter corresponds to the project-level validation of the methods presented in earlier parts. Readers can use this case alongside the data recipes of Part XIII, the platform governance chapters in the earlier sections, and the checklists in the appendix to form a closed loop from methodological understanding to engineering delivery.
+A reproducible run links the sampling configuration, verifier version, and training manifest. Claims about model improvements require a separate comparison against the base model under matched evaluation conditions.
 
 ## References
 
