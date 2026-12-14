@@ -193,5 +193,42 @@ class StudentReviewRegressionTests(unittest.TestCase):
         self.assertNotIn("第20章：Agent记忆与多轮交互数据", mkdocs)
 
 
+    def test_batch5_uses_monograph_headings(self) -> None:
+        batch5_paths = list((ROOT / "docs" / "zh" / "part12").glob("*.md"))
+        batch5_paths += list((ROOT / "docs" / "zh" / "part13").glob("*.md"))
+        forbidden = (
+            "学习目标",
+            "场景引入",
+            "开篇问题场景",
+            "篇前导读",
+            "## 阅读顺序",
+        )
+
+        for path in batch5_paths:
+            headings = [
+                line for line in path.read_text(encoding="utf-8").splitlines()
+                if line.startswith("#")
+            ]
+            for heading in headings:
+                for phrase in forbidden:
+                    self.assertNotIn(phrase, heading, f"{path} still contains {heading}")
+
+    def test_ch43_has_one_chapter_summary(self) -> None:
+        ch43 = read("docs/zh/part12/ch43_reasoning_trace_compression_data_engineering.md")
+        self.assertEqual(ch43.count("## 本章小结"), 1)
+        self.assertNotIn("## 43.10 小结", ch43)
+
+    def test_batch5_evidence_strength_is_bilingual(self) -> None:
+        zh44 = read("docs/zh/part13/ch44_pretrain_recipes.md")
+        en44 = read("docs/en/part13/ch44_pretrain_recipes.md")
+        zh47 = read("docs/zh/part13/ch47_vlm_data_recipes.md")
+        en47 = read("docs/en/part13/ch47_vlm_data_recipes.md")
+
+        self.assertIn("不能在缺少对照实验时归因于单一因素", zh44)
+        self.assertIn("cannot be attributed to a single cause", en44)
+        self.assertIn("不能只由参数规模或架构名称解释", zh47)
+        self.assertIn("cannot be explained solely by parameter count", en47)
+
+
 if __name__ == "__main__":
     unittest.main()
