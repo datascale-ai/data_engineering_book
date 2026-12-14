@@ -82,12 +82,35 @@ class StudentReviewRegressionTests(unittest.TestCase):
     def test_project_context_and_nonproduction_labels_are_preserved(self) -> None:
         p09 = read("docs/zh/part14/p09_privacy_pipeline.md")
         p10 = read("docs/zh/part14/p10_flywheel.md")
+        p12 = read("docs/zh/part14/p12_r1_reasoning_flywheel.md")
 
         self.assertIn("生产、课程教学、科研实验或公开复现环境", p09)
         self.assertIn("演示型原型", p09)
         self.assertIn("非生产示例", p09)
         self.assertIn("教学型最小参考实现", p10)
         self.assertIn("离线教学基线", p10)
+        self.assertIn("教学化 R1 推理数据飞轮", p12)
+
+
+    def test_part14_uses_monograph_style_project_framing(self) -> None:
+        index = read("docs/zh/part14/index.md")
+        project_files = sorted((ROOT / "docs/zh/part14").glob("p*.md"))
+        projects = "\\n".join(path.read_text(encoding="utf-8") for path in project_files)
+
+        self.assertIn("项目目标与交付物", index)
+        self.assertIn("验收指标", index)
+        self.assertNotIn("项目目标与读者收获", projects)
+        self.assertNotIn("实验或验收指标", projects)
+        self.assertNotIn("读者完成本章后", projects)
+        self.assertNotIn("完成本项目后，应能", projects)
+
+
+    def test_p04_is_framed_as_a_training_data_factory(self) -> None:
+        p04 = read("docs/zh/part14/p04_synthetic_textbook.md")
+
+        self.assertIn("合成数学与代码数据工厂", p04)
+        self.assertIn("课程化训练数据资产", p04)
+        self.assertNotIn("教材", p04)
 
 
     def test_mechanical_monograph_replacements_are_removed(self) -> None:
@@ -109,6 +132,89 @@ class StudentReviewRegressionTests(unittest.TestCase):
 
         self.assertIn("Ray Core 任务 API", zh)
         self.assertIn("Ray Core task API", en)
+
+    def test_batch3_uses_monograph_headings(self) -> None:
+        batch3_paths = [
+            "docs/zh/part7/index.md",
+            "docs/zh/part7/ch21_rag_pipeline.md",
+            "docs/zh/part7/ch22_multimodal_rag_visual_retrieval.md",
+            "docs/zh/part7/ch23_online_feedback_knowledge_update.md",
+            "docs/zh/part8/index.md",
+            "docs/zh/part8/ch24_dataops_flywheel_team.md",
+            "docs/zh/part8/ch25_data_versioning_experiment_tracking.md",
+            "docs/zh/part8/ch26_data_platform_observability.md",
+            "docs/zh/part9/index.md",
+            "docs/zh/part9/ch27_data_catalog_and_metadata_governance.md",
+            "docs/zh/part9/ch28_data_productization_and_data_contracts.md",
+            "docs/zh/part9/ch29_data_valuation_and_reuse.md",
+            "docs/zh/part9/ch30_internal_data_market_and_sharing_governance.md",
+        ]
+        forbidden_headings = (
+            "## 学习目标",
+            "## 本篇学习目标",
+            "## 读者前置知识",
+            "## 建议阅读顺序",
+            "## 场景引入",
+            "## 章节导读",
+        )
+
+        for path in batch3_paths:
+            content = read(path)
+            for heading in forbidden_headings:
+                self.assertNotIn(heading, content, f"{path} still contains {heading}")
+
+    def test_batch3_removes_reader_directed_checklist_labels(self) -> None:
+        ch21 = read("docs/zh/part7/ch21_rag_pipeline.md")
+        ch27 = read("docs/zh/part9/ch27_data_catalog_and_metadata_governance.md")
+
+        self.assertIn("工程检查清单", ch21)
+        self.assertNotIn("帮助读者", ch21)
+        self.assertNotIn("Checklist", ch21)
+        self.assertIn("数据资产治理检查清单", ch27)
+        self.assertNotIn("Checklist", ch27)
+
+
+    def test_batch2_uses_monograph_section_labels(self) -> None:
+        chapters = [
+            f"docs/zh/part{part}/ch{chapter:02d}_{slug}.md"
+            for part, chapter, slug in [
+                (4, 12, "sft"),
+                (4, 13, "preference"),
+                (4, 14, "qa"),
+                (5, 15, "data_synthesis"),
+                (5, 16, "distillation"),
+                (5, 17, "quality"),
+                (6, 18, "cot"),
+                (6, 19, "tool"),
+                (6, 20, "agent"),
+            ]
+        ]
+
+        for path in chapters:
+            with self.subTest(path=path):
+                text = read(path)
+                self.assertNotIn("\n## 学习目标\n", text)
+                self.assertNotIn("\n## 章前导读\n", text)
+                self.assertNotIn("\n- 能够", text)
+
+        for part in (4, 5, 6):
+            text = read(f"docs/zh/part{part}/index.md")
+            with self.subTest(part=part):
+                self.assertNotIn("## 本篇学习目标", text)
+                self.assertNotIn("## 读者前置知识", text)
+                self.assertNotIn("## 建议阅读顺序", text)
+
+        ch20 = read("docs/zh/part6/ch20_agent.md")
+        part6 = read("docs/zh/part6/index.md")
+        zh_index = read("docs/zh/index.md")
+        mkdocs = read("mkdocs.yml")
+        self.assertIn("# 第20章：Agent 记忆与多轮交互数据", ch20)
+        self.assertIn("第20章：Agent 记忆与多轮交互数据", part6)
+        self.assertIn("第20章：Agent 记忆与多轮交互数据", zh_index)
+        self.assertIn("第20章：Agent 记忆与多轮交互数据", mkdocs)
+        self.assertNotIn("第20章：Agent记忆与多轮交互数据", zh_index)
+        self.assertNotIn("第20章：Agent记忆与多轮交互数据", mkdocs)
+
 
     def test_batch4_uses_monograph_headings(self) -> None:
         batch4_paths = [
@@ -148,6 +254,56 @@ class StudentReviewRegressionTests(unittest.TestCase):
         ch34 = read("docs/zh/part10/ch34_dataops_agent.md")
         self.assertIn("数据供给异常的自动分析方法", ch34)
         self.assertNotIn("数据供给异常异常", ch34)
+
+
+    def test_batch5_uses_monograph_headings(self) -> None:
+        batch5_paths = list((ROOT / "docs" / "zh" / "part12").glob("*.md"))
+        batch5_paths += list((ROOT / "docs" / "zh" / "part13").glob("*.md"))
+        forbidden = (
+            "学习目标",
+            "场景引入",
+            "开篇问题场景",
+            "篇前导读",
+            "## 阅读顺序",
+        )
+
+        for path in batch5_paths:
+            headings = [
+                line for line in path.read_text(encoding="utf-8").splitlines()
+                if line.startswith("#")
+            ]
+            for heading in headings:
+                for phrase in forbidden:
+                    self.assertNotIn(phrase, heading, f"{path} still contains {heading}")
+
+    def test_ch43_has_one_chapter_summary(self) -> None:
+        ch43 = read("docs/zh/part12/ch43_reasoning_trace_compression_data_engineering.md")
+        self.assertEqual(ch43.count("## 本章小结"), 1)
+        self.assertNotIn("## 43.10 小结", ch43)
+
+    def test_batch5_evidence_strength_is_bilingual(self) -> None:
+        zh44 = read("docs/zh/part13/ch44_pretrain_recipes.md")
+        en44 = read("docs/en/part13/ch44_pretrain_recipes.md")
+        zh47 = read("docs/zh/part13/ch47_vlm_data_recipes.md")
+        en47 = read("docs/en/part13/ch47_vlm_data_recipes.md")
+
+        self.assertIn("不能在缺少对照实验时归因于单一因素", zh44)
+        self.assertIn("cannot be attributed to a single cause", en44)
+        self.assertIn("不能只由参数规模或架构名称解释", zh47)
+        self.assertIn("cannot be explained solely by parameter count", en47)
+
+
+    def test_appendices_and_afterword_use_monograph_style(self) -> None:
+        afterword = read("docs/zh/afterword.md")
+        appendix_g = read("docs/zh/appendix_g_datagallery_note.md")
+        appendix_h = read("docs/zh/appendix_h_mindspore_note.md")
+
+        self.assertIn("系统性技术专著", afterword)
+        self.assertNotIn("系统性教材", afterword)
+        self.assertNotIn("读者完全可以", afterword)
+        self.assertIn("https://gitcode.com/datagallery", appendix_g)
+        self.assertIn("https://www.mindspore.cn/", appendix_h)
+        self.assertIn("r2.10.0", appendix_h)
 
 
 if __name__ == "__main__":

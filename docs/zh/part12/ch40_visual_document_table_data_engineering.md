@@ -12,20 +12,18 @@
 
 ## 40.1 StructBill-CN：票据字段、业务 schema 与逻辑一致性
 
-### 40.1.1 问题范围
+### 40.1.1 技术范围
 
-本节围绕以下内容展开：
+- 中文票据与医疗费用文档在高风险、高密度和弱视觉线索条件下的数据工程约束。
+- StructBill-CN 基于 Schema 的端到端统一抽取任务及其与传统表格结构识别的差异。
+- 全局键值对、嵌套明细表和逻辑约束三类监督信号，以及“语义归属优先于物理位置”的标注原则。
+- 覆盖采集、去噪、schema 设计、层级 JSON 标注、结构校验、逻辑校验与版本切分的数据构建流水线。
+- KV-F1、Table-F1、ANLS、TEDS、ACR 与 SCVR 共同构成的端到端评测协议。
+- 评测错误归因及其向数据修复动作的映射方法。
+- 高风险文档的隐私、合规与审计要求，以及公开基准与私有生产数据的分层原则。
+- 与 VLM 数据配方、多模态 RAG 和隐私流水线的工程衔接。
 
-- 阐明中文票据与医疗费用文档构成“高风险 × 高密度 × 弱视觉线索”数据工程挑战的成因，将其与常规 OCR 任务区分开来。
-- 界定 StructBill-CN 的任务定义——基于 Schema 的端到端统一抽取（Schema-based End-to-End Unified Extraction）——及其与传统表格结构识别的差异。
-- 分析样本结构中三类监督信号——全局键值对（Key-Value）、嵌套明细表（line-item Table）与逻辑约束——的设计原理，以及“语义归属优先于物理位置”的标注原则。
-- 拆解带逻辑一致性门禁的数据构建流水线，明确采集、去噪、schema 设计、层级 JSON 标注、结构合规校验、逻辑一致性校验与版本切分各阶段的工程要点。
-- 说明多维评测协议——键值对与表格字段级 F1（KV-F1 / Table-F1）、平均归一化编辑相似度（Average Normalized Levenshtein Similarity，ANLS）、基于树编辑距离的相似度（Tree-Edit-Distance-based Similarity，TEDS）、算术一致性率（Arithmetic Consistency Rate，ACR）和 Schema 约束违反率（Schema Constraint Violation Rate，SCVR）——及其端到端评测联动机制。
-- 将评测结果中的高频错误归因到可操作的数据工程修复动作。
-- 明确高风险文档场景下的隐私、合规与审计要求，以及“公开基准 / 私有生产”分层原则。
-- 说明本节与前后章节的衔接关系，以及其对视觉语言模型（Vision-Language Model，VLM）数据配方、多模态检索增强生成（Retrieval-Augmented Generation，RAG）和隐私流水线项目的支撑方式。
-
-### 40.1.2 工程背景
+### 40.1.2 问题背景
 
 某省级医保中心的信息化团队历时两个月，基于 Qwen2.5-VL (Bai et al. 2025a) 训练了一套端到端票据抽取系统。离线评测显示，系统在测试集上的字符级相似度（ANLS）超过 92%，字段级 F1 也接近 90%。团队据此准备将系统接入结算对账流水线。
 
@@ -514,15 +512,13 @@ StructBill-CN 围绕一项具体的数据工程命题展开：**如何从图像�
 
 ## 40.2 SparseTable-Bench：稀疏表格、空单元格与结构鲁棒性
 
-### 40.2.1 问题范围
+### 40.2.1 技术范围
 
-本节围绕以下内容展开：
-
-- 解释表格结构识别（TSR）相较于 OCR 与常规文本抽取，为何必须将行列拓扑、空单元格和跨行跨列关系作为核心监督对象。
-- 解析 SparseTable-Bench（简称 STB）将每张表格组织为超文本标记语言（HyperText Markup Language，HTML）逻辑层、单元格文本语义层与边界框（Bounding Box，bbox）几何层三层同步表示的 schema 设计原理。
-- 区分 `STB-Train`、`STB-Val`、`STB-Standard-Test` 与 `STB-Mask-Stress` 四个切分各自承担的训练、开发、标准泛化与遮挡压力测试职责。
-- 分析空单元格占位缺失与文本左移如何系统性削弱传统 TSR 评测的判别力，并据此设计保留空位的标注约束。
-- 解释 TEDS 与其结构变体 TEDS-S（TEDS-Structure）在结构鲁棒性评测中的差异，并结合单元格级 bbox 区分读错内容、排错结构与错位放置三类失败模式。
+- 表格结构识别相较于 OCR 与常规文本抽取对行列拓扑、空单元格和跨行跨列关系的监督要求。
+- SparseTable-Bench 的 HTML 逻辑层、单元格文本语义层与 bbox 几何层三层同步 schema。
+- `STB-Train`、`STB-Val`、`STB-Standard-Test` 与 `STB-Mask-Stress` 的训练、开发、标准泛化和遮挡压力测试职责。
+- 空单元格占位缺失与文本左移对传统表格结构评测判别力的影响，以及保留空位的标注约束。
+- TEDS、TEDS-S 与单元格级 bbox 对内容、结构和空间错位三类失败模式的区分能力。
 
 ### 40.2.2 表格结构识别为什么需要专门 benchmark
 

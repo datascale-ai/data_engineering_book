@@ -23,11 +23,11 @@
 
 ## 内容组织
 
-第38章结合 FineWeb 与 Dolma 两个互补案例，围绕开放 Web 文本抽取、过滤去重、隐私处理、来源账本和可归因评估展开，与第二篇文本预训练数据工程和第十三篇预训练配方形成对应。
+第38章结合 FineWeb 与 Dolma 两个互补案例，围绕开放 Web 文本抽取、过滤去重、隐私处理、来源账本和可归因评估展开，并与第二篇文本预训练数据工程和第十三篇预训练配方形成方法衔接。
 
 第39章以 LAION-5B 为主线案例并以 DataComp 作为评测协议参照，讨论图文候选池、多模态筛选通道、质量评估和治理边界，承接第38章的开放 Web 来源讨论，并衔接第三篇的图文多模态数据工程。
 
-第40章结合 StructBill-CN 与 SparseTable-Bench 两个专项案例，围绕视觉文档、票据字段、表格结构和空单元格鲁棒性展开，与第三篇的光学字符识别（Optical Character Recognition，OCR）、文档理解与跨模态对齐章节相衔接。
+第40章结合 StructBill-CN 与 SparseTable-Bench 两个专项案例，围绕视觉文档、票据字段、表格结构和空单元格鲁棒性展开，并连接第三篇的光学字符识别（Optical Character Recognition，OCR）、文档理解与跨模态对齐方法。
 
 第41章结合多图表信息图与 MedImage-ToolVQA 两个专项案例，围绕视觉证据、跨图表推理、医学图像感兴趣区域（Region of Interest，ROI）和工具调用轨迹展开，衔接第六篇的 Agent 数据、第十篇的数据工程 Agent（Data Engineering Agent）和第十一篇的隐私合规。
 
