@@ -16,6 +16,7 @@
 | CI/CD | Continuous Integration / Continuous Deployment | 持续集成 / 持续部署 | 第一篇、第二篇、第八篇 |
 | CPU | Central Processing Unit | 中央处理器 | 第一篇、第二篇 |
 | CSV | Comma-Separated Values | 逗号分隔文本格式 | 第一篇 |
+| DAG | Directed Acyclic Graph | 有向无环图 | 第八篇 |
 | ETL | Extract, Transform, Load | 抽取、转换、加载 | 第一篇、第八篇 |
 | GDPR | General Data Protection Regulation | 欧盟《通用数据保护条例》 | 第一篇、第十一篇、第十四篇 |
 | GPU | Graphics Processing Unit | 图形处理器 | 第一篇、第三篇、第十篇、第十一篇 |
@@ -35,7 +36,9 @@
 | PII | Personally Identifiable Information | 个人身份识别信息 | 第二篇、第九篇、第十篇 |
 | ROI | Return on Investment | 投资回报率 | 第一篇、第八篇 |
 | SLA | Service Level Agreement | 服务级别协议 | 第一篇、第四篇、第八篇 |
-| SOPs | Standard Operating Procedures | 标准操作规程 | 第四篇、第八篇 |
+| SLI | Service Level Indicator | 服务级别指标 | 第八篇 |
+| SLO | Service Level Objective | 服务级别目标 | 第八篇 |
+| SOP | Standard Operating Procedure | 标准操作规程 | 第四篇、第七篇、第八篇 |
 | SQL | Structured Query Language | 结构化查询语言 | 第一篇、第四篇、第十一篇 |
 | TPU | Tensor Processing Unit | 张量处理器 | 第一篇 |
 | UTF-8 | 8-bit Unicode Transformation Format | 8 位 Unicode 转换格式 | 第二篇 |
@@ -45,6 +48,7 @@
 | 缩写 | 英文全称 | 中文说明 | 主要出现篇章 |
 | --- | --- | --- | --- |
 | DataOps | Data Operations | 数据运营与数据工程运维体系 | 第二篇、第八篇、第十篇 |
+| RACI | Responsible, Accountable, Consulted, Informed | 执行、问责、咨询与知会职责矩阵 | 第八篇 |
 | BPE | Byte Pair Encoding | 字节对编码 | 第一篇、第二篇、第十四篇 |
 | DOM | Document Object Model | 文档对象模型 | 第三篇、第十一篇 |
 | DVC | Data Version Control | 数据版本控制工具 / 方法 | 第一篇、第二篇、第八篇 |
@@ -94,7 +98,7 @@
 | DINO | DEtection TRansformer with Improved deNoising anchOr boxes | 一类检测模型名称，常见于 Grounding DINO | 第三篇、第十一篇 |
 | DocVQA | Document Visual Question Answering | 文档视觉问答任务 / 数据集 | 第十一篇 |
 | Grounding | Visual Grounding | 视觉定位 / 对齐任务 | 第三篇、第十篇、第十一篇 |
-| IoU | Intersection over Union | 目标检测重叠度指标 | 第三篇 |
+| IoU | Intersection over Union | 交并比 | 第三篇、第七篇 |
 | LLaVA | Large Language and Vision Assistant | 多模态大模型 / 数据格式名 | 第十篇、第十一篇 |
 | OCR | Optical Character Recognition | 光学字符识别 | 第三篇、第七篇、第十篇、第十一篇 |
 | OCR-Rich | OCR-Rich Data | 富含文字识别信息的图像 / 文档数据 | 第十一篇 |
@@ -120,6 +124,7 @@
 | P99.9 | 99.9th Percentile | 第 99.9 百分位指标 | 第二篇 |
 | RoPA | Record of Processing Activities | 处理活动记录 | 第九篇 |
 | ABAC | Attribute-Based Access Control | 基于属性的访问控制 | 第九篇、第十一篇 |
+| A2A | Agent-to-Agent | 智能体间通信 | 第十四篇、附录G |
 | MCP | Model Context Protocol | 模型上下文协议 | 第十篇、第十四篇、附录G |
 | NL2SQL | Natural Language to SQL | 自然语言到 SQL | 第十篇、第十四篇、附录G |
 | RBAC | Role-Based Access Control | 基于角色的访问控制 | 第九篇、第十一篇 |
