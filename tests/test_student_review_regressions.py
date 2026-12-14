@@ -82,12 +82,35 @@ class StudentReviewRegressionTests(unittest.TestCase):
     def test_project_context_and_nonproduction_labels_are_preserved(self) -> None:
         p09 = read("docs/zh/part14/p09_privacy_pipeline.md")
         p10 = read("docs/zh/part14/p10_flywheel.md")
+        p12 = read("docs/zh/part14/p12_r1_reasoning_flywheel.md")
 
         self.assertIn("生产、课程教学、科研实验或公开复现环境", p09)
         self.assertIn("演示型原型", p09)
         self.assertIn("非生产示例", p09)
         self.assertIn("教学型最小参考实现", p10)
         self.assertIn("离线教学基线", p10)
+        self.assertIn("教学化 R1 推理数据飞轮", p12)
+
+
+    def test_part14_uses_monograph_style_project_framing(self) -> None:
+        index = read("docs/zh/part14/index.md")
+        project_files = sorted((ROOT / "docs/zh/part14").glob("p*.md"))
+        projects = "\\n".join(path.read_text(encoding="utf-8") for path in project_files)
+
+        self.assertIn("项目目标与交付物", index)
+        self.assertIn("验收指标", index)
+        self.assertNotIn("项目目标与读者收获", projects)
+        self.assertNotIn("实验或验收指标", projects)
+        self.assertNotIn("读者完成本章后", projects)
+        self.assertNotIn("完成本项目后，应能", projects)
+
+
+    def test_p04_is_framed_as_a_training_data_factory(self) -> None:
+        p04 = read("docs/zh/part14/p04_synthetic_textbook.md")
+
+        self.assertIn("合成数学与代码数据工厂", p04)
+        self.assertIn("课程化训练数据资产", p04)
+        self.assertNotIn("教材", p04)
 
 
     def test_mechanical_monograph_replacements_are_removed(self) -> None:
