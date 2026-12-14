@@ -59,6 +59,17 @@ cd ../../project_6_prm_data
 
 Return to the P6 environment. On Windows with a legacy console encoding, set `$env:PYTHONUTF8='1'` in PowerShell before running the scripts so child processes also use UTF-8. After sampling, check `domain_distribution` in `data/processed/task_spec.json`. The sampler takes up to 24 math problems with a final answer and at least two reasoning steps, and up to 12 programming tasks with at least two tests. The reported 108 traces assume all 36 seeds are present.
 
+### Reference run for Section 14.3
+
+The independent check used Python 3.12.13 and the following training splits in file order. The download script above follows each dataset's default revision. To repeat this check, set the `revision` argument in the two `load_dataset` calls in a local copy of the downloader, using the full commit IDs below. Run the copy from the same data directory.
+
+| Dataset | Configuration | Revision | Rows |
+| --- | --- | --- | ---: |
+| [openai/gsm8k](https://huggingface.co/datasets/openai/gsm8k/tree/740312add88f781978c0658806c59bc2815b9866/main) | main | `740312add88f781978c0658806c59bc2815b9866` | 7,473 |
+| [google-research-datasets/mbpp](https://huggingface.co/datasets/google-research-datasets/mbpp/tree/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full) | full | `4bb6404fdc6cacfda99d4ac4205087b89d32030c` | 374 |
+
+The check converted the training Parquet files directly to JSONL. After running the steps below, group `data/processed/validated_traces.jsonl` by `trace_type` and count records with `validation_passed` set to true. The run produced 36 positive, 36 repair, and one negative pass (`code_605_negative`). The two additional inputs discussed in Section 14.3 were tested separately and do not enter the reported rates.
+
 ## Recommended Run Order
 
 ```bash

@@ -522,7 +522,7 @@ def reward_bucket(score: float) -> str:
         return "medium"
     if score > 0:
         return "low"
-    return "zero"
+    return "fail"
 ```
 
 *Listing P06-6: Python implementation excerpt*
@@ -759,7 +759,9 @@ A negative trajectory is designed to produce an incorrect result. A failed check
 
 ### 14.3 What the Positive Pass Rate Tells Us
 
-All 36 positive trajectories passed (`100.00%`). Of the 73 total passes, 37 came from the negative and repair groups combined. The aggregate counts do not tell us how those 37 passes were distributed between the two groups.
+The aggregate counts alone leave 37 passes unassigned after accounting for the 36 positive trajectories. A separate run with the dataset revisions listed in the project README reproduced 73 passes out of 108. Grouping `validated_traces.jsonl` by `trace_type` gave 36/36 positive passes, 36/36 repair passes, and 1/36 unexpected negative passes.
+
+The negative trace `code_605_negative` illustrates a gap in test coverage. For MBPP task 605, the mutation replaced the first `return False` in the primality check with `return None`. None of the three test inputs (13, 7, and −1010) reached that branch. An additional input of 8 yielded `False` for the reference and `None` for the mutation. Both versions incorrectly classified 9 as prime. Passing the supplied tests therefore establishes agreement on the tested inputs only.
 
 Figure P06-9 summarizes trajectory counts, validation results, and reward buckets. A correct final result still requires a separate review of intermediate steps.
 
