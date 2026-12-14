@@ -181,11 +181,11 @@ The four core observability tools — Logs, Traces, Audit Logs, and Lineage — 
 
 - INFO level: batch-level summary (how many records were processed and filtered per batch)
 - DEBUG level: per-record detailed processing trace (enabled only during troubleshooting)
-- ERROR level: processing failures and exceptions (retained permanently)
+- ERROR level: processing failures and exceptions (retained according to incident-tracing, audit, and organizational policies)
 
 **Traces**: Record the complete processing chain of a single record from pipeline entry to output, including each processing node traversed and the corresponding timestamps. Dapper's experience demonstrates that end-to-end distributed tracing is critical for locating cross-service performance bottlenecks and abnormal request paths (Sigelman et al. 2010). Unlike logs, Traces emphasize an end-to-end, cross-system perspective. On the data platform, a Trace can answer: "When did this sample enter, which processing steps did it pass through, and in which dataset version did it ultimately appear?"
 
-**Audit Logs**: Record who performed what operation on data at what time, immutably, for compliance auditing. Audit logs must be retained permanently and must contain complete operator identity information. Typical auditable events include: dataset version creation/deletion, quality standard modification, compliance review approval/rejection, and data access requests.
+**Audit Logs**: Record who performed what operation on data at what time and use tamper-evident controls to support compliance auditing. Retention periods should follow applicable law, contracts, audit purposes, and organizational policy. Operator fields may use stable, controlled identifiers that authorized identity systems can resolve, balancing accountability, access control, and data minimization. Typical auditable events include: dataset version creation/deletion, quality standard modification, compliance review approval/rejection, and data access requests.
 
 **Lineage**: As described in Chapter 25, lineage records dependency relationships between data assets. The key distinction between lineage and logs/traces is that lineage describes the static "derivation relationship," while logs and traces describe the dynamic "processing process." The lineage graph tells you "which data sources were used to produce dataset v2.3"; a trace tells you "what processing steps this specific sample went through."
 
@@ -197,7 +197,7 @@ Table 26-3 summarizes the corresponding comparison and engineering consideration
 |------|---------|------------|-------------|
 | Logs | Processing-event details | Real-time | Fault investigation, filter-reason analysis |
 | Traces | End-to-end path of a single record | Real-time | Data traceability, performance analysis |
-| Audit logs | User operation events | Real-time, retained permanently | Compliance auditing, accountability tracing |
+| Audit logs | User operation events | Real-time, retained according to audit and compliance policy | Compliance auditing, accountability tracing |
 | Lineage | Data asset dependency relationships | Updated on each version change | Impact analysis, root-cause identification |
 
 The way these four types of information are combined determines the ceiling of observability. Logs are best suited for explaining what happened within a single processing step; traces for explaining what path a single sample took; audit logs for explaining who performed what operation; lineage for explaining how data assets depend on one another. If a team retains only logs, the blast radius of an incident is still difficult to assess; if only lineage is available without logs, dependency relationships are known but specific processing details are not; without audit logs, questions about permissions, accountability, and compliance cannot be answered.
