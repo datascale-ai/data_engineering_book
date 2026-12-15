@@ -497,7 +497,7 @@ def render_list(lines: list[str], ordered: bool) -> str:
     return "\n".join(rendered)
 
 
-def render_heading(line: str) -> str:
+def render_heading(line: str, source_file: Path | None = None) -> str:
     match = re.match(r"^(#{1,6})\s+(.*)$", line.strip())
     if not match:
         return inline_to_latex(line)
@@ -560,7 +560,7 @@ def markdown_to_latex(text: str, source_file: Path, assets: AssetManager, stats:
             continue
 
         if re.match(r"^#{1,6}\s+", stripped):
-            out.append(render_heading(stripped))
+            out.append(render_heading(stripped, source_file))
             i += 1
             continue
 

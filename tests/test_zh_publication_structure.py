@@ -118,6 +118,64 @@ class ChinesePublicationStructureTest(unittest.TestCase):
         self.assertIn(r"\renewcommand{\@pnumwidth}{3em}", preamble)
         self.assertIn(r"\renewcommand{\@tocrmarg}{4em}", preamble)
 
+    def test_ustc_toc_stops_at_numbered_section_level(self):
+        preamble = ustc_export.ustc_preamble(zh_export.ExportStats())
+
+        self.assertIn(r"\setcounter{tocdepth}{1}", preamble)
+        self.assertNotIn(r"\setcounter{tocdepth}{2}", preamble)
+
+    def test_ustc_toc_excludes_unnumbered_functional_headings(self):
+        numbered_headings = (
+            (
+                "## 17.1 为什么合成数据可能削弱模型能力",
+                ROOT / "docs/zh/part5/ch17_quality.md",
+            ),
+            ("## 1. 背景与目标", ROOT / "docs/zh/part14/p01_mini_c4.md"),
+            (
+                "## A.1 使用说明",
+                ROOT / "docs/zh/appendix_a_tools_and_frameworks_quick_reference.md",
+            ),
+        )
+        functional_headings = (
+            "## 摘要",
+            "## 关键词",
+            "## 问题范围",
+            "## 本章小结",
+            "## 参考文献",
+            "## 本篇定位",
+        )
+
+        for heading, source_file in numbered_headings:
+            self.assertIn(
+                r"\addcontentsline{toc}{section}",
+                ustc_export.ustc_render_heading(heading, source_file),
+            )
+        for heading in functional_headings:
+            rendered = ustc_export.ustc_render_heading(
+                heading,
+                ROOT / "docs/zh/part5/ch17_quality.md",
+            )
+            self.assertIn(r"\ustcsection", rendered)
+            self.assertNotIn(r"\addcontentsline", rendered)
+
+        chapter_template = ustc_export.ustc_render_heading(
+            "## 1. 基本信息",
+            ROOT / "docs/zh/part11/ch36_compliance_framework_and_governance.md",
+        )
+        self.assertIn(r"\ustcsection", chapter_template)
+        self.assertNotIn(r"\addcontentsline", chapter_template)
+
+    def test_ustc_afterword_uses_only_the_formal_chapter_title(self):
+        afterword = zh_export.NavItem(title="卷末：后记", path="afterword.md", level=1)
+        chapter = zh_export.NavItem(
+            title="第 17 章：合成数据质量控制与模型坍缩",
+            path="part5/ch17_synthetic_data_risks.md",
+            level=1,
+        )
+
+        self.assertEqual(ustc_export.ustc_render_source_header(afterword), "")
+        self.assertIn("第 17 章", ustc_export.ustc_render_source_header(chapter))
+
     def test_ustc_submission_includes_complete_front_matter_in_publication_order(self):
         nav_items = zh_export.flatten_nav(zh_export.find_zh_nav(self.config))
 
