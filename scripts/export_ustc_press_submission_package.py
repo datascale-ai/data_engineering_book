@@ -118,13 +118,28 @@ def ustc_render_table(lines: list[str], stats: zh_latex.ExportStats) -> str:
     return "\n".join(rendered)
 
 
-def ustc_render_heading(line: str) -> str:
+def ustc_render_heading(line: str, source_file: Path | None = None) -> str:
     match = re.match(r"^(#{1,6})\s+(.*)$", line.strip())
     if not match:
         return ustc_inline_to_latex(line)
     level = len(match.group(1))
-    title = ustc_inline_to_latex(match.group(2).strip())
-    toc_titles = {1: "chapter", 2: "section", 3: "subsection"}
+    raw_title = match.group(2).strip()
+    title = ustc_inline_to_latex(raw_title)
+    source_path = ""
+    if source_file is not None:
+        try:
+            source_path = source_file.relative_to(zh_latex.DOCS_ZH).as_posix()
+        except ValueError:
+            source_path = source_file.as_posix()
+    numbered_section = bool(
+        (re.fullmatch(r"part\d+/ch[^/]+\.md", source_path) and re.match(r"^\d+\.\d+(?:\s|$)", raw_title))
+        or (re.fullmatch(r"part14/p[^/]+\.md", source_path) and re.match(r"^\d+\.(?:\s|$)", raw_title))
+        or (
+            re.fullmatch(r"appendix_[a-h]_[^/]+\.md", source_path)
+            and re.match(r"^[A-H]\.\d+(?:\s|$)", raw_title)
+        )
+    )
+    toc_level = "chapter" if level == 1 else "section" if level == 2 and numbered_section else None
     macros = {
         1: "ustcchapter",
         2: "ustcsection",
@@ -136,12 +151,12 @@ def ustc_render_heading(line: str) -> str:
     macro = macros[level]
     needed_space = "8" if level == 1 else "5" if level == 2 else "4"
     block = [rf"\Needspace{{{needed_space}\baselineskip}}"]
-    if level in toc_titles:
+    if toc_level is not None:
         block.extend(
             [
                 r"\phantomsection",
                 rf"\{macro}{{{title}}}",
-                rf"\addcontentsline{{toc}}{{{toc_titles[level]}}}{{{title}}}",
+                rf"\addcontentsline{{toc}}{{{toc_level}}}{{{title}}}",
             ]
         )
         if level == 1:
@@ -152,6 +167,8 @@ def ustc_render_heading(line: str) -> str:
 
 
 def ustc_render_source_header(item: zh_latex.NavItem) -> str:
+    if item.path == "afterword.md":
+        return ""
     header = ustc_inline_to_latex(item.title)
     return r"\noindent\parbox{\textwidth}{\small\textsf{\RaggedRight " + header + r"}}\par\vspace{1.5mm}"
 
@@ -287,6 +304,7 @@ def ustc_preamble(stats: zh_latex.ExportStats) -> str:
 \linespread{{1.18}}
 \captionsetup{{font=small,labelformat=empty}}
 \sloppy
+\setcounter{{tocdepth}}{{1}}
 \makeatletter
 \renewcommand{{\@pnumwidth}}{{3em}}
 \renewcommand{{\@tocrmarg}}{{4em}}

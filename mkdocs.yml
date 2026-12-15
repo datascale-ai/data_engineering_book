@@ -190,7 +190,7 @@ plugins:
                 - 附录F：术语表与正文索引: appendix_f_terminology_and_chinese_english_mapping.md
                 - 附录G：DataGallery 开源生态与复现说明: appendix_g_datagallery_note.md
                 - 附录H：MindSpore 技术附录与致谢: appendix_h_mindspore_note.md
-            - 卷末：后记与使用说明: afterword.md
+            - 卷末：后记: afterword.md
         - locale: en
           name: English
           build: true
@@ -316,7 +316,7 @@ plugins:
                 - "Appendix F: Glossary and Book Index": appendix_f_terminology_and_chinese_english_mapping.md
                 - "Appendix G: DataGallery Open-source Ecosystem and Reproduction Notes": appendix_g_datagallery_note.md
                 - "Appendix H: MindSpore Technical Appendix and Acknowledgments": appendix_h_mindspore_note.md
-            - "Closing Volume: Afterword and User Guide": afterword.md
+            - "Closing Volume: Afterword": afterword.md
         - locale: ja
           name: 日本語
           build: true
