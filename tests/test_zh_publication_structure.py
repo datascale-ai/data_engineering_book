@@ -118,6 +118,46 @@ class ChinesePublicationStructureTest(unittest.TestCase):
         self.assertIn(r"\renewcommand{\@pnumwidth}{3em}", preamble)
         self.assertIn(r"\renewcommand{\@tocrmarg}{4em}", preamble)
 
+    def test_ustc_submission_includes_complete_front_matter_in_publication_order(self):
+        nav_items = zh_export.flatten_nav(zh_export.find_zh_nav(self.config))
+
+        paths = [item.path for item in ustc_export.submission_items(nav_items)]
+        body_start = paths.index("part1/index.md")
+
+        self.assertEqual(
+            paths[:body_start],
+            [
+                "author_affiliations.md",
+                "online_resources.md",
+                "preface.md",
+                "acknowledgments.md",
+                "competing_interests.md",
+                "ethics_approval.md",
+                "contributors.md",
+                "abbreviations.md",
+            ],
+        )
+
+    def test_ustc_contents_follows_ethics_and_precedes_contributors_and_abbreviations(self):
+        paths = [
+            Path("01-author-affiliations.tex"),
+            Path("02-online-resources.tex"),
+            Path("03-preface.tex"),
+            Path("04-acknowledgments.tex"),
+            Path("05-competing-interests.tex"),
+            Path("06-ethics-approval.tex"),
+            Path("07-contributors.tex"),
+            Path("08-abbreviations.tex"),
+            Path("09-part1-index.tex"),
+        ]
+
+        wrapper = ustc_export.build_wrapper(paths, zh_export.ExportStats())
+
+        self.assertLess(wrapper.index("06-ethics-approval.tex"), wrapper.index(r"\tableofcontents"))
+        self.assertLess(wrapper.index(r"\tableofcontents"), wrapper.index("07-contributors.tex"))
+        self.assertLess(wrapper.index("07-contributors.tex"), wrapper.index("08-abbreviations.tex"))
+        self.assertLess(wrapper.index("08-abbreviations.tex"), wrapper.index(r"\mainmatter"))
+
     def test_publication_captions_are_centered_in_chinese_latex(self):
         stats = zh_export.ExportStats()
         assets = zh_export.AssetManager(ROOT / "output" / "test-caption-assets", stats)
