@@ -1,8 +1,11 @@
 from pathlib import Path
+import sys
 import unittest
 
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from scripts import final_publication_audit, publish_lint
 
 
 def read(relative_path: str) -> str:
@@ -118,9 +121,9 @@ class StudentReviewRegressionTests(unittest.TestCase):
         appendix_f = read("docs/zh/appendix_f_terminology_and_chinese_english_mapping.md")
         ch41 = read("docs/zh/part12/ch41_visual_reasoning_tool_data_engineering.md")
 
-        self.assertIn("教学复现、内部交接与公开复现", appendix_a)
+        self.assertIn("工具调研记录至少应包含表 A-1 所列字段", appendix_a)
         self.assertNotIn("后续流程明确区分", appendix_a)
-        self.assertIn("研究人员、授课教师与工程团队", appendix_f)
+        self.assertIn("本附录收录全书反复出现", appendix_f)
         self.assertNotIn("研究学者", appendix_f)
         self.assertNotIn("示意性示例", ch41)
         self.assertNotIn("示意示例", ch41)
@@ -319,8 +322,8 @@ class StudentReviewRegressionTests(unittest.TestCase):
         self.assertIn("项目四：合成数学与代码数据工厂", mkdocs)
         self.assertNotIn("项目四：合成数学与代码教材工厂", zh_index)
         self.assertNotIn("项目四：合成数学与代码教材工厂", mkdocs)
-        self.assertIn("附录 D：论文到工程化转换指南", zh_index)
-        self.assertIn("附录 D：论文到工程化转换指南", mkdocs)
+        self.assertIn("附录D：研究成果复现与工程交付指南", zh_index)
+        self.assertIn("附录D：研究成果复现与工程交付指南", mkdocs)
 
         final_title = "Removing Noise, not Finding Gold: Quality Filtering for Large-Scale Pretraining"
         old_title = "The Data-Quality Illusion: Rethinking Classifier-Based Quality Filtering for LLM Pretraining"
@@ -348,6 +351,66 @@ class StudentReviewRegressionTests(unittest.TestCase):
         ]
         for path in paths:
             self.assertNotIn("值得注意的是", read(path), path)
+
+    def test_chinese_chapter_titles_use_consistent_punctuation(self) -> None:
+        mkdocs = read("mkdocs.yml")
+        zh_index = read("docs/zh/index.md")
+        for chapter in range(1, 49):
+            path = next((ROOT / "docs" / "zh").glob(f"part*/ch{chapter:02d}_*.md"))
+            h1 = path.read_text(encoding="utf-8").splitlines()[0]
+            expected_prefix = f"# 第{chapter}章："
+            self.assertTrue(h1.startswith(expected_prefix), f"{path} uses {h1}")
+            self.assertIn(h1.removeprefix("# "), mkdocs)
+            self.assertIn(h1.removeprefix("# "), zh_index)
+
+    def test_project_14_front_matter_matches_the_bilingual_project_template(self) -> None:
+        zh = read("docs/zh/part14/p14_video_generation.md")
+        en = read("docs/en/part14/p14_video_generation.md")
+
+        zh_markers = [
+            "## 摘要",
+            "## 关键词",
+            "## 项目目标与交付物",
+            "## 场景约束与数据边界",
+            "## 1. 背景与目标",
+            "## 2. 架构设计",
+        ]
+        en_markers = [
+            "## Abstract",
+            "## Keywords",
+            "## Project Goals and Deliverables",
+            "## Scenario Constraints and Data Boundaries",
+            "## 1. Background and Objectives",
+            "## 2. Architecture Design",
+        ]
+        self.assertEqual([zh.find(marker) for marker in zh_markers], sorted(zh.find(marker) for marker in zh_markers))
+        self.assertEqual([en.find(marker) for marker in en_markers], sorted(en.find(marker) for marker in en_markers))
+        self.assertNotIn("Reader Outcomes", en)
+        self.assertEqual(en.count("## Keywords"), 1)
+        self.assertNotIn("## 架构决策", zh)
+        self.assertNotIn("## Architectural Decisions", en)
+        self.assertIn("不覆盖完整的商业版权管理或大规模视频平台建设", zh)
+
+        p11_en = read("docs/en/part14/p11_mini_deepseek.md")
+        self.assertNotIn("Upon completing this chapter", p11_en)
+
+    def test_final_audit_requires_references_only_for_chapters_and_projects(self) -> None:
+        chapter = ROOT / "docs/zh/part1/ch01_data_change.md"
+        project = ROOT / "docs/zh/part14/p01_mini_c4.md"
+        appendix = ROOT / "docs/zh/appendix_g_datagallery_note.md"
+        sourced_appendix = ROOT / "docs/zh/appendix_h_mindspore_note.md"
+
+        self.assertTrue(final_publication_audit.requires_references(chapter))
+        self.assertTrue(final_publication_audit.requires_references(project))
+        self.assertFalse(final_publication_audit.requires_references(appendix))
+        self.assertTrue(final_publication_audit.requires_references(sourced_appendix))
+
+    def test_publish_lint_accepts_numbered_project_case_sections(self) -> None:
+        report = publish_lint.lint_file(ROOT / "docs/zh/part14/p14_video_generation.md")
+        structural_kinds = {kind for kind, _ in publish_lint.PROJECT_CASE_TERMS}
+        findings = [issue.kind for issue in report.issues if issue.kind in structural_kinds]
+
+        self.assertEqual(findings, [])
 
 
 if __name__ == "__main__":

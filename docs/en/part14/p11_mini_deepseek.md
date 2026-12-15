@@ -10,9 +10,9 @@ This project builds a reproducible data engineering case study around "Mini-Deep
 
 Mini-DeepSeek; project practice; reproducible data engineering; data pipeline; acceptance criteria
 
-## Project Objectives and Reader Outcomes
+## Project Goals and Deliverables
 
-This project uses "Mini-DeepSeek Pre-Training Reproduction" as its core case study, with the goal of reproducing the key engineering stages of an open-source LLM pre-training data recipe using small-scale resources. Upon completing this chapter, readers should be able to identify the critical data objects in this scenario, decompose the engineering pipeline, set acceptance criteria, and transfer the case methodology to comparable data engineering tasks.
+This project uses "Mini-DeepSeek Pre-Training Reproduction" as its core case study and reproduces the key engineering stages of an open-source LLM pre-training data recipe using small-scale resources. The deliverables identify the critical data objects, decompose the engineering pipeline, define acceptance criteria, and state the conditions under which the case methodology can be transferred to comparable data engineering tasks.
 
 ## Scenario Constraints and Data Boundaries
 

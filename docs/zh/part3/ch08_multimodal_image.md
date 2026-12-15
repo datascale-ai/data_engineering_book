@@ -1,4 +1,4 @@
-# 第8章 图文对数据工程
+# 第8章：图文对数据工程
 
 <div class="chapter-authors">於俊；王柯；王聪</div>
 

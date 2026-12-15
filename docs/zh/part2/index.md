@@ -30,9 +30,9 @@
 
 ## 本篇目录
 
-- [第4章 数据源、采集与版权](ch04_data_sources.md)
-- [第5章 清洗、去重与去污染](ch05_cleaning_dedup.md)
-- [第6章 分词、序列化与高效加载](ch06_tokenization_loading.md)
-- [第7章 数据评估、质量闭环与运营迭代](ch07_data_operations.md)
+- [第4章：数据源、采集与版权](ch04_data_sources.md)
+- [第5章：清洗、去重与去污染](ch05_cleaning_dedup.md)
+- [第6章：分词、序列化与高效加载](ch06_tokenization_loading.md)
+- [第7章：数据评估、质量闭环与运营迭代](ch07_data_operations.md)
 
 第4至第7章依次对应来源治理、清洗与去污染、训练输入组织以及质量运营闭环。第7章给出的评估与运营框架也可作为第4至第6章各处理环节的验收接口。

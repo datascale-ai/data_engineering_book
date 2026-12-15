@@ -111,6 +111,11 @@ def book_files() -> list[Path]:
     return files
 
 
+def requires_references(path: Path) -> bool:
+    """Return whether a manuscript unit is expected to end with references."""
+    return path.name != "appendix_g_datagallery_note.md"
+
+
 def title_of(path: Path) -> str:
     for line in read_text(path).splitlines():
         if line.startswith("# "):
@@ -383,7 +388,7 @@ def main() -> int:
     missing_reference_files = [
         rel(path)
         for path in files
-        if not extract_references(path)
+        if requires_references(path) and not extract_references(path)
     ]
     broken_figures = [row for row in figures if not row.exists]
 

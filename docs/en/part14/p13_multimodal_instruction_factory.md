@@ -10,9 +10,9 @@ This project builds a reproducible data-engineering case around a "multimodal in
 
 multimodal instruction factory; practical project; reproducible data engineering; data pipeline; acceptance metrics
 
-## Project Goals and Reader Outcomes
+## Project Goals and Deliverables
 
-This project uses the multimodal instruction factory as its core case. The goal is to build a multimodal instruction production chain covering images, text, OCR, charts, and dialogue tasks. After completing this chapter, readers should be able to identify the key data objects in this scenario, decompose the engineering pipeline, set acceptance metrics, and transfer the same approach to adjacent data-engineering tasks.
+The project deliverable is a traceable multimodal instruction production chain covering images, text, OCR, charts, and dialogue tasks. Acceptance requires tracing the question-answer pairs generated from a seed image, explaining why each pair passes or fails filtering, and verifying image references and conversation formats in the exported dataset.
 
 ## Scenario Constraints and Data Boundaries
 

@@ -56,13 +56,13 @@ TABLE_CAPTION_RE = re.compile(r"^\*表\s+P?\d{1,2}-\d+：", re.M)
 PROJECT_CASE_TERMS = [
     ("project-goal", r"项目目标"),
     ("scenario-boundary", r"场景约束|数据边界"),
-    ("architecture", r"架构决策"),
+    ("architecture", r"架构决策|架构设计"),
     ("schema-flow", r"样本\s*schema|数据流"),
-    ("implementation", r"核心实现"),
-    ("metrics", r"验收指标|实验指标"),
+    ("implementation", r"核心实现|分步实现|工程运行"),
+    ("metrics", r"验收指标|实验指标|质量验收"),
     ("risk-compliance", r"成本|风险|合规边界"),
-    ("failure-mode", r"常见失败模式"),
-    ("reproducibility", r"可复现资源"),
+    ("failure-mode", r"常见失败模式|常见故障"),
+    ("reproducibility", r"可复现资源|交付物目录|版本冻结"),
 ]
 
 

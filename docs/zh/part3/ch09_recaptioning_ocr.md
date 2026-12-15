@@ -1,4 +1,4 @@
-# 第9章 重标注与文档理解
+# 第9章：重标注与文档理解
 
 <div class="chapter-authors">於俊；王柯；王聪</div>
 
