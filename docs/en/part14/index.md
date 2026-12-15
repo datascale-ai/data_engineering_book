@@ -47,3 +47,7 @@ Readers seeking a comprehensive engineering perspective may read in sequence fro
 Readers approaching by task may locate the relevant capability first: for pre-training and web corpora, read P01 and P11; for domain SFT, read P02; for multimodal and visual data, read P03, P05, P13, and P14; for reasoning and process supervision, read P06 and P12; for Agent and enterprise applications, read P07 and P15; for platform governance and compliance, read P08, P09, and P10.
 
 Readers implementing a course or team boot camp are advised to select P01, P02, P05, P08, P09, P12, and P15 to form a tiered lab bundle, and to use the environment, cost, and delivery checklists in the appendices for acceptance testing.
+
+## Companion Appendices
+
+Estimate project resources with [Appendix C: Cost Estimation and Resource Templates](../appendix_c_cost_estimation_and_resource_templates.md), and use [Appendix D: Reproducing Research and Delivering Engineering Artifacts](../appendix_d_paper_to_implementation_guide.md) to review reproduction and handoff for P11–P15. General troubleshooting is covered in [Appendix E: Data-Engineering Failure Diagnosis and Troubleshooting Manual](../appendix_e_common_bug_debugging_manual.md). Project 9 connects to [Appendix B](../appendix_b_compliance_and_release_checklist.md), and Project 15 to [Appendix G: DataGallery Open-source Ecosystem and Reproduction Notes](../appendix_g_datagallery_note.md).

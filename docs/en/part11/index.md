@@ -34,3 +34,7 @@ Chapter 36 discusses data compliance frameworks and governance, focusing on clas
 
 - Start with Chapter 36 to understand data classification, usage constraints, audit closure, and governance responsibilities.
 - Then read Chapter 37 to learn how federated learning, differential privacy, and privacy-enhancing technologies are implemented in engineering practice.
+
+## Companion Appendices
+
+Use [Appendix B: Compliance and Release Checklist](../appendix_b_compliance_and_release_checklist.md) to turn the governance principles in this part into ingestion, evaluation, release, and operation gates. Concept boundaries appear in [Appendix F: Glossary and Book Index](../appendix_f_terminology_and_chinese_english_mapping.md), and incident investigation in [Appendix E: Data-Engineering Failure Diagnosis and Troubleshooting Manual](../appendix_e_common_bug_debugging_manual.md).

@@ -17,6 +17,8 @@
 - 为数据平台设计可观测指标、告警规则、归因路径和运维边界。
 - 判断一个数据团队是否具备持续交付、持续复查和持续改进能力。
 
+配套工具可结合[附录A：工具与框架速查表](../appendix_a_tools_and_frameworks_quick_reference.md)进行选型核验，平台建设与运行成本可使用[附录C：成本估算与资源模板](../appendix_c_cost_estimation_and_resource_templates.md)测算，故障定位与复盘则可查阅[附录E：数据工程故障诊断与排查手册](../appendix_e_common_bug_debugging_manual.md)。
+
 ## 前置概念
 
 本篇以[第一篇](../part1/index.md)的数据生命周期框架和第二至第七篇定义的主要数据对象为基础，重点讨论组织协作、版本治理和异常处置。

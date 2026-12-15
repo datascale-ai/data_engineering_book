@@ -47,3 +47,7 @@ P11–P15 对应开源模型数据配方、推理飞轮、多模态指令、视�
 按任务复用时，可先定位对应能力：预训练与网页语料读 P01 和 P11；领域 SFT 读 P02；多模态与视觉数据读 P03、P05、P13 和 P14；推理与过程监督读 P06 和 P12；Agent 与企业应用读 P07 和 P15；平台治理与合规读 P08、P09 和 P10。
 
 团队内部培训或联合实验场景可选择 P01、P02、P05、P08、P09、P12 和 P15 组成分层实验包，并结合附录中的环境、成本和交付检查清单进行验收。
+
+## 配套附录
+
+项目资源测算可用[附录C：成本估算与资源模板](../appendix_c_cost_estimation_and_resource_templates.md)，P11–P15 的研究复现和交付可对照[附录D：研究成果复现与工程交付指南](../appendix_d_paper_to_implementation_guide.md)，通用故障定位见[附录E：数据工程故障诊断与排查手册](../appendix_e_common_bug_debugging_manual.md)。项目九与[附录B](../appendix_b_compliance_and_release_checklist.md)衔接，项目十五与[附录G：DataGallery 开源生态与复现说明](../appendix_g_datagallery_note.md)衔接。

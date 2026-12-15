@@ -1,324 +1,179 @@
 # Appendix B: Compliance and Release Checklist
 
-## B.1 Purpose of This Appendix
+## B.1 How to Use This Appendix
 
-This appendix focuses on the checkpoints that determine whether a dataset can continue moving downstream. It is not a collection of abstract compliance slogans. It asks concrete engineering questions: can a batch of data enter annotation, enter training, be released externally, support a course experiment, or connect to an online system?
+This appendix converts provenance, privacy, security, and release requirements into evidence-bearing engineering gates for ingestion, processing, training and evaluation, system launch, and public release. It does not replace legal advice. Personal information, important data, cross-border transfers, regulated sectors, and third-party permissions require review by the responsible organizational functions.
 
-In large-model data engineering, the most dangerous situation is often not that nobody has heard of a relevant regulation. It is that the team gradually treats compliance as an approval form to be completed at the end of the project. In reality, compliance and release checks must run through the data lifecycle. Unclear sources, ambiguous authorization, unstable anonymization, evaluation contamination, missing resource statements, and overexposed teaching environments are all much more expensive to fix late than early.
+It operationalizes the governance methods in Part XI and can be used to check release conditions for the specialized datasets in Part XII and the privacy artifacts in Project 9 of Part XIV.
 
-This appendix therefore does not provide legal advice, medical advice, financial or investment advice, nor does it constitute regulatory approval, ethics review, or release permission. It is a checklist framework better suited to engineering-team execution and traceability. Its goal is to let technical leads, project managers, course owners, and compliance contacts use the same vocabulary and reduce cross-role communication cost.
+Every check should identify evidence, an owner, and a conclusion rather than merely marking a box.
 
-In scenarios involving law, medicine, finance, minors, cross-border data, sensitive personal information, or industry regulation, readers should rely on their institution's formal policies, the current laws of the relevant jurisdiction, data-provider contracts, ethics-review requirements, and professional compliance opinions. In the mainland China context, cybersecurity, data security, and personal-information protection should be understood in relation to the Cybersecurity Law of the People's Republic of China, the Data Security Law of the People's Republic of China, and the Personal Information Protection Law of the People's Republic of China (National People's Congress of the People's Republic of China 2016, 2021a, 2021b). The checklists in this appendix can only help teams identify issues that need escalated review in advance; they cannot replace the professional judgment of lawyers, physicians, financial compliance personnel, security leads, or ethics committees.
+*Table B-1: Common fields for compliance checks. Source: compiled by the authors.*
 
-## B.2 Why Compliance Checks Must Shift Left
+| Field | Required content |
+| :-- | :-- |
+| check_id | Stable, traceable check identifier |
+| asset_or_system | Affected data asset, model, or system |
+| requirement | Requirement to be satisfied |
+| evidence | Contract, permission, scan, log, or approval location |
+| owner | Person responsible for evidence and control implementation |
+| reviewer | Person authorized to review or sign off |
+| blocking_condition | Condition that prevents progression |
+| disposition | Correct, isolate, restrict, accept risk, or terminate |
+| status | Pending, in progress, passed, conditional, or blocked |
+| reviewed_at | Review date and applicable version |
 
-If compliance is checked only before release, teams usually encounter three expensive forms of rework. First, **source rework**: the data has already been collected and cleaned before the team discovers that the original authorization does not allow model training or redistribution. Second, **annotation rework**: annotation is complete before the team realizes that sensitive fields were not properly anonymized. Third, **release rework**: a benchmark is ready to publish before the team discovers unstable train/test boundaries or conflicts between external licenses and leaderboard rules.
+## B.2 Stage Gates
 
-A more stable approach is to split compliance into four gates. This split can also align with risk-management frameworks: the NIST AI RMF emphasizes organizing AI risk through governance, mapping, measurement, and management, while the EU Artificial Intelligence Act further reflects a regulatory approach that assigns obligations and boundaries by risk level (National Institute of Standards and Technology 2023; European Parliament and Council of the European Union 2024).
+Use five gates: ingestion, processing, training and evaluation, release, and operation. Each gate needs explicit inputs, a signatory, and blocking conditions. Missing upstream provenance cannot be replaced by a downstream technical control. Table B-2 summarizes the minimum deliverables and typical blockers.
 
-1. Source and authorization checks before data ingestion.
-2. Sensitivity and delegation-boundary checks before annotation and processing.
-3. Data-use boundary checks before training and evaluation.
-4. Public-exposure checks before external release or system launch.
+*Table B-2: Five gates and minimum deliverables. Source: compiled by the authors.*
 
-Once these gates exist, many problems that would otherwise explode at the end of a project can be contained earlier.
+| Gate | Minimum deliverables | Typical blocker |
+| :-- | :-- | :-- |
+| Ingestion | Source register, permission basis, acquisition rules, raw version | Unknown source, out-of-scope use, prohibited collection or retention |
+| Processing | Classification, masking report, processing record, access policy | High-risk fields unidentified or irreversible processing unverified |
+| Training and evaluation | Data version, contamination report, risk tests, usage boundary | Leakage, unclear test-set permission, uncontrolled sensitive output |
+| Release | Data/model card, license, sign-off, withdrawal path | Missing provenance, restrictions, owner, or withdrawal mechanism |
+| Operation | Access matrix, monitoring, incident response, change record | Unauthorized access, exposed credentials, no audit or stop mechanism |
 
-## B.3 Pre-Ingestion Checklist
+## B.3 Ingestion Gate
 
-### B.3.1 Source and Authorization Are the First Gate
+Table B-3 checks provenance, permission, personal information, geography, and version boundaries before formal processing.
 
-The first question before data ingestion is not whether the data is worth collecting, but whether it can be collected legally and contractually. At minimum, check the fields in Table B-1.
+*Table B-3: Pre-ingestion checklist. Source: compiled by the authors.*
 
-| Check Item | Question to Answer | Common Risk | Recommended Action |
+| Check | Question | Required evidence | Block and disposition |
 | :-- | :-- | :-- | :-- |
-| Source owner | Who provides the data? | Broken source chain or unclear resale path | Keep source notes and contact information |
-| Usage license | Does it allow training, evaluation, and redistribution? | Allowed for papers but restricted for commercial or public use | Maintain license allowlists and graylists |
-| robots / ToS | Does crawling conflict with site rules? | Rule violation and takedown risk | Preserve rule snapshots and timestamps |
-| Jurisdiction boundary | Does the data involve cross-border or regulated industry data? | Unclear transfer boundary | Confirm with legal and security contacts |
-| Update cycle | Does the source change over time? | The same version cannot be reproduced later | Freeze crawl windows and snapshots |
+| Source entity | Who supplied the data or where were they obtained? | Source statement, contact, acquisition entry point | Stop when chain of provenance is broken |
+| Authorization | Are training, evaluation, redistribution, and commercial use permitted? | Contract, license, authorization, or terms snapshot | Narrow scope or obtain permission |
+| Site rules | Does acquisition comply with robots.txt, terms, and access controls? | Rules snapshot, verification date, acquisition configuration | Pause on prohibition or material uncertainty |
+| Personal information | Are personal, sensitive, or re-identifiable combinations present? | Classification, sample review, field inventory | Do not enter formal processing before classification |
+| Sector and geography | Are important-data, sector, or cross-border restrictions involved? | Data map and applicability assessment | Isolate until requirements are established |
+| Version freeze | Can a changing source be reconstructed? | Time window, checksums, raw snapshot | Do not promote an untraceable version |
+| Minimization | Are only necessary fields and periods collected? | Purpose and field-selection record | Remove data unrelated to the stated purpose |
 
-Source checks matter because every downstream engineering action amplifies source problems. The closer a project gets to model training and public release, the more expensive it becomes to change source strategy.
+Treat “lawfully obtained” and “permitted for this use” as separate determinations. Public availability or research permission does not automatically permit model training, redistribution, or commercial use.
 
-### B.3.2 Classify Personal and Sensitive Information Before Processing
+## B.4 Processing, Annotation, and Cross-Organization Collaboration
 
-If samples may contain names, contact information, ID numbers, medical records, location traces, information about minors, internal enterprise documents, or trade secrets, the team should not immediately debate which model to use for anonymization. It should first classify the information.
+Table B-4 places the primary controls for processing, external services, and cross-organization work in one record.
 
-| Level | Typical Content | Default Strategy |
-| :-- | :-- | :-- |
-| L0 | Public, low-risk, explicitly authorized data | Enter the standard governance flow |
-| L1 | Ordinary personal information or business fields | Minimize collection and anonymize before transfer |
-| L2 | Sensitive personal information, medical, financial, educational, and similar data | Require special approval and isolated processing |
-| L3 | Highly sensitive, classified, or strongly contract-restricted data | Generally exclude from general training pipelines |
+*Table B-4: Processing and collaboration checklist. Source: compiled by the authors.*
 
-The common mistake is treating anonymization as a universal pass. Often the issue is not whether a field has been masked, but whether the task itself depends on sensitive attributes. If it does, the team should first redesign the task boundary rather than assume one regex replacement can solve the problem.
+| Check | Question | Required evidence | Block and disposition |
+| :-- | :-- | :-- | :-- |
+| Classification | Who may access raw, intermediate, and release layers? | Classification rule and access matrix | Deny access by default |
+| De-identification | Does deletion, masking, pseudonymization, or anonymization match the risk? | Plan, samples, re-identification test | Prohibit downstream use when validation fails |
+| Annotation environment | Do annotators see raw sensitive data? | Task slicing, display policy, audit logs | Minimize display and disable downloads |
+| Processor | Are retention, reuse, and deletion terms of a third party explicit? | Processing agreement and deletion evidence | Do not upload when terms are unclear |
+| Generative service | Are inputs sent to an external model or reused for training? | Terms, region, retention, opt-out setting | Keep sensitive data out of unapproved services |
+| Cross-organization work | Are rights, duties, ownership, and exit mechanisms defined? | Collaboration agreement, data-use terms, responsibility matrix | Use only masked samples until boundaries are signed |
+| Change control | Are cleaning, annotation, and synthesis rules traceable? | Rule versions, run logs, sampling results | Exclude irreproducible artifacts from formal releases |
 
-## B.4 Annotation, Delegation, and Third-Party Collaboration
+Controlled experiments, joint research, and university collaboration share the same minimum controls: role-based access, masked or synthetic samples, restricted raw-data download, scanning of deliverables, and access revocation and data disposition when collaboration ends.
 
-### B.4.1 Annotation Platforms Are Not Automatic Compliance Boundaries
+## B.5 Training and Evaluation Gate
 
-Many teams upload samples to an external annotation platform and assume that the platform's permission system is sufficient. That is risky. At minimum, the annotation stage must confirm:
+Table B-5 verifies the data versions, permissions, contamination controls, and review evidence used for training and evaluation.
 
-1. Whether the third party is explicitly authorized to access this category of data.
-2. Whether annotation instructions disclose internal information beyond the task need.
-3. Whether annotation results may flow back into other projects.
-4. Whether logs, screenshots, previews, or caches create new exposure surfaces.
+*Table B-5: Pre-training and pre-evaluation checklist. Source: compiled by the authors.*
 
-| Check Item | Question to Answer | Recommended Action |
-| :-- | :-- | :-- |
-| Delegation boundary | Who can see raw samples? | Use role layering and least privilege |
-| Data anonymization | Has required processing been completed before annotation? | Isolate anonymized and raw versions |
-| Annotation instructions | Do the guidelines disclose internal information? | Review instructions before release |
-| Logs and caches | Does the platform retain previews or downloads? | Define cleanup rules and retention periods |
-| Disputed samples | Can samples flow into public discussion spaces? | Isolate them and do not send raw text externally |
+| Check | Question | Evidence | Block and disposition |
+| :-- | :-- | :-- | :-- |
+| Data version | Which training, validation, and test versions are used? | Manifest, checksum, split record | Stop formal runs when version is unknown |
+| Duplication and contamination | Do training data overlap tests, question banks, or public answers? | Scan report and exclusion list | Do not publish unexplained contaminated metrics |
+| Evaluation permission | Is current use and result disclosure allowed? | License, agreement, disclosure restriction | Restrict to internal evaluation where required |
+| Sensitive output | Does the model memorize, repeat, or infer sensitive information? | Attack tests, sampling, disposition record | Roll back data or model at the defined threshold |
+| Automated judging | Are judge input boundary, bias, and stability validated? | Prompt version, human sample, agreement result | Do not replace review with a single automated score |
+| Human review | Are reviewers protected from sensitive or harmful content? | Notice, access, support, opt-out process | Pause without appropriate controls |
+| Reproducibility | Can metrics, environment, and evidence be independently checked? | Run manifest, logs, predictions | Do not use a non-reproducible result for sign-off |
 
-### B.4.2 University Collaboration Requires Clear Output Boundaries
+## B.6 External Release Gate
 
-In university collaboration, a common risk is an unclear boundary between project work and publishable research. Samples allowed for internal project use may not be allowed in paper appendices. Screenshots allowed in class demonstrations may not be packaged as an external dataset.
+Provide an asset description, version statement, usage boundary, and maintenance mechanism. Public datasets and benchmarks also need split, contamination, baseline, and leaderboard-governance documentation. Table B-6 provides the minimum sign-off form.
 
-Define the output boundary at the start:
+*Table B-6: External release sign-off. Source: compiled by the authors.*
 
-- Which results are for internal project use only.
-- Which statistics can appear in papers while raw samples cannot be distributed.
-- Which data can enter course images but cannot be downloaded.
-- Which content can become a benchmark and which must remain an internal test set.
-
-Without these boundaries, teams often reach a painful state where the engineering work is complete but the contract boundary does not permit release.
-
-## B.5 Pre-Training and Pre-Evaluation Checklist
-
-### B.5.1 A Legal Training Set Does Not Make the Evaluation Set Safe
-
-Training and evaluation are often treated as one governance problem, but their risks differ. Training sets focus on source, authorization, sensitivity, and task fit. Evaluation sets must additionally address contamination, isolation, and comparison fairness.
-
-| Check Item | Before Training | Before Evaluation |
-| :-- | :-- | :-- |
-| Source and license | Is training allowed? | Is public testing or leaderboard use allowed? |
-| Data minimization | Are unnecessary fields retained? | Are standard answers or hints leaked? |
-| Version freeze | Is the training version locked? | Are the test version and scripts locked? |
-| Contamination check | Has it touched public test sets? | Has the test set been polluted by training corpora? |
-| Resource statement | Can training resources be recorded? | Are submission resource conditions comparable? |
-
-For open benchmarks, the evaluation set is not simply "good if it is high quality." External teams must trust that comparison conditions are stable and fair.
-
-### B.5.2 LLM Judges and Automatic Anonymization Must Be Audited
-
-As more workflows use large models for judging, summarization, classification, and anonymization, the **auxiliary model itself** must enter the compliance view. Check whether:
-
-- The auxiliary model sends input samples to an external service.
-- The service terms allow retention, training use, or human review of inputs.
-- Judge conclusions determine official labels or launch decisions.
-- Failed anonymization samples enter a human review channel.
-
-From a governance perspective, calling an external API with sample content is a new data exposure event, even if the technical team thinks of it as an internal convenience.
-
-## B.6 External Release and Public Benchmark Checklist
-
-### B.6.1 Prepare Four Documents Before Release
-
-A mature dataset or benchmark should have at least four document types before external release:
-
-1. A data or benchmark card describing the task, sample structure, splits, and limits.
-2. A license and usage note explaining what is allowed and prohibited.
-3. A baseline bundle with a minimally reproducible baseline.
-4. An update and dispute-handling mechanism describing versions, feedback, and withdrawal paths.
-
-Publishing only samples and a paper link makes safe reuse difficult and dispute handling slow.
-
-### B.6.2 Leaderboard Governance Matters More Than "Whether It Is Public"
-
-Many benchmarks fail not because they are insufficiently public, but because they lack governance after publication.
-
-| Check Item | Question to Answer |
+| Field | Required content |
 | :-- | :-- |
-| Submission method | What can be uploaded and what is prohibited? |
-| Resource statement | Must model size, inference budget, and retrieval resources be reported? |
-| Human review | What triggers manual review? |
-| Removal rules | What happens after contamination, cheating, or unauthorized access is found? |
-| Teaching isolation | Is the course version separate from the public leaderboard version? |
+| asset_name | Dataset, benchmark, model, or system name |
+| release_version | Version and checksum |
+| owner | Data, evaluation, and operational owners |
+| source_and_license_check | Provenance, permission, and third-party-material conclusion |
+| privacy_and_security_check | Masking, sensitive-information, and security-test conclusion |
+| contamination_check | Training/evaluation contamination conclusion |
+| documentation | Data/model card, instructions, and change record |
+| baseline_and_reproduction | Baselines, environment, and reproduction material |
+| restrictions | Prohibited uses, geography, access, or redistribution limits |
+| rollback_path | Access suspension, withdrawal, and user notification path |
+| approval | Signatory, date, and conditions |
 
-Clear rules prevent a public leaderboard from becoming a confusing score wall.
+A leaderboard additionally needs rules for submission format, resource disclosure, repeated submissions, manual review, contamination or cheating, removal, and appeal.
 
-### B.6.3 Minimal Release Sign-Off Form
+## B.7 System Launch and External Dependencies
 
-Every formal public release should create a minimal sign-off form.
+Table B-7 covers identity, credentials, external interfaces, and stop mechanisms that most often block launch.
 
-| Field | Required Content |
-| :-- | :-- |
-| asset_name | Dataset, benchmark, or course image name |
-| release_version | External release version |
-| owner | Data owner and evaluation owner |
-| source_check | Whether source and license review is complete |
-| privacy_check | Whether anonymization and sensitive-information checks are complete |
-| contamination_check | Whether train/test contamination checks are complete |
-| baseline_ready | Whether the baseline bundle is complete |
-| rollback_path | Withdrawal path after a problem is found |
-| public_notice | Location of the release announcement or documentation |
+*Table B-7: System-launch checklist. Source: compiled by the authors.*
 
-The value of this form is that it records who approved the release and what evidence the decision relied on.
-
-## B.7 Pre-Launch Checklist for Systems
-
-### B.7.1 "Runs" and "Can Launch" Are Separated by at Least Five Control Layers
-
-A model or data workflow running in an experiment environment is not enough for production. At least five control layers are needed.
-
-| Control Layer | Key Question | Typical Checkpoints |
+| Check | Question | Blocking condition |
 | :-- | :-- | :-- |
-| Permissions | Who can access samples and results? | RBAC, least privilege, audit logs |
-| Isolation | Are test and production environments separated? | Environment partitions, key management |
-| Content | Can outputs violate rules or echo sensitive content? | Red-line samples, refusal policies |
-| Rollback | Can the system be disabled quickly after an incident? | Version locking, canary switches |
-| Records | Can the team review what happened? | Request logs, evaluation snapshots, incident ledger |
+| Identity and access | Are least privilege, separation of duties, and periodic revocation implemented? | Shared privileged accounts or unrecovered access |
+| Secrets | Are secrets managed and excluded from logs? | Plaintext credentials in code, data, or logs |
+| Input and output | Are unauthorized requests, prompt injection, and sensitive output controlled? | High-risk path lacks detection, refusal, or human takeover |
+| External services | Are provider, region, retention, and availability explicit? | Unknown data flow or inapplicable terms |
+| Geography | Do data, logs, or backups cross controlled regions? | Transfer before applicability review |
+| Audit and observation | Are access, changes, releases, and rollback recorded? | Owner or affected version cannot be identified |
+| Degradation and stop | Are rate limiting, isolation, rollback, and stop switches available? | Incident cannot be contained quickly |
 
-In large-model applications, many incidents occur not because the model suddenly becomes worse, but because data, prompts, retrieval sources, or evaluation definitions change without being caught by launch controls.
+## B.8 Incident Response and Withdrawal
 
-### B.7.2 Teaching Launch and Product Launch Have Different Thresholds
+An incident plan should cover detection, classification, containment, notification, correction, recovery, and postmortem. Public assets also require an executable withdrawal path that suspends downloads, revokes credentials, marks affected versions, publishes corrections, and notifies known users. Table B-8 gives the minimum incident-ledger fields.
 
-Course experiments often allow more explanatory process, more logging, and slower responses. Product environments usually cannot. Do not treat a course image as a production system, and do not expose a production audit environment directly to course practice.
+*Table B-8: Minimum incident ledger. Source: compiled by the authors.*
 
-Maintain separate versions for:
-
-- Teaching images.
-- Research reproduction experiments.
-- Online service releases.
-
-They may reuse data assets, but they should not share the same exposure surface and permission boundary.
-
-### B.7.3 Special Checklist for Teaching Scenarios
-
-University collaboration and course experiments are often misclassified as low risk because they involve fewer users and shorter cycles. In practice, teaching has its own risks: account sharing, raw samples pasted into reports, classroom recordings spreading, and mid-semester hot updates causing answer drift.
-
-| Check Item | Question to Answer | Recommended Action |
-| :-- | :-- | :-- |
-| Version freeze | Will the version stay stable during the semester? | Lock the image before the course starts |
-| Permission scope | Can students download raw data? | Disable raw-layer downloads by default |
-| Sample display | Can screenshots leak sensitive content? | Use teaching-safe anonymized samples |
-| Assignment submission | Can submissions contain raw data? | Add submission rules and automatic scanning |
-| TA operations | Who handles questions and incidents? | Establish duty and escalation paths |
-
-This checklist does not replace a product-launch checklist; it answers a different question: whether the system can be taught safely.
-
-### B.7.4 Additional Checks for Cross-Border Flows, External APIs, and Third-Party Models
-
-As workflows rely more on external foundation models, cloud OCR, cloud storage, and SaaS annotation platforms, teams must identify whether **samples leave the original control domain**.
-
-Check whether:
-
-1. The call chain sends raw text, images, or audio to external services.
-2. Those services retain logs, caches, or training rights.
-3. Cross-border transfer, third-party subprocessors, or multilevel subcontracting are involved.
-4. The team has fallback plans if an external service is interrupted or its terms change.
-
-Many post-launch issues are not about model quality. They come from hidden data exposure points in the dependency chain.
-
-## B.8 Incident Response and Withdrawal Mechanisms
-
-### B.8.1 Public Release Without Withdrawal Is High-Risk Release
-
-Once a dataset, leaderboard, or course resource is public, assume that one day:
-
-- Someone reports infringement or sensitive-information leakage.
-- Train/test contamination is discovered.
-- Baseline code contains a serious error.
-- The leaderboard receives abnormal or suspicious submissions.
-- A teaching image exposes an unauthorized access path.
-
-Public assets need a withdrawal and repair process:
-
-1. Intake: who receives reports.
-2. Triage: whether immediate takedown is required.
-3. Temporary action: hide downloads, freeze the leaderboard, or disable the image.
-4. Investigation and review: confirm scope, cause, and remedies.
-5. Public notice: publish revision notes and version changes.
-
-### B.8.2 Minimal Incident Ledger
-
-| Field | Description |
+| Field | Content |
 | :-- | :-- |
-| incident_id | Incident identifier |
-| reported_time | First report time |
-| affected_asset | Dataset, leaderboard, or system involved |
-| risk_level | Risk level |
-| temporary_action | Temporary handling action |
-| root_cause | Root cause |
-| public_notice | Public notice link or note |
-| preventive_action | Follow-up prevention measure |
+| incident_id | Unique identifier |
+| detected_at | Detection time and channel |
+| affected_assets | Affected data, models, systems, and versions |
+| risk_level | Impact scope and risk level |
+| containment | Isolation, takedown, or access revocation |
+| evidence | Logs, samples, alerts, and external notices |
+| root_cause | Direct and systemic causes |
+| remediation | Correction, rerun, rerelease, and verification |
+| notification | Regulatory, partner, or user notification |
+| closure | Closure condition, owner, and review date |
 
-Institutionalizing this ledger prevents the same type of problem from recurring across semesters, projects, and owners.
+Source complaints, successful re-identification, test-set leakage, public sensitive samples, anomalous bulk download, access bypass, or unexplained metric jumps should trigger isolation and human review before release expands.
 
-### B.8.3 High-Risk Red Flags
+## B.9 Final Sign-Off
 
-Use these red flags on a project board:
+Business or research, data, and security or compliance owners should jointly confirm release. Conditional approval must state conditions, expiration, and remediation owner; “known risk” is not an indefinite waiver. Table B-9 records the final decision.
 
-- Data sources can be traced only to personal cloud drives, chat files, or secondary repost links.
-- All annotators can see all raw samples by default.
-- Teaching experiments reuse production environments or production keys.
-- Train/test splits are changed across versions without notice.
-- A public leaderboard accepts uploads without resource statements or removal rules.
-- External APIs see sample text, but nobody can explain their log-retention policy.
-- After the project lead leaves, nobody can identify the withdrawal or repair entry point.
+*Table B-9: Final sign-off record. Source: compiled by the authors.*
 
-If two or three of these appear, the project should move into a special review instead of continuing as routine work.
-
-## B.9 Role Division
-
-Compliance and launch checks fail easily when "everyone knows they matter" but nobody owns them. At minimum, define four roles.
-
-| Role | Main Responsibilities |
-| :-- | :-- |
-| Data owner | Source, authorization, versioning, takedown decisions |
-| Evaluation owner | Test isolation, leaderboard definitions, baseline review |
-| Security/compliance contact | Approval boundaries, sensitive-information handling, external report coordination |
-| Teaching owner | Course images, semester versions, classroom-use boundaries |
-
-These do not have to be four separate jobs, but the responsibilities cannot be absent.
-
-### B.9.1 Questions for a Quarterly Compliance Review
-
-For long-running projects, run a lightweight compliance review each quarter. It should answer:
-
-1. Did any new data source this quarter change its license boundary?
-2. Did the project add any external service call chain, and is it recorded?
-3. Were there any sample withdrawals, anonymization patches, or leaderboard disputes?
-4. Are teaching, research, and public versions still clearly isolated?
-5. Which layer should be improved next quarter: source governance, permission governance, or withdrawal flow?
-
-This turns compliance from a last-minute blocker into part of stable project evolution.
-
-### B.9.2 Withdrawal Drills Should Happen Before Real Incidents
-
-Many teams write withdrawal mechanisms but never test whether they can locate, freeze, announce, and rebuild affected versions within half a day. This is like writing a disaster-recovery plan and never running a drill.
-
-Once per semester or quarter, run a small withdrawal drill:
-
-1. Confirm that sample location can be traced from the release version back to the original source and intermediate versions.
-2. Confirm that training sets, evaluation sets, teaching images, and public downloads can identify affected scope.
-3. Confirm whether leaderboards, baselines, and course experiments need freezing or notices.
-4. Confirm that external report handlers and internal owners can communicate without gaps.
-5. Confirm that revised versions can be regenerated quickly while preserving historical notes.
-
-The point is not only emergency response. It reveals whether a dataset truly has a governable asset structure.
-
-## B.10 Summary
-
-This appendix translates compliance and release concerns into a checklist that engineering teams can execute.
-
-First, compliance is not a final add-on. It is a continuous set of gates in the data lifecycle.
-
-Second, training, evaluation, public release, course reproduction, and product launch have different boundaries and must be checked separately.
-
-Third, long-term risk is reduced not by one approval form but by source records, version freezes, incident withdrawal, and clear role ownership.
+| Gate | Result | Key evidence | Conditions | Owner | Review date |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Ingestion |  |  |  |  |  |
+| Processing |  |  |  |  |  |
+| Training and evaluation |  |  |  |  |  |
+| Release |  |  |  |  |  |
+| Operation |  |  |  |  |  |
 
 ## References
 
-National People's Congress of the People's Republic of China (2016) Cybersecurity Law of the People's Republic of China. https://www.gov.cn/xinwen/2016-11/07/content_5129723.htm.
+European Union (2016) Regulation (EU) 2016/679 (General Data Protection Regulation). https://eur-lex.europa.eu/eli/reg/2016/679/oj.
 
-National People's Congress of the People's Republic of China (2021a) Data Security Law of the People's Republic of China. https://www.gov.cn/xinwen/2021-06/11/content_5616919.htm.
+NIST (2020) NIST Privacy Framework: A Tool for Improving Privacy through Enterprise Risk Management, Version 1.0. https://doi.org/10.6028/NIST.CSWP.01162020.
 
-National People's Congress of the People's Republic of China (2021b) Personal Information Protection Law of the People's Republic of China. https://www.gov.cn/xinwen/2021-08/20/content_5632486.htm.
+NIST (2023) Artificial Intelligence Risk Management Framework (AI RMF 1.0). https://doi.org/10.6028/NIST.AI.100-1.
 
-National Institute of Standards and Technology (2023) AI Risk Management Framework (AI RMF 1.0). https://www.nist.gov/itl/ai-risk-management-framework.
+Cyberspace Administration of China et al. (2023) Interim Measures for the Management of Generative Artificial Intelligence Services. https://www.gov.cn/zhengce/zhengceku/202307/content_6891752.htm.
 
-European Parliament and Council of the European Union (2024) Regulation (EU) 2024/1689 laying down harmonised rules on artificial intelligence (Artificial Intelligence Act). https://eur-lex.europa.eu/eli/reg/2024/1689/oj.
+Standing Committee of the National People's Congress (2016) Cybersecurity Law of the People's Republic of China.
 
-Mitchell M, Wu S, Zaldivar A, Barnes P, Vasserman L, Hutchinson B, Spitzer E, Raji I D, Gebru T (2019) Model Cards for Model Reporting. In: Proceedings of the Conference on Fairness, Accountability, and Transparency, pp 220-229. https://doi.org/10.1145/3287560.3287596.
+Standing Committee of the National People's Congress (2021a) Data Security Law of the People's Republic of China.
+
+Standing Committee of the National People's Congress (2021b) Personal Information Protection Law of the People's Republic of China.

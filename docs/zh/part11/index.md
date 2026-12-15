@@ -34,3 +34,7 @@
 
 - 第36章界定数据分类分级、用途约束、审计追溯与治理职责。
 - 第37章展开联邦学习、差分隐私等隐私增强技术的工程实现与验证方法。
+
+## 配套附录
+
+将本篇治理原则落实为接入、评测、发布和运行门禁时，可使用[附录B：合规与发布检查清单](../appendix_b_compliance_and_release_checklist.md)；概念边界见[附录F：术语表与正文索引](../appendix_f_terminology_and_chinese_english_mapping.md)，事件排查见[附录E：数据工程故障诊断与排查手册](../appendix_e_common_bug_debugging_manual.md)。

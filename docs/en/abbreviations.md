@@ -1,6 +1,6 @@
 # Abbreviations
 
-This page lists high-frequency technical abbreviations used throughout the book for quick lookup across parts and chapters.
+This page lists high-frequency technical abbreviations used throughout the book for quick lookup across parts and chapters. For engineering meanings, usage boundaries, and locations in the book, see [Appendix F: Glossary and Book Index](appendix_f_terminology_and_chinese_english_mapping.md).
 
 ## General Abbreviations
 
