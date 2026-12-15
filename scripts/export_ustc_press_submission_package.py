@@ -32,6 +32,17 @@ MAIN_TEX = LATEX_DIR / "main.tex"
 OUT_PDF = PDF_DIR / "大模型数据工程_中国科大出版社送审稿.pdf"
 OUT_WARNINGS = LOG_DIR / "ustc_press_latex_warnings.txt"
 
+FORMAL_FRONT_MATTER = [
+    ("作者机构与联系方式", "author_affiliations.md"),
+    ("在线资源与讨论入口", "online_resources.md"),
+    ("序言", "preface.md"),
+    ("致谢", "acknowledgments.md"),
+    ("利益冲突声明", "competing_interests.md"),
+    ("伦理审批", "ethics_approval.md"),
+    ("贡献者", "contributors.md"),
+    ("缩写表", "abbreviations.md"),
+]
+
 
 def breakable_monospace(value: str) -> str:
     return (
@@ -345,7 +356,17 @@ def is_submission_unit(item: zh_latex.NavItem) -> bool:
 
 
 def submission_items(items: list[zh_latex.NavItem]) -> list[zh_latex.NavItem]:
-    return [item for item in items if is_submission_unit(item)]
+    front_paths = {path for _, path in FORMAL_FRONT_MATTER}
+    body = [
+        item
+        for item in items
+        if is_submission_unit(item) and item.path not in front_paths
+    ]
+    front = [
+        zh_latex.NavItem(title=title, path=path, level=1)
+        for title, path in FORMAL_FRONT_MATTER
+    ]
+    return front + body
 
 
 def markdown_h1_title(path: str) -> str | None:
