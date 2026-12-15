@@ -256,4 +256,4 @@ MindSpore Contributors (2026a) MindSpore Documentation. https://www.mindspore.cn
 
 MindSpore Contributors (2026b) MindSpore source repository. https://gitcode.com/mindspore/mindspore.
 
-MindSpore Contributors (2026c) Automatic Differentiation, MindSpore Tutorials. https://www.mindspore.cn/tutorials/en/r2.9.0/beginner/autograd.html.
+MindSpore Contributors (2026c) Automatic Differentiation, MindSpore 2.10.0 Tutorials. https://www.mindspore.cn/tutorials/en/r2.10.0/beginner/autograd.html.

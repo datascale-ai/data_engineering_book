@@ -130,6 +130,7 @@ This page lists high-frequency technical abbreviations used throughout the book 
 | P99.9 | 99.9th Percentile | 99.9th percentile metric | Part II |
 | RoPA | Record of Processing Activities | Record of processing activities | Part IX |
 | ABAC | Attribute-Based Access Control | Attribute-based access control | Part IX, Part XI |
+| A2A | Agent-to-Agent | Communication between agents | Part XIV, Appendix G |
 | MCP | Model Context Protocol | Protocol for connecting models to tools and contextual resources | Part X, Part XIV, Appendix G |
 | NL2SQL | Natural Language to SQL | Translation from natural-language requests to SQL | Part X, Part XIV, Appendix G |
 | RBAC | Role-Based Access Control | Role-based access control | Part IX, Part XI |
