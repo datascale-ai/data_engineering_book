@@ -178,10 +178,10 @@
 ## 附录
 
 - [附录A：工具与框架速查表](appendix_a_tools_and_frameworks_quick_reference.md)
-- [附录B：合规与上线检查清单](appendix_b_compliance_and_release_checklist.md)
+- [附录B：合规与发布检查清单](appendix_b_compliance_and_release_checklist.md)
 - [附录C：成本估算与资源模板](appendix_c_cost_estimation_and_resource_templates.md)
-- [附录 D：论文到工程化转换指南](appendix_d_paper_to_implementation_guide.md)
-- [附录E：常见数据工程 Bug 调试手册](appendix_e_common_bug_debugging_manual.md)
-- [附录F：术语表与中英文对照](appendix_f_terminology_and_chinese_english_mapping.md)
+- [附录D：研究成果复现与工程交付指南](appendix_d_paper_to_implementation_guide.md)
+- [附录E：数据工程故障诊断与排查手册](appendix_e_common_bug_debugging_manual.md)
+- [附录F：术语表与中英文索引](appendix_f_terminology_and_chinese_english_mapping.md)
 - [附录G：DataGallery 开源生态与复现说明](appendix_g_datagallery_note.md)
 - [附录H：MindSpore 技术附录与致谢](appendix_h_mindspore_note.md)

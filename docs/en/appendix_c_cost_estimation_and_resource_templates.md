@@ -1,324 +1,179 @@
 # Appendix C: Cost Estimation and Resource Templates
 
-## C.1 Purpose of This Appendix
+## C.1 How to Use This Appendix
 
-The most underestimated part of a data-engineering project is often not technical complexity but cost structure. Many teams ask only how many GPUs are needed for training, while leaving unanswered questions such as: who collects and cleans samples, how many person-days annotation review requires, how much long-term evaluation and leaderboard maintenance costs, how much multimodal storage and egress traffic will cost, and whether teaching images need fixed resources for an entire semester. The resource consumption and carbon emissions of large-scale training have been discussed in dedicated studies, showing that training budgets should not be treated merely as temporary engineering expenses (Patterson et al. 2021).
+This appendix estimates the full lifecycle cost of a data-engineering project, from ingestion and processing through release and maintenance. Every monetary estimate should state its currency, tax treatment, and price-verification date. Every resource estimate should state its unit, measurement period, and environment. Numbers without these fields are not comparable across projects and should not be used for approval.
 
-This appendix does not provide a universal price list. It provides a method, tables, and review templates for cost estimation. If the method is stable, teams can quickly update estimates even when unit prices change. Without a method, knowing one moment's unit price is not enough for reliable budgeting.
+Provide both a baseline and a stress scenario. The baseline reflects expected throughput and rework; the stress scenario reflects data growth, reruns, increased human review, or external-service price changes.
 
-## C.2 Why Costs Should Be Split by Lifecycle
+## C.2 Variables, Units, and Measurement Periods
 
-Budget debates often lose focus because different roles look at different cost objects. Researchers may look only at training GPUs. Platform teams care about storage and feedback flows. Course owners care about images and teaching-assistant time. Management cares about quarterly investment and delivery cadence.
+*Table C-1: Common cost variables. Source: compiled by the authors.*
 
-A more useful split for data-engineering projects is lifecycle-based:
-
-| Cost Category | Core Question | Typical Unit |
+| Variable | Meaning | Recommended unit |
 | :-- | :-- | :-- |
-| Data ingestion | What does it cost to obtain samples? | Person-days, API calls, crawl jobs |
-| Cleaning and processing | What does it cost to turn samples into usable assets? | CPU/GPU hours, person-days |
-| Annotation and review | How is supervision created? | Per sample, per hour, per QA round |
-| Training and inference | What does model consumption of data cost? | GPU hours, tokens, throughput |
-| Evaluation and release | What do comparison, leaderboard, and public maintenance cost? | Task batches, human review, person-days |
-| Teaching and operations | What does long-term reproducibility cost? | Images, accounts, teaching-assistant time |
+| \(N\) | Number of samples to process | Record, page, minute, or file |
+| \(S\) | Data volume | GB or TB |
+| \(r_p\) | Proportion passing automated processing | 0–1 |
+| \(r_r\) | Proportion requiring human review | 0–1 |
+| \(t_a\) | Processing or annotation time per sample | Minutes/sample |
+| \(c_h\) | Unit labor cost | Currency/person-hour |
+| \(g\) | Compute use | GPU-hour, NPU-hour, or CPU core-hour |
+| \(c_g\) | Unit compute price | Currency/resource-hour |
+| \(q\) | External-service volume | Request, token, page, or minute |
+| \(c_q\) | External-service unit price | Currency/billing unit |
+| \(m\) | Monthly storage | GB-month or TB-month |
+| \(c_m\) | Unit storage price | Currency/GB-month or TB-month |
+| \(r_f\) | Failure or rework rate | 0–1 |
 
-This split forces the team to recognize a key reality: the expensive part in the long term is often not the first training run, but governance and maintenance afterward.
+Also record `measurement_window`, `price_verified_at`, `currency`, `tax_included`, `environment`, and `assumption_source`. Verification dates matter particularly for cloud compute, external model APIs, and contracted labor.
 
-## C.3 Overall Estimation Formula
+## C.3 Total-Cost Model
 
-A practical total-cost formula is:
+Lifecycle cost can be expressed as:
 
 \[
-\text{Total Cost} =
-C_{\text{ingest}} +
-C_{\text{clean}} +
-C_{\text{annotate}} +
-C_{\text{train/infer}} +
-C_{\text{evaluate}} +
-C_{\text{release/teach}}
+C_{total}=C_{ingest}+C_{process}+C_{annotate}+C_{compute}+C_{evaluate}+C_{store}+C_{release}+C_{maintain}+C_{risk}
 \]
 
-For execution, each item can be split into fixed cost, variable cost, and rework-risk reserve:
+\(C_{risk}\) is not an arbitrary contingency. It should be derived from observed failure rates, rework volume, and recovery cost. For failure probability \(p_f\) and average rerun cost \(C_f\):
 
 \[
-C_i = C_i^{fixed} + C_i^{variable} + C_i^{risk}
+C_{risk}=p_f \times C_f
 \]
 
-Many budgets lose control not because the variable term is wrong, but because the risk term is missing. Re-annotation, anonymization rework, leaderboard review, sample withdrawal, and mid-semester image repair are not rare edge cases in real projects.
+When historical evidence is insufficient, report an assumption interval rather than an unjustified point estimate. Separate one-time construction cost from recurring maintenance so that an initial budget does not hide later evaluation, release, and incident-response costs.
 
-## C.4 Data Ingestion and Cleaning Cost Templates
+## C.4 Lifecycle Estimation Template
 
-### C.4.1 Ingestion Cost Is Not Just "How Much Was Collected"
+Quantity and unit price must use compatible units. State formulas and evidence in the assumptions column.
 
-The ingestion stage should estimate at least three costs: ingestion-script development, data-pull execution, and source/license verification.
+*Table C-2: Lifecycle cost worksheet. Source: compiled by the authors.*
 
-| Item | Unit | Quantity | Unit Cost / Hours | Subtotal | Notes |
-| :-- | :-- | :-- | :-- | :-- | :-- |
-| Ingestion script development | Person-days |  |  |  | Crawling, API access, parser adaptation |
-| Data pull jobs | Batches |  |  |  | Includes retries |
-| Source and license verification | Person-days |  |  |  | Partners, agreements, log organization |
-| Storage landing | TB/month |  |  |  | Raw-layer storage |
-| Data spot check | Person-days |  |  |  | First quality baseline |
+| Stage | Cost item | Quantity | Unit | Unit price | Subtotal | Period | Assumptions and evidence |
+| :-- | :-- | --: | :-- | --: | --: | :-- | :-- |
+| Ingestion | Provenance review, collector development, bandwidth |  |  |  |  |  |  |
+| Parsing | OCR, layout analysis, media transcoding |  |  |  |  |  |  |
+| Cleaning | Rule development, batch processing, exception review |  |  |  |  |  |  |
+| Annotation | First pass, review, adjudication, guideline maintenance |  |  |  |  |  |  |
+| Synthesis | Generation, filtering, sampling, regeneration |  |  |  |  |  |  |
+| Training | Formal runs, tuning, failed reruns |  |  |  |  |  |  |
+| Evaluation | Inference, human review, slice analysis |  |  |  |  |  |  |
+| Storage | Raw, intermediate, curated, and archive layers |  |  |  |  |  |  |
+| Release | Documentation, baselines, artifacts, sign-off |  |  |  |  |  |  |
+| Operation | Monitoring, tickets, upgrades, incident response |  |  |  |  |  |  |
 
-If a project has many sources, source verification should be listed separately rather than hidden inside script development, because it often becomes a hidden critical path for launch.
+## C.5 Processing and Labor Cost
 
-### C.4.2 Cleaning Cost Often Underestimates Rework
+Ingestion includes provenance verification, connector or collector development, retries, and raw retention. Cleaning includes rule design, batch processing, exception review, and reruns after rule changes. Estimating from retained data alone systematically omits rejected samples and intermediate artifacts.
 
-Cleaning cost usually includes rule development, batch-processing resources, abnormal-sample review, and reruns.
+Annotation cost may be estimated as:
 
-| Cost Item | Estimation Method |
-| :-- | :-- |
-| Rule development | Number of rules x average design and test hours |
-| Batch processing | Data volume x unit processing resource |
-| Failed-sample review | Number of abnormal samples x review time per sample |
-| Rerun cost | Main-pipeline resource per rerun x expected rerun count |
+\[
+C_{annotation}=N \times (t_{first}+r_{review}t_{review}+r_{dispute}t_{arbitration}) \times \frac{c_h}{60}+C_{guide}+C_{platform}
+\]
 
-In document, multimodal, and speech projects, rerun cost is often ignored. Once OCR strategy, deduplication thresholds, or audio-slicing rules change, entire intermediate layers may have to be regenerated.
+Time is in minutes; \(r_{review}\) and \(r_{dispute}\) are review and adjudication rates. Preference ranking, document-region annotation, speech, and high-risk-content tasks normally require larger review and adjudication allocations.
 
-## C.5 Annotation, Review, and Synthetic Data Cost Templates
+Synthetic-data cost includes protocol design, model calls, automated filtering, human sampling, and regeneration. Lower generation price does not necessarily reduce end-to-end cost when acceptance rates are low. Table C-3 records quantities, review rates, and subtotals for annotation and synthetic data.
 
-### C.5.1 Separate First-Pass Annotation from Review
+*Table C-3: Annotation and synthetic-data detail. Source: compiled by the authors.*
 
-Estimating annotation as one price per sample almost always underestimates the budget. Split annotation into:
+| Item | Unit | Quantity | Price or effort | Review rate | Subtotal | Notes |
+| :-- | :-- | --: | --: | --: | --: | :-- |
+| First-pass annotation | Record, page, or minute |  |  |  |  |  |
+| Review | Record, page, or minute |  |  |  |  |  |
+| Adjudication | Record, page, or minute |  |  |  |  |  |
+| Generation | Token, request, or resource-hour |  |  |  |  |  |
+| Automated filtering | Resource-hour or request |  |  |  |  |  |
+| Human sampling | Record or person-hour |  |  |  |  |  |
+| Regeneration | Record, request, or resource-hour |  |  |  |  |  |
 
-- First-pass annotation.
-- Review.
-- Arbitration.
-- Guideline iteration.
-- Platform and management cost.
+## C.6 Compute, Storage, Network, and External Services
 
-| Item | Unit | Quantity | Unit Cost / Hours | Subtotal | Notes |
-| :-- | :-- | :-- | :-- | :-- | :-- |
-| First-pass annotation | Item/page/minute |  |  |  | Depends on task granularity |
-| Review | Item/page/minute |  |  |  | Estimate by sampling rate |
-| Arbitration | Item/page/minute |  |  |  | Budget for high-dispute samples |
-| Guideline iteration | Person-days |  |  |  | Guidelines and QA meetings |
-| Platform maintenance | Month |  |  |  | Accounts, permissions, export |
+Training cannot be estimated from device count alone. Record device type and count, billed time, effective throughput, parallelism, checkpoint interval, and rerun probability. Model, data, and pipeline parallelism change throughput, memory demand, and recovery cost (Narayanan et al. 2021). Table C-4 provides a common set of compute-estimation fields.
 
-For preference alignment, multimodal region annotation, or controllable speech-emotion tasks, arbitration and guideline iteration can become bigger bottlenecks than first-pass annotation.
+*Table C-4: Compute estimation template. Source: compiled by the authors.*
 
-### C.5.2 Synthetic Data Is Not Zero Labor Cost
+| Workload | Device or service | Count | Billed time/volume | Unit price | Utilization assumption | Rerun reserve | Subtotal |
+| :-- | :-- | --: | --: | --: | --: | --: | --: |
+| Data preparation | CPU/accelerator |  |  |  |  |  |  |
+| Tuning and trials | GPU/NPU |  |  |  |  |  |  |
+| Formal training | GPU/NPU |  |  |  |  |  |  |
+| Offline evaluation | GPU/NPU/API |  |  |  |  |  |  |
+| Online inference | Instance/token |  |  |  |  |  |  |
 
-When teams hear that large models can generate synthetic data, they often assume cost will drop sharply. In practice, the first generation pass may become cheaper, but verification and filtering may not.
+Separate offline batch inference, online service, and evaluation. Context length, batch size, cache hit rate, peak concurrency, and output length materially affect cost. Memory-management techniques such as PagedAttention may improve effective throughput, but estimates should use project-specific load tests (Kwon et al. 2023).
 
-| Cost Item | Description |
-| :-- | :-- |
-| Prompt/template design | Who defines the generation protocol |
-| API or inference cost | Tokens or GPU cost for generation |
-| Filtering and scoring | Automatic judges and rule filters |
-| Human spot checks | Verification that samples are actually usable |
-| Regeneration | Reprocessing failed samples |
+Storage and network estimates should separate Raw, Staging, Curated, Release, and Archive layers and state retention, access frequency, replica count, and region. External model judging, OCR, translation, masking, and retrieval calls should remain separate from a generic “other” category. Table C-5 consolidates the required measurement fields.
 
-The safest budget is not "the API bill for generating 100,000 samples." It is the full-chain cost of generation, filtering, sampling, and rework.
+*Table C-5: Storage, network, and external-service template. Source: compiled by the authors.*
 
-## C.6 Training and Inference Resource Templates
+| Category | Volume | Unit | Retention or call period | Unit price | Replica/region | Subtotal |
+| :-- | --: | :-- | :-- | --: | :-- | --: |
+| Raw storage |  | GB-month/TB-month |  |  |  |  |
+| Intermediate artifacts |  | GB-month/TB-month |  |  |  |  |
+| Curated and release versions |  | GB-month/TB-month |  |  |  |  |
+| Archive and backup |  | GB-month/TB-month |  |  |  |  |
+| Retrieval and cross-region traffic |  | GB/TB |  |  |  |  |
+| External API |  | Request/token/page |  |  |  |  |
 
-### C.6.1 Training Estimates Should Not Look Only at GPU Count
+## C.7 Three Project Templates
 
-Training budgets are often simplified to "how many cards for how many days." The real cost also depends on effective throughput, probability of failed reruns, and number of tuning rounds. Large-scale training systems such as Megatron-LM show that model parallelism, data parallelism, and pipeline parallelism can significantly affect throughput, memory footprint, and failure-recovery cost (Narayanan et al. 2021).
+Table C-6 compares budget priorities for small research and validation, medium team projects, and open benchmarks or cross-organization collaboration.
 
-| Item | Unit | Quantity | Unit Cost / Hours | Subtotal | Notes |
-| :-- | :-- | :-- | :-- | :-- | :-- |
-| Training GPUs | GPU hours |  |  |  | Formal training |
-| Tuning GPUs | GPU hours |  |  |  | Small-scale experiments |
-| Evaluation inference | GPU hours / tokens |  |  |  | Includes slice evaluation |
-| Data preparation CPU | Core hours |  |  |  | Tokenization, packing, validation |
-| Failed-rerun reserve | Percentage |  |  |  | Keep as a separate line |
+*Table C-6: Budget priorities by project type. Source: compiled by the authors.*
 
-If a team does not reserve resources for failed reruns, the budget usually becomes inaccurate after the second experiment. For engineering projects, a 10-30% risk reserve is often more valuable than pretending the first estimate is exact.
-
-### C.6.2 Split Inference Cost by Scenario
-
-Inference cost should be split into at least three scenarios. For long-context and high-concurrency serving, memory-management mechanisms such as PagedAttention have become important references for serving-cost estimation, and vLLM's engineering documentation provides a practical entry point for deployment and tuning (Kwon et al. 2023; vLLM Project 2026).
-
-| Scenario | Characteristics | Estimation Focus |
+| Project type | Budget priority | Items not to omit |
 | :-- | :-- | :-- |
-| Offline batch evaluation | Batchable and queueable | Throughput, concurrency, result caching |
-| Online service | Latency-sensitive | Peak concurrency, context length, fallback strategy |
-| Teaching experiment | Time-window concentration | Semester images, account limits, retry cost |
+| Small research and validation | Labor, limited compute, reproducible experiments | Data versions, reruns, result review, environment freeze |
+| Medium team project | Multi-role collaboration and periodic delivery | Ingestion maintenance, exception review, access audit, continuing evaluation |
+| Open benchmark or cross-organization collaboration | Public release and long-term maintenance | Permission, baseline reproduction, submission review, withdrawal, handoff |
 
-Mixing these three makes it hard to explain why online budgets are high or why course weeks produce resource spikes.
+Small research and validation projects should prioritize traceable assumptions, data, and environments instead of concentrating the budget in one formal run. Medium projects should separate development, runtime, and maintenance accounts. Open benchmarks and cross-organization projects additionally need documentation updates, submission review, dispute handling, version migration, and end-of-collaboration disposition.
 
-## C.7 Evaluation, Leaderboard, and Public Maintenance Costs
+## C.8 Budget Ledger and Variance Analysis
 
-### C.7.1 Long-Term Benchmark Cost Often Exceeds Initial Release Cost
+Use a continuous ledger instead of disconnected spreadsheets for each period.
 
-A public benchmark costs more than its first release. Continuing costs include:
+*Table C-7: Minimum budget-ledger fields. Source: compiled by the authors.*
 
-- Baseline reproduction and upgrades.
-- Submission validation.
-- Manual review of suspicious results.
-- Dispute handling.
-- Documentation and image maintenance.
-- Teaching-version locking.
-
-| Item | Cycle | Unit | Estimation Method |
-| :-- | :-- | :-- | :-- |
-| Baseline reruns | Quarterly / half-yearly | GPU hours | Number of baselines x cost per evaluation |
-| Submission review | Monthly | Person-days | Submission count x review hours |
-| Issue handling | Monthly | Person-days | Historical average issue volume |
-| Documentation update | Per version release | Person-days | Card, FAQ, release notes |
-| Teaching image maintenance | Semester | Person-days / instances | Pre-course freeze and in-semester patches |
-
-Without this budget line, a public benchmark can be lively at launch and unreliable half a year later.
-
-### C.7.2 Why Evaluation Cost Often Rises Late
-
-Early in a project, evaluation may feel cheap because the team runs a few baselines internally. Once a dataset enters public release, courses, or multi-team collaboration, evaluation cost rises because:
-
-- More slices are added, so one evaluation is no longer just one total score.
-- More baselines must preserve historical comparability.
-- Suspicious results require human review.
-- Course experiments need a stable evaluation environment that cannot follow every mainline change.
-
-Maintain two ledgers: internal R&D evaluation and public-maintenance evaluation. The first serves fast iteration; the second serves stable comparison.
-
-## C.8 Storage, Network, and Archival Costs
-
-### C.8.1 Multimodal Projects Must List Storage Separately
-
-Text projects can sometimes survive rough disk estimates. Document, image, audio, video, and agent-trajectory projects cannot.
-
-| Layer | Description |
+| Field | Meaning |
 | :-- | :-- |
-| Raw files | Largest layer, but not always frequently accessed |
-| Intermediate artifacts | OCR, features, transcoding, indexes |
-| Curated versions | Official training and evaluation inputs |
-| Release images | External release and course reproduction versions |
-| Archive layer | Cold storage and long-term preservation |
+| budget_cycle | Project stage, quarter, or release cycle |
+| asset_scope | Data, model, or system covered |
+| cost_category | Lifecycle cost category |
+| planned_quantity / actual_quantity | Planned and actual use |
+| planned_cost / actual_cost | Planned and actual cost |
+| variance | Amount and percentage difference |
+| variance_reason | Price, scale, rework, incident, or scope change |
+| one_off_or_recurring | Construction or recurring maintenance |
+| reusable_output | Data versions, rules, tools, or documentation produced |
+| owner | Person responsible for explanation and action |
 
-Without this layering, teams often discover late that training was not the expensive part; permanently retaining every intermediate artifact was. If Kubernetes is used to host training, evaluation, or teaching environments, resource quotas, storage volumes, namespaces, and job lifecycle should also be included in the budget sheet, with resource objects and scheduling semantics following the official Kubernetes documentation (Kubernetes Authors 2026).
+Separate unit-price changes, workload changes, and rework. Overspending does not necessarily indicate failure, and underspending does not necessarily indicate efficiency. Omitting review, archival, or security controls merely defers cost.
 
-### C.8.2 Archival Strategy Determines Maintainability Over the Next Three Years
+## C.9 Scenario and Sensitivity Analysis
 
-Archiving is not simply compressing old versions. It determines whether future review and reproduction remain possible.
+Before approval, calculate at least one stress scenario for data volume, human-review rate, effective throughput, rerun rate, external-service price, and retention. Variables with the largest cost effect should enter operational monitoring. Table C-8 records scenario changes and responses.
 
-A good archive budget answers:
+*Table C-8: Scenario-analysis template. Source: compiled by the authors.*
 
-1. Which versions must be kept long term.
-2. Which versions keep only metadata and pointers.
-3. Which course images must be frozen by semester.
-4. Which public releases must be rollback-capable.
+| Variable | Baseline | Stress value | Total-cost change | Trigger | Response |
+| :-- | --: | --: | --: | :-- | :-- |
+| Data volume |  |  |  |  |  |
+| Human-review rate |  |  |  |  |  |
+| Effective compute throughput |  |  |  |  |  |
+| Failed-rerun rate |  |  |  |  |  |
+| External-service price |  |  |  |  |  |
+| Retention period |  |  |  |  |  |
 
-Projects without an archive strategy often save a little storage cost while losing reviewability.
-
-### C.8.3 Network Egress and External Calls Should Not Be Hidden Under "Other"
-
-In multimodal projects, RAG projects, and open leaderboards, network and external-call costs are often placed under a vague "other" category. This weakens budget judgment.
-
-| Category | Common Source | Why It Must Be Separate |
-| :-- | :-- | :-- |
-| Egress traffic | Object-storage downloads, course image pulls | Peaks often align with course milestones |
-| External APIs | Judges, OCR, translation, anonymization | Cost can scale rapidly with call volume |
-| External synchronization | Public release, image replication, cross-region backup | Strongly tied to compliance and availability strategy |
-
-Separating these costs lets the team ask whether growth is caused by real project scale, release style, course usage, or dependency choices.
-
-## C.9 Three Reusable Resource Templates
-
-### C.9.1 Small Research or Course Template
-
-For labs, single courses, and prototypes.
-
-| Module | Budgeting Logic |
-| :-- | :-- |
-| Data processing | Person-days first, resources second |
-| Annotation | Small, high-quality samples; increase review ratio |
-| Training | Estimate experiment rounds before formal runs |
-| Evaluation | Emphasize slices and reviews rather than leaderboard expansion |
-| Teaching | List images and teaching-assistant hours separately |
-
-### C.9.2 Medium Team Project Template
-
-For multi-member collaboration, quarterly delivery, and internal or external users.
-
-| Module | Budgeting Logic |
-| :-- | :-- |
-| Data ingestion | Build fixed entry points and version strategy |
-| Cleaning governance | Separate rerun cost and abnormal-review cost |
-| Training and inference | Split formal training, tuning, and evaluation ledgers |
-| Release maintenance | Treat benchmark and issue operations as long-term items |
-| Compliance | Count approval, anonymization, and withdrawal flows as management cost |
-
-### C.9.3 Open Benchmark or University Collaboration Template
-
-For assets that require public release, course reproduction, and long-term maintenance.
-
-| Module | Budgeting Logic |
-| :-- | :-- |
-| Data versioning | Keep at least raw, curated, and release layers |
-| Documentation | Do not omit cards, FAQs, or release notes |
-| Leaderboard | Budget for review, recheck, and removal mechanisms |
-| Teaching | List frozen semester versions and experiment scripts |
-| Handoff | Reserve cleanup time for each semester or version |
-
-### C.9.4 Example Estimation Order for a University Dataset Release
-
-For a university collaboration dataset moving from organization and evaluation to public release, estimate in this order:
-
-1. Ingestion and license verification, because release depends on it.
-2. Cleaning, anonymization, and version packaging, because stable release depends on them.
-3. Baselines and evaluation scripts, because comparable release depends on them.
-4. Teaching images, leaderboard operations, and issue handling, because long-term survival depends on them.
-
-This order is opposite to many teams' intuition, but it matches the idea that a dataset is not merely pre-training raw material. It is an engineering asset that consumes maintenance resources over time.
-
-### C.9.5 Budget Ledger Fields to Keep
-
-Do not create a new spreadsheet from scratch every time. Maintain a continuous budget ledger.
-
-| Field | Description |
-| :-- | :-- |
-| budget_cycle | Quarter, semester, or version cycle |
-| asset_scope | Dataset, benchmark, or course involved |
-| planned_cost | Budgeted value |
-| actual_cost | Actual value |
-| variance_reason | Reason for variance |
-| reusable_asset_output | Long-term asset created in this cycle |
-| one_off_cost | One-time cost |
-| maintenance_cost | Future maintenance cost |
-
-With these fields, a team can learn which investments become long-term assets and which expensive items are only reactive repairs.
-
-## C.10 Quarterly Reviews Should Not Ask Only "Did We Overspend?"
-
-The common mistake in budget reviews is checking only whether spending exceeded the plan. More useful questions are:
-
-1. Did overspending come mainly from training, rework, annotation, or maintenance?
-2. Which previously invisible cost must now enter the budget table?
-3. Which expenses created sustainable assets, and which merely patched holes?
-4. Were teaching, public benchmark, and production versions improperly mixed?
-5. Which layer should be controlled next quarter, rather than which number?
-
-The purpose of a budget is not to turn the project into a finance game. It is to explain which kind of data value the resources are buying.
-
-### C.10.1 Three Charts Worth Keeping in Quarterly Reviews
-
-For communicable budget reviews, keep three summary charts:
-
-1. Lifecycle cost distribution: ingestion, cleaning, annotation, training, evaluation, and maintenance.
-2. Budget-variance source: rework, call-volume growth, image maintenance, or human review.
-3. Asset-creation comparison: which reusable versions, templates, or public assets were created by this quarter's spending.
-
-These charts translate financial language back into engineering language.
-
-## C.11 Summary
-
-This appendix establishes cost-estimation methods and resource templates for data-engineering projects.
-
-First, costs must be split by lifecycle; otherwise teams see only training cost and miss governance cost.
-
-Second, the easiest items to underestimate are not unit prices, but rework, review, maintenance, and teaching reproduction.
-
-Third, mature cost management is not only about saving money. It makes the relationship between resource investment and data-asset value explainable.
+Project reviews should examine lifecycle cost distribution, variance sources, and reusable assets together. This distinguishes growth, quality control, technical debt, and one-time construction and produces verifiable inputs for the next estimate.
 
 ## References
 
-Patterson D, Gonzalez J, Le Q, Liang C, Munguia L, Rothchild D, So D, Texier M, Dean J (2021) Carbon Emissions and Large Neural Network Training. arXiv preprint arXiv:2104.10350.
+Narayanan D, Shoeybi M, Casper J, LeGresley P, Patwary M, Catanzaro B (2021) Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM. In: Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis. https://doi.org/10.1145/3458817.3476209.
 
-Narayanan D, Shoeybi M, Casper J, LeGresley P, Patwary M, Catanzaro B (2021) Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM. In: Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis. arXiv:2104.04473.
+Kwon W, Li Z, Zhuang S, Sheng Y, Zheng L, Yu C H, Gonzalez J E, Zhang H, Stoica I (2023) Efficient Memory Management for Large Language Model Serving with PagedAttention. In: Proceedings of the ACM SIGOPS 29th Symposium on Operating Systems Principles, pp 611–626. https://doi.org/10.1145/3600006.3613165.
 
-Kwon W, Li Z, Zhuang S, Sheng Y, Zheng L, Yu C H, Gonzalez J E, Zhang H, Stoica I (2023) Efficient Memory Management for Large Language Model Serving with PagedAttention. In: Proceedings of the ACM SIGOPS 29th Symposium on Operating Systems Principles, pp 611-626. https://doi.org/10.1145/3600006.3613165.
-
-Kubernetes Authors (2026) Kubernetes Documentation. https://kubernetes.io/docs/.
-
-vLLM Project (2026) vLLM Documentation. https://docs.vllm.ai/.
+Patterson D, Gonzalez J, Le Q, Liang C, Munguia L, Rothchild D, So D, Texier M, Dean J (2021) Carbon Emissions and Large Neural Network Training. arXiv:2104.10350. https://doi.org/10.48550/arXiv.2104.10350.

@@ -17,6 +17,8 @@ After completing this part, readers should be able to:
 - Design observability metrics, alerting rules, attribution paths, and operations boundaries for data platforms.
 - Judge whether a data team has the ability to continuously deliver, continuously review, and continuously improve.
 
+Use [Appendix A: Tools and Frameworks Quick Reference](../appendix_a_tools_and_frameworks_quick_reference.md) to review tool choices, [Appendix C: Cost Estimation and Resource Templates](../appendix_c_cost_estimation_and_resource_templates.md) to estimate platform construction and operating cost, and [Appendix E: Data-Engineering Failure Diagnosis and Troubleshooting Manual](../appendix_e_common_bug_debugging_manual.md) to guide diagnosis and postmortems.
+
 ## Prerequisites
 
 Before reading this part, readers should understand the data lifecycle in Part I and the main data objects from Parts II to VII. Readers from platform or engineering-management backgrounds may focus on organizational collaboration, version governance, and observability loops, rather than understanding DataOps as a single scheduling tool.
