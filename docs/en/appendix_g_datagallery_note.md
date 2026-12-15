@@ -2,7 +2,7 @@
 
 ## G.1 Purpose of This Appendix
 
-This appendix explains where DataGallery sits in Project 15 and in the agentic data engineering practices discussed in this book. The public open-source entry for DataGallery is hosted on GitCode at [https://gitcode.com/datagallery](https://gitcode.com/datagallery). This appendix is not an installation manual for DataGallery or DataAgent, nor does it replace the README, example configurations, dependency notes, or release records in the corresponding repositories. When reproducing an experiment or integrating the project into an engineering system, readers should treat the public repository, a specific tag or commit, and the project documentation as the source of truth.
+This appendix explains where DataGallery sits in Project 15 and in the agentic data engineering practices discussed in this book. Its public entry points are the DataGallery organization and the DataAgent repository (DataGallery 2026; DataAgent Contributors 2026). This appendix is not an installation manual for DataGallery or DataAgent, nor does it replace the README, example configurations, dependency notes, or release records in the corresponding repositories. When reproducing an experiment or integrating the project into an engineering system, readers should treat the public repository, a specific tag or commit, and the project documentation as the source of truth.
 
 In this book, DataGallery is best understood as a set of open-source engineering entry points around Data + AI practice, rather than as the name of one isolated tool. Project 15 uses DataAgent to build an enterprise semantic BI assistant. Its core question is not "how to call a model to generate SQL," but how to organize business questions, the semantic layer, an NL2SQL sub-agent, tool calls, workspace assets, runtime traces, and service interfaces into a reviewable data engineering system. DataGallery provides the public organization and project entry, while DataAgent is the engineering project most directly referenced in this book.
 
@@ -12,7 +12,7 @@ This appendix therefore focuses on the relationship between DataGallery and the 
 
 Project 15 uses DataAgent as the practical object for an enterprise semantic BI assistant because it places agent orchestration, semantic-layer enhancement, NL2SQL, tool use, workspace assets, and service interfaces in one engineering chain. DataGallery provides the higher-level open-source organization entry, so DataAgent can be understood not as an isolated repository, but as part of an ecosystem for data agents, data applications, and reproducible data engineering.
 
-This boundary should remain explicit. DataAgent is the concrete project: reproduction requires checking its YAML configuration, Semantic Service, NL2SQL sub-agent, execution tools, workspace, and A2A interface. DataGallery is the ecosystem entry: readers can use it to confirm project ownership, public repositories, license status, maintenance state, related projects, and future migration clues. For a book chapter, the main text should explain the project chain; an appendix is the right place to explain the open-source ecosystem and reproduction boundary.
+This boundary should remain explicit. DataAgent is the concrete project: reproduction requires checking its YAML configuration, Semantic Service, NL2SQL sub-agent, execution tools, workspace, and agent-to-agent (A2A) interface. DataGallery is the ecosystem entry: readers can use it to confirm project ownership, public repositories, license status, maintenance state, related projects, and future migration clues. For a book chapter, the main text should explain the project chain; an appendix is the right place to explain the open-source ecosystem and reproduction boundary.
 
 As a reading path, Project 15 and this appendix should be read together. Project 15 answers "how can DataAgent be used to build an enterprise semantic BI assistant?" This appendix answers "how is that project positioned, reproduced, and governed inside the DataGallery open-source ecosystem?" Together they connect the case to the ecosystem.
 
@@ -26,35 +26,17 @@ In team collaboration, DataGallery can also serve as a cross-role communication 
 
 ## G.4 Technical Map of the DataGallery Ecosystem
 
-From the public organization page and project documentation, DataGallery can be read as a Data + AI open-source practice that organizes data engineering through an agentic paradigm. In engineering terms, it can be read as a layered system rather than a single executable package. Its technical map contains four pillars.
+This appendix does not present DataGallery as a fixed product architecture or roadmap. To connect it with the methods in this book, DataAgent can be examined through four engineering responsibilities: runtime and interfaces, data access and semantic services, execution artifacts and runtime records, and evaluation and governance requirements. The first three can be checked against the public repository. Evaluation and governance metrics are review perspectives proposed by this book; they should not be read as claims that the repository provides a complete product capability for them.
 
-The first pillar is **DataAgent**, which is the currently open-source execution engine. It carries NL2SQL, data analysis, feature engineering, tool calling, workspace asset persistence, and service exposure. This is the part most directly used by Project 15.
-
-The second pillar is a **unified semantic layer**, including ontology modeling and enriched metadata. Its role is to make tables, columns, metrics, business concepts, and relationships machine-understandable before an agent generates SQL or calls tools. In DataAgent's current public materials, this direction appears through Semantic Service, MetaVisor-style metadata enhancement, vector retrieval, schema recall, and metric matching.
-
-The third pillar is **agent and semantic self-evolution**. The basic idea is that execution traces, failure cases, schema-matching errors, query corrections, and business feedback should not remain transient logs. They should flow back into semantic assets, prompts, tools, evaluation cases, and data-governance rules. This is the bridge from a runnable agent to a continuously improving data system.
-
-The fourth pillar is an **evaluation framework** for data-intelligence tasks. For enterprise BI and data-agent scenarios, evaluation should not only measure final-answer fluency. It should measure schema hit rate, execution accuracy, validation pass rate, reflection success rate, artifact persistence, trace completeness, permission interception, latency, and regression stability.
-
-These four pillars correspond closely to the structure of this book. The semantic layer connects to the chapters on metadata, data catalogs, RAG, and data products. DataAgent connects to the chapters on tool use, multi-turn interaction, agent architecture, and project delivery. Self-evolution connects to DataOps and feedback loops. Evaluation connects to data quality, benchmark construction, acceptance gates, and reproducibility.
+Runtime and interfaces receive tasks, organize agent execution, and connect callers. Data access and semantic services bring local files, databases, and business context into a task. Execution artifacts and runtime records preserve generated files, session state, and traces for troubleshooting. Evaluation should also examine SQL execution correctness, permission enforcement, artifact completeness, latency, and regression stability. These perspectives connect to the book's discussions of agents, RAG, data assets, DataOps, security, and evaluation.
 
 ## G.5 DataAgent as the Current Primary Open-source Entry
 
-DataAgent is currently a suitable open-source project for reproducing DataGallery's engineering ideas. The public project documentation presents it as an enterprise Data + AI agent platform with Python 3.11+, Apache License 2.0, LangGraph integration, openJiuwen integration, GaussVector-oriented semantic retrieval support, and a versioned open-source package entry.
+The implementation description in this appendix was checked against public repository commit `1cefdc5` (13 December 2026). Its README lists support for Python 3.11 and 3.12 and the Apache License 2.0. It describes a Web workbench, terminal UI, Representational State Transfer (REST) API, Agent-User Interaction Protocol (AG-UI) event stream, agent-to-agent (A2A), and Python software development kit (SDK) interfaces, as well as local-file analysis, NL2SQL, external semantic services, session artifacts, and runtime records (DataAgent Contributors 2026). These details describe the repository at the specified commit and do not guarantee compatibility in later versions.
 
-From the repository structure and documentation, DataAgent can be understood through five engineering layers.
+DataAgent can be understood through five engineering layers. The **interaction and integration layer** receives or exposes tasks through the Web workbench, terminal UI, REST/AG-UI, A2A, and Python SDK. The **configuration and runtime layer** manages model services, environment variables, tools, plugins, and runtime options. The **agent and tool-execution layer** organizes task steps and calls configured file, database, or other tools. The **session and artifact layer** preserves session state, generated files, and runtime records for resumption and troubleshooting. The **reproduction and maintenance layer** records the repository version, configuration, dependencies, and documentation for a specific run.
 
-The first layer is the **interface layer**. DataAgent provides a CLI, a Python SDK, REST service components, and A2A server mode. This allows the same capability to be used in local experiments, tests, internal applications, or multi-agent platforms.
-
-The second layer is the **configuration and runtime layer**. The "YAML as Agent" design lets teams declare models, tools, memory, workflow, workspace paths, environment-variable references, and scenario prompts in configuration files. This is important for book reproduction because a configuration file is easier to review, diff, pin, and share than a hidden notebook state.
-
-The third layer is the **agent orchestration layer**. The project contains flexible agent runtime components, planning and execution nodes, hooks, context management, history persistence, trajectory tools, and workspace organization. For readers, these components explain why an enterprise data assistant is not just an LLM prompt. It is a runtime that must decide, call, observe, revise, and preserve evidence.
-
-The fourth layer is the **data-action layer**. The repository exposes local tools, Model Context Protocol (MCP) tools, agent-to-agent (A2A) tools, semantic tools, SQL readers, sandbox tools, document recall, and natural-language-to-SQL (NL2SQL)-specific nodes such as perceptor, generator, validator, reflector, executor, and selector. These modules are the practical bridge between natural-language intent and controlled data operations.
-
-The fifth layer is the **scenario and documentation layer**. Example configurations cover quickstart, NL2SQL sub-agent execution, data analysis, e-commerce, manufacturing, finance-like scenarios, and ontology-oriented cases. The documentation covers installation, quick start, database setup, Semantic Service, architecture, APIs, application cases, and milestones. This makes DataAgent useful not only as code, but also as a teachable and auditable project artifact.
-
-For this book, the safest wording is to treat DataAgent as an actively evolving open-source implementation of DataGallery's first pillar, not as a fixed specification for the entire DataGallery roadmap. The public repository is the source of truth for install commands, exact module names, dependency versions, and currently supported databases or services.
+Support for NL2SQL, the GaussVector execution engine, and external semantic services varies with version and configuration. For the behavior of a reproduced version, consult the README, configuration examples, and module documentation at the selected commit. This layered view is an analytical framework for readers, not an official DataGallery product architecture.
 
 ## G.6 Reproduction Principles for DataGallery Projects
 
@@ -99,3 +81,9 @@ Fourth, continuously synchronize with repository changes. After an open-source p
 - DataGallery organization entry: [https://gitcode.com/datagallery](https://gitcode.com/datagallery).
 
 - DataAgent project repository: [https://gitcode.com/datagallery/dataagent](https://gitcode.com/datagallery/dataagent).
+
+## References
+
+DataAgent Contributors (2026) DataAgent source repository, commit `1cefdc5` (13 December 2026). https://gitcode.com/datagallery/dataagent.
+
+DataGallery (2026) DataGallery organization and project entry. https://gitcode.com/datagallery.
