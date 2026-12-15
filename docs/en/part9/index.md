@@ -37,3 +37,7 @@ Chapter 27 establishes the foundation for asset catalogs and metadata governance
 - Begin with Chapter 27 to establish the perspectives of asset catalog, metadata, data lineage, and lifecycle management.
 - Proceed to Chapters 28 and 29 to connect data contracts, SLAs, value assessment, and reuse mechanisms.
 - Conclude with Chapter 30 to understand enterprise internal data marketplaces, sharing authorization, and audit governance.
+
+## Companion Appendices
+
+Use [Appendix A: Tools and Frameworks Quick Reference](../appendix_a_tools_and_frameworks_quick_reference.md) when selecting catalog and platform components, [Appendix C: Cost Estimation and Resource Templates](../appendix_c_cost_estimation_and_resource_templates.md) to estimate asset and sharing costs, and [Appendix F: Glossary and Book Index](../appendix_f_terminology_and_chinese_english_mapping.md) for the usage boundaries of key terms.

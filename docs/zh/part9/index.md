@@ -37,3 +37,7 @@
 - 先读第27章，建立资产目录、元数据、血缘和生命周期视角。
 - 再读第28章和第29章，把数据契约、SLA、价值评估与复用机制串起来。
 - 最后读第30章，理解企业内部数据市场、共享授权和审计治理。
+
+## 配套附录
+
+工具架构可查阅[附录A：工具与框架速查表](../appendix_a_tools_and_frameworks_quick_reference.md)，资产建设和共享方案的成本可用[附录C：成本估算与资源模板](../appendix_c_cost_estimation_and_resource_templates.md)估算；本篇核心概念的使用边界见[附录F：术语表与正文索引](../appendix_f_terminology_and_chinese_english_mapping.md)。

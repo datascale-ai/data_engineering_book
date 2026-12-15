@@ -38,3 +38,7 @@ Chapter 31 first defines the architecture, capability boundaries, and automation
 - Begin with Chapter 31 to clarify the architecture, task boundaries, and automation levels of data engineering agents.
 - Proceed to Chapters 32 through 34 to understand the core feedback loops of collection and cleaning, annotation-synthesis-evaluation, and DataOps autonomy.
 - Conclude with Chapter 35, treating permissions, security, auditing, and human-machine collaboration as the pre-deployment gate.
+
+## Companion Appendices
+
+Consult [Appendix A: Tools and Frameworks Quick Reference](../appendix_a_tools_and_frameworks_quick_reference.md) when selecting agent toolchains, [Appendix B: Compliance and Release Checklist](../appendix_b_compliance_and_release_checklist.md) for launch boundaries and evidence, and [Appendix E: Data-Engineering Failure Diagnosis and Troubleshooting Manual](../appendix_e_common_bug_debugging_manual.md) for agent and platform incidents. Usage boundaries for key terms appear in [Appendix F: Glossary and Book Index](../appendix_f_terminology_and_chinese_english_mapping.md).

@@ -4,6 +4,8 @@
 
 This appendix supports tool selection and architecture review; it is not an exhaustive product catalog. Define the lifecycle stage, deliverable, data scale, deployment boundary, and governance requirements before comparing tools. Named products illustrate capability categories rather than purchasing recommendations. Recheck versions, licenses, maintenance status, and deployment conditions when a project begins or freezes a release.
 
+This appendix is a tool reference for the book's engineering methods. Part VIII covers data operations and platforms; Part IX, assets and contracts; Part X, data-engineering agents; Parts XII and XIII, datasets and model recipes; and Part XIV, project cases. During design or reproduction, use the lifecycle matrix to locate tool categories, then use the selection checklist to verify versions, licenses, data boundaries, and exit plans.
+
 For rapidly evolving open-source projects, record both the verification date and supporting evidence. Table A-1 lists the minimum fields.
 
 *Table A-1: Tool-information verification fields. Source: compiled by the authors.*

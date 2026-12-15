@@ -4,6 +4,8 @@
 
 This appendix converts provenance, privacy, security, and release requirements into evidence-bearing engineering gates for ingestion, processing, training and evaluation, system launch, and public release. It does not replace legal advice. Personal information, important data, cross-border transfers, regulated sectors, and third-party permissions require review by the responsible organizational functions.
 
+It operationalizes the governance methods in Part XI and can be used to check release conditions for the specialized datasets in Part XII and the privacy artifacts in Project 9 of Part XIV.
+
 Every check should identify evidence, an owner, and a conclusion rather than merely marking a box.
 
 *Table B-1: Common fields for compliance checks. Source: compiled by the authors.*

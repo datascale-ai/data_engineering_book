@@ -187,7 +187,7 @@ plugins:
                 - 附录C：成本估算与资源模板: appendix_c_cost_estimation_and_resource_templates.md
                 - 附录D：研究成果复现与工程交付指南: appendix_d_paper_to_implementation_guide.md
                 - 附录E：数据工程故障诊断与排查手册: appendix_e_common_bug_debugging_manual.md
-                - 附录F：术语表与中英文索引: appendix_f_terminology_and_chinese_english_mapping.md
+                - 附录F：术语表与正文索引: appendix_f_terminology_and_chinese_english_mapping.md
                 - 附录G：DataGallery 开源生态与复现说明: appendix_g_datagallery_note.md
                 - 附录H：MindSpore 技术附录与致谢: appendix_h_mindspore_note.md
             - 卷末：后记与使用说明: afterword.md
@@ -313,7 +313,7 @@ plugins:
                 - "Appendix C: Cost Estimation and Resource Templates": appendix_c_cost_estimation_and_resource_templates.md
                 - "Appendix D: Reproducing Research and Delivering Engineering Artifacts": appendix_d_paper_to_implementation_guide.md
                 - "Appendix E: Data-Engineering Failure Diagnosis and Troubleshooting Manual": appendix_e_common_bug_debugging_manual.md
-                - "Appendix F: Glossary and Bilingual Index": appendix_f_terminology_and_chinese_english_mapping.md
+                - "Appendix F: Glossary and Book Index": appendix_f_terminology_and_chinese_english_mapping.md
                 - "Appendix G: DataGallery Open-source Ecosystem and Reproduction Notes": appendix_g_datagallery_note.md
                 - "Appendix H: MindSpore Technical Appendix and Acknowledgments": appendix_h_mindspore_note.md
             - "Closing Volume: Afterword and User Guide": afterword.md

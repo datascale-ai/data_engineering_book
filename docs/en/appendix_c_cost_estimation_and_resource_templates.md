@@ -4,6 +4,8 @@
 
 This appendix estimates the full lifecycle cost of a data-engineering project, from ingestion and processing through release and maintenance. Every monetary estimate should state its currency, tax treatment, and price-verification date. Every resource estimate should state its unit, measurement period, and environment. Numbers without these fields are not comparable across projects and should not be used for approval.
 
+It is intended for platform operations in Part VIII, specialized datasets and benchmark maintenance in Part XII, and project planning in Part XIV. Readers can apply the templates to the deliverables and operating scale of a project case to make budget assumptions comparable.
+
 Provide both a baseline and a stress scenario. The baseline reflects expected throughput and rework; the stress scenario reflects data growth, reruns, increased human review, or external-service price changes.
 
 ## C.2 Variables, Units, and Measurement Periods

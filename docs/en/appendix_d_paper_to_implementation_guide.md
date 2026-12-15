@@ -2,9 +2,13 @@
 
 ## D.1 Scope
 
-This appendix describes how to convert a paper, technical report, or research prototype into an engineering artifact that can be reviewed, executed, and handed over. It does not assume that every study should enter production. Instead, it distinguishes research reproduction, engineering experimentation, and production delivery, and identifies the evidence required for each.
+This appendix describes how to convert a paper, technical report, or research prototype into an engineering artifact that can be reviewed, executed, and handed over. It builds on the specialized-dataset and evaluation-protocol analyses in Part XII and the open data recipes in Part XIII, and provides a common reproduction and handoff framework for Projects 11–15 in Part XIV. It distinguishes research reproduction, engineering experimentation, and production delivery, and identifies the evidence required for each.
+
+Choose a book case by objective: [Project 11: Mini-DeepSeek Pre-Training Reproduction](part14/p11_mini_deepseek.md) focuses on minimum reproduction of an open recipe; [Project 12: A Pedagogical R1 Reasoning Data Flywheel](part14/p12_r1_reasoning_flywheel.md) on a reasoning-data loop; [Project 13: Qwen-VL Multimodal Instruction Factory](part14/p13_multimodal_instruction_factory.md) and [Project 14: Video Generation Data Pipeline](part14/p14_video_generation.md) on multimodal and generative data; and [Project 15: DataAgent Semantic Business Intelligence Assistant](part14/p15_dataagent_semantic_nl2sql_agent.md) on engineering delivery for an agent system. The appendix templates help verify assumptions, evidence, and delivery boundaries for these cases; they do not replace the project chapters.
 
 A research result usually answers whether a method is effective. Engineering delivery must also establish whether inputs are stable, dependencies are explicit, results are reviewable, failures are diagnosable, versions are recoverable, data use is permitted, and another person can reproduce the result in an independent environment. Evidence of data leakage and the reproducibility crisis in machine-learning research shows why a final metric alone is insufficient (Kapoor and Narayanan 2023).
+
+Table D-1 distinguishes these objectives. Tables D-2 through D-5 turn the book's data recipes and project cases into executable checks for assumptions, acceptance, and handoff.
 
 ## D.2 Three Delivery Objectives
 

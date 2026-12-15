@@ -4,7 +4,13 @@
 
 This appendix addresses recurring engineering failures in data acquisition, parsing, cleaning, annotation, evaluation, agent systems, and data platforms. It provides investigation sequences and evidence templates rather than tool-specific command collections. Parameters and interfaces should be verified against the project version and current official documentation.
 
+It organizes recurring issues from platform operations in Part VIII, agent workflows in Part X, specialized datasets in Part XII, and project cases in Part XIV into symptom indexes and investigation paths.
+
 Troubleshooting should do more than restore the current job. It must determine the impact scope, preserve evidence, verify the correction, and reduce recurrence through regression samples and process controls.
+
+For book-specific context, see [Chapter 25](part8/ch25_data_versioning_experiment_tracking.md) for data-version and experiment-tracking issues, [Chapter 26](part8/ch26_data_platform_observability.md) for platform alerts and attribution, [Part X](part10/index.md) for agent execution and permissions, [Part XII](part12/index.md) for parsing, quality, and evaluation cases, and [Part XIV](part14/index.md) for end-to-end project failures and acceptance.
+
+For specific failure families, compare agent permissions, invocation, and state with [Chapters 32–35](part10/index.md) and [Project 15](part14/p15_dataagent_semantic_nl2sql_agent.md); document-table parsing and structural validation with [Chapter 40](part12/ch40_visual_document_table_data_engineering.md); visual evidence and tool trajectories with [Chapter 41](part12/ch41_visual_reasoning_tool_data_engineering.md); reasoning-trace compression and supervision masks with [Chapter 43](part12/ch43_reasoning_trace_compression_data_engineering.md) and [Project 12](part14/p12_r1_reasoning_flywheel.md); and recipe or generative-media pipelines with [Part XIII](part13/index.md) and [Projects 13–14](part14/index.md).
 
 ## E.2 Troubleshooting Principles
 

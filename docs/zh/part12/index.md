@@ -34,3 +34,7 @@
 第42章单独讨论 VoiceStyleControl，围绕语音交互、语音到语音（Speech-to-Speech，S2S）、文本转语音（Text-to-Speech，TTS）、风格标签、授权状态和滥用风险治理展开，呼应第三篇的视频与音频数据工程。
 
 第43章单独讨论 Latent-Switch-69K，围绕长思维链（Long Chain-of-Thought，Long-CoT）压缩、隐式计算预算（latent budget）、学生序列（student sequence）和监督掩码（supervision mask）展开，向后衔接第十三篇的后训练、推理模型、RL 数据工程和第十四篇的 R1 推理数据飞轮项目案例。
+
+## 配套附录
+
+专项数据集的工具选型、发布核查、成本估算和复现证据，分别可参阅[附录A](../appendix_a_tools_and_frameworks_quick_reference.md)、[附录B](../appendix_b_compliance_and_release_checklist.md)、[附录C](../appendix_c_cost_estimation_and_resource_templates.md)和[附录D](../appendix_d_paper_to_implementation_guide.md)；解析与评测异常可查[附录E](../appendix_e_common_bug_debugging_manual.md)。第41章使用 MindSpore 的实践链路另见[附录H：MindSpore 技术附录与致谢](../appendix_h_mindspore_note.md)。

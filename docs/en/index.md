@@ -30,7 +30,7 @@ The current Chinese mainline uses the 2026 Springer-size publication structure. 
 - [Appendix C: Cost Estimation and Resource Templates](appendix_c_cost_estimation_and_resource_templates.md)
 - [Appendix D: Reproducing Research and Delivering Engineering Artifacts](appendix_d_paper_to_implementation_guide.md)
 - [Appendix E: Data-Engineering Failure Diagnosis and Troubleshooting Manual](appendix_e_common_bug_debugging_manual.md)
-- [Appendix F: Glossary and Bilingual Index](appendix_f_terminology_and_chinese_english_mapping.md)
+- [Appendix F: Glossary and Book Index](appendix_f_terminology_and_chinese_english_mapping.md)
 - [Appendix G: DataGallery Open-source Ecosystem and Reproduction Notes](appendix_g_datagallery_note.md)
 - [Appendix H: MindSpore Technical Appendix and Acknowledgments](appendix_h_mindspore_note.md)
 
@@ -190,6 +190,6 @@ This part connects acquisition, cleaning, synthesis, RAG, agents, DataOps, priva
 - [Appendix C: Cost Estimation and Resource Templates](appendix_c_cost_estimation_and_resource_templates.md)
 - [Appendix D: Reproducing Research and Delivering Engineering Artifacts](appendix_d_paper_to_implementation_guide.md)
 - [Appendix E: Data-Engineering Failure Diagnosis and Troubleshooting Manual](appendix_e_common_bug_debugging_manual.md)
-- [Appendix F: Glossary and Bilingual Index](appendix_f_terminology_and_chinese_english_mapping.md)
+- [Appendix F: Glossary and Book Index](appendix_f_terminology_and_chinese_english_mapping.md)
 - [Appendix G: DataGallery Open-source Ecosystem and Reproduction Notes](appendix_g_datagallery_note.md)
 - [Appendix H: MindSpore Technical Appendix and Acknowledgments](appendix_h_mindspore_note.md)

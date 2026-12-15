@@ -34,3 +34,7 @@ Chapter 41 combines multi-chart infographics and MedImage-ToolVQA, focusing on v
 Chapter 42 treats VoiceStyleControl as a focused speech and audio interaction case, covering S2S, TTS, style labels, authorization status, and misuse-risk governance. It echoes Part III's discussion of video and audio data engineering.
 
 Chapter 43 treats Latent-Switch-69K as a focused reasoning-trace case, covering Long-CoT compression, latent budgets, student sequences, and supervision masks. It connects forward to Part XIII on post-training, reasoning models, RL data engineering, and the R1 reasoning flywheel case in Part XIV.
+
+## Companion Appendices
+
+For tool selection, release checks, cost estimates, and reproduction evidence for specialized datasets, see [Appendix A](../appendix_a_tools_and_frameworks_quick_reference.md), [Appendix B](../appendix_b_compliance_and_release_checklist.md), [Appendix C](../appendix_c_cost_estimation_and_resource_templates.md), and [Appendix D](../appendix_d_paper_to_implementation_guide.md). Parsing and evaluation issues are covered in [Appendix E](../appendix_e_common_bug_debugging_manual.md). The MindSpore implementation context for Chapter 41 is in [Appendix H: MindSpore Technical Appendix and Acknowledgments](../appendix_h_mindspore_note.md).

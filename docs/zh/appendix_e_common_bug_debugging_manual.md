@@ -2,9 +2,13 @@
 
 ## E.1 使用范围
 
-本附录面向数据采集、解析、清洗、标注、评测、智能体和数据平台运行中可重复出现的工程故障。它提供的是排查顺序和证据模板，而不是针对某一工具的命令汇编。具体参数和接口应以项目版本及官方文档为准。
+本附录面向数据采集、解析、清洗、标注、评测、智能体和数据平台运行中可重复出现的工程故障。它将第八篇的平台运维、第十篇的 Agent 流程、第十二篇的专项数据集以及第十四篇项目中的共性故障整理为症状索引和排查路径，便于读者从正文方法转入问题定位。它提供的是排查顺序和证据模板，而不是针对某一工具的命令汇编。具体参数和接口应以项目版本及官方文档为准。
 
 排障的目标不只是让当前任务恢复运行，还要确认故障影响范围、保护现场证据、验证修复结果，并通过回归样本和流程控制降低复发概率。
+
+正文定位：数据版本和实验追踪问题见[第25章](part8/ch25_data_versioning_experiment_tracking.md)，平台告警与归因见[第26章](part8/ch26_data_platform_observability.md)；Agent 的执行与权限问题见[第十篇](part10/index.md)；专项数据集的解析、质量和评测案例见[第十二篇](part12/index.md)；端到端项目故障与验收可结合[第十四篇](part14/index.md)阅读。
+
+按故障类型继续查阅：Agent 权限、调用和状态问题可对照[第32至35章](part10/index.md)及[项目十五](part14/p15_dataagent_semantic_nl2sql_agent.md)；文档表格解析和结构校验可对照[第40章](part12/ch40_visual_document_table_data_engineering.md)；视觉证据和工具轨迹可对照[第41章](part12/ch41_visual_reasoning_tool_data_engineering.md)；推理轨迹压缩和监督掩码可对照[第43章](part12/ch43_reasoning_trace_compression_data_engineering.md)及[项目十二](part14/p12_r1_reasoning_flywheel.md)；数据配方和生成媒体链路可对照[第十三篇](part13/index.md)及[项目十三、项目十四](part14/index.md)。
 
 ## E.2 排障原则
 

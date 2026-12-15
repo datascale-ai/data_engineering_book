@@ -37,3 +37,5 @@ T2I/T2V 配方关注图像、视频、文本描述（Caption）、运动信息�
 第44章与第45章建立预训练和后训练的数据配方基线；第46章讨论推理模型与 RL 数据工程的演进分化；第47章与第48章分别展开 VLM 和多模态生成模型的数据配方。
 
 第十四篇项目十一至项目十五（P11–P15）提供相应的工程复现路径，可用于对照本篇的数据配方、资源约束、验收指标与失败模式。将论文、技术报告或研究原型转化为独立可复查的工程成果时，可进一步使用[附录D：研究成果复现与工程交付指南](../appendix_d_paper_to_implementation_guide.md)核对假设、最小复现和交付证据。
+
+本篇配方的计算与维护成本可用[附录C：成本估算与资源模板](../appendix_c_cost_estimation_and_resource_templates.md)测算；核心术语及其在正文中的位置见[附录F：术语表与正文索引](../appendix_f_terminology_and_chinese_english_mapping.md)。
