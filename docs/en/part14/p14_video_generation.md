@@ -4,19 +4,21 @@
 
 ## Abstract
 
-This project constructs a reproducible data engineering case study around "Video Generation Dataset: From Video Sources to a T2V-Training-Ready Data Pipeline," with emphasis on business objectives, data boundaries, architectural decisions, core implementation, acceptance metrics, and risk controls. Installation commands and script details are consolidated into an engineering retrospective perspective, highlighting the relationships among sample schemas, data flows, failure modes, and deliverables — helping readers translate the methods presented earlier in this book into auditable, extensible project assets.
+This project constructs a reproducible data engineering case study around "Video Generation Dataset: From Video Sources to a T2V-Training-Ready Data Pipeline," with emphasis on project objectives, data boundaries, architectural decisions, core implementation, acceptance metrics, and risk controls. Installation commands and script details are consolidated into an engineering perspective that connects sample schemas, data flows, failure modes, and deliverables as auditable, extensible project assets.
 
-This project builds a production pipeline from public video sources to a trainable T2V dataset, covering six stages: video source loading, shot segmentation, motion filtering, aesthetic filtering, multi-frame captioning, and cinematic language annotation. The project goal is not to train a video generation model directly, but to organize raw video into shot-level samples, retaining for each sample its provenance, temporal boundaries, motion intensity, aesthetic score, structured caption, cinematic language tags, and quality status. Upon completing this project, readers should be able to describe the input, processing, output, and acceptance conditions for a T2V data sample; understand the engineering relationships among text, motion, shots, and licensing information; and evaluate this pipeline's boundaries with respect to scalability, compliance, and training compatibility.
+This project builds a production pipeline from public video sources to a trainable T2V dataset, covering six stages: video source loading, shot segmentation, motion filtering, aesthetic filtering, multi-frame captioning, and cinematic language annotation. Rather than training a video generation model directly, the pipeline organizes raw video into shot-level samples and retains provenance, temporal boundaries, motion intensity, aesthetic scores, structured captions, cinematic language tags, and quality status for each sample.
 
-**Keywords**: T2V data engineering; video generation dataset; shot segmentation; motion filtering; multi-frame captioning; cinematic language annotation
+## Keywords
 
-**Project Objectives**
+Text-to-video generation; shot segmentation; motion filtering; multi-frame captioning; cinematic language annotation
 
-- Organize public video sources into a traceable `source_videos.jsonl`.
-- Use PySceneDetect to segment long videos into semantically coherent shot-level samples.
-- Filter low-value clips via motion intensity, aesthetic scores, and quality labels.
-- Use multi-frame sampling to generate captions covering subjects, actions, framing, and atmosphere.
-- Output training candidate samples containing provenance, video segments, filter results, captions, and cinematic language tags.
+## Project Goals and Deliverables
+
+Acceptance requires tracing each `shot_id` to its source video, verifying motion and visual-quality scores, checking whether the caption follows the temporal order of actions, and using the recorded license status to determine whether the sample may enter the training candidate set.
+
+## Scenario Constraints and Data Boundaries
+
+The focus is on public video samples and a small-scale pipeline, not covering full commercial copyright management or large-scale video platforms. These boundaries make the case reproducible and auditable; when data scale, data sources, permission scope, or deployment environment change, sampling strategy, quality thresholds, operational cost, and compliance requirements must be reassessed.
 
 ## 1. Background and Objectives
 
@@ -24,61 +26,19 @@ Data engineering for text-to-video (T2V) generation models is generally more dif
 
 Accordingly, video must undergo finer processing before entering a training set. The pipeline first selects usable videos from public sources, proprietary crawled data, or stock footage libraries, then uses shot segmentation to decompose long videos into semantically coherent single-shot clips. Subsequent filtering based on optical flow, motion intensity, blur, jitter, watermarks, and optical character recognition (OCR) coverage removes low-quality clips, reducing the interference of static frames, severe jitter, and invalid motion on training. Video captions also cannot remain at the level of "what is in the frame" — they must clearly describe the sequence of actions, subject position changes, camera movement style, and cinematic language such as push/pull, pan, tilt, overhead, close-up, and wide shot.
 
-This project covers the process from video sources to a trainable T2V dataset, transforming raw video into training samples with structured captions, spatiotemporal alignment information, and quality labels. Output samples record not only subjects and scenes, but also action sequences, spatial relationships, and cinematic presentation — providing the supervision needed for video generation models to learn "how to move" and "how to shoot."
+This project covers the process from video sources to a trainable T2V dataset, transforming raw video into training samples with structured captions, spatiotemporal alignment information, and quality labels. Output samples record not only subjects and scenes, but also action sequences, spatial relationships, and cinematic presentation, providing supervision for motion and camera behavior.
 
-## Keywords
+## 2. Architecture Design: A Six-Component Video Generation Data Pipeline
 
-Video generation dataset; project practice; reproducible data engineering; data pipeline; acceptance metrics
+This section focuses on how to organize a rerunnable, auditable, and extensible T2V data production pipeline on top of public video. The input side is a batch of Pexels open-license videos; the output side is shot-level samples for video generation training, where each sample simultaneously contains a video clip, provenance information, motion intensity, aesthetic score, multi-frame caption, cinematic language tags, and camera motion information. This data structure is more detailed than a typical video classification dataset, because T2V models learn the joint correspondence among text, frames, motion, and shots — the target is no longer a single category label. This section is based on six processing scripts: video source loading, shot segmentation, motion filtering, aesthetic filtering, multi-frame captioning, and cinematic language annotation.
 
-## Project Objectives and Reader Outcomes
-
-This project uses the "video generation data pipeline" as its core case study, with the goal of organizing video sources, clip segmentation, captioning, quality scoring, and training packaging into T2V data assets. After completing this chapter, readers should be able to identify the key data objects in this scenario, decompose the engineering workflow, set acceptance metrics, and transfer the case methodology to similar data engineering tasks.
-
-## Scenario Constraints and Data Boundaries
-
-The focus is on public video samples and a small-scale pipeline, not covering full commercial copyright management or large-scale video platforms. These boundaries make the case reproducible and auditable; when data scale, data sources, permission scope, or deployment environment change, sampling strategy, quality thresholds, operational cost, and compliance requirements must be reassessed.
-
-## Architectural Decisions
-
-This project follows an architectural path of "video acquisition, segmentation and frame extraction, subtitle/description generation, quality scoring, deduplication and filtering, and T2V sample packaging." This decision prioritizes well-defined input/output contracts, version traceability, anomaly localization, and result verifiability, rather than compressing all logic into a single one-off script execution.
-
-## Sample Schema / Data Flow
-
-The core data flow can be summarized as:
-
-Listing P14-1 provides a video-data pipeline flow example.
+Listing P14-1 summarizes the data flow from video sources to training samples.
 
 ```text
 Video sources -> Clip segmentation -> Frames/subtitles/motion features -> Caption and quality scoring -> Filtering and deduplication -> T2V training samples
 ```
 
-*Listing P14-1: Video-data pipeline flow example*
-
-The sample schema should retain at minimum the fields `id`, `source`, `content_or_payload`, `metadata`, `quality_signals`, `split_or_stage`, and `audit_trace`; specific fields are further refined by the data types, downstream tasks, and acceptance methods of this project.
-
-## Core Implementation Excerpts
-
-The main text retains only the key implementation excerpts that illustrate design trade-offs. Complete scripts, long configurations, execution logs, and large files should be placed in the companion repository or appendix; code presentation focuses on input/output contracts, quality thresholds, exception handling, and acceptance interfaces.
-
-## Experimental or Acceptance Metrics
-
-Acceptance metrics include clip usability rate, caption consistency, motion/sharpness distribution, deduplication rate, safety filter rate, cost per minute, and training packaging completeness. If the project enters production, a course, or a public reproducibility experiment environment, version numbers, dependency environments, random seeds, sample spot-check results, and failure sample post-mortem records should also be logged.
-
-## Cost, Risk, and Compliance Boundaries
-
-Costs arise primarily from video downloading, transcoding, visual model inference, and storage; risks center on copyright, portrait rights, sensitive content, and generative model misuse. When external data, personal information, copyrighted content, or third-party services are involved, source documentation, permission status, anonymization strategy, call records, and manual review records must be retained.
-
-## Common Failure Modes
-
-Common failures include input distribution drift, missing schema fields, quality thresholds that are too loose or too strict, insufficient evaluation sample coverage, unstable model calls, and non-reproducible results. Troubleshooting should prioritize locating data boundaries and intermediate artifacts before examining models, toolchains, and deployment environments.
-
-## Reproducibility Resources
-
-Reproducibility materials should include data source descriptions, minimal samples, configuration files, run commands, metric scripts, inspection reports, and artifact directories. The main text retains necessary excerpts; complete notebooks, long scripts, and large files are maintained separately as companion resources.
-
-## 2. Architecture Design: A Six-Component Video Generation Data Pipeline
-
-This section focuses on how to organize a rerunnable, auditable, and extensible T2V data production pipeline on top of public video. The input side is a batch of Pexels open-license videos; the output side is shot-level samples for video generation training, where each sample simultaneously contains a video clip, provenance information, motion intensity, aesthetic score, multi-frame caption, cinematic language tags, and camera motion information. This data structure is more detailed than a typical video classification dataset, because T2V models learn the joint correspondence among text, frames, motion, and shots — the target is no longer a single category label. This section is based on six processing scripts: video source loading, shot segmentation, motion filtering, aesthetic filtering, multi-frame captioning, and cinematic language annotation.
+*Listing P14-1: Data flow for video-generation training samples*
 
 Figure P14-1 shows the English-annotated architecture diagram for this project. The upper half of the diagram represents data stages; the lower half represents engineering controls. This layout deliberately places "caption generation" in the later stage rather than treating it as the sole core: the quality of a video generation dataset depends on the collective coordination of source, segmentation, motion, aesthetics, captioning, cinematic language, and release gates.
 

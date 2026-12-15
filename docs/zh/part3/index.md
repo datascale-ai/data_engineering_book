@@ -32,9 +32,9 @@
 
 ## 本篇目录
 
-- [第8章 图文对数据工程](ch08_multimodal_image.md)
-- [第9章 重标注与文档理解](ch09_recaptioning_ocr.md)
-- [第10章 视频与音频数据工程](ch10_video_audio.md)
-- [第11章 跨模态对齐与融合](ch11_cross_modal_alignment.md)
+- [第8章：图文对数据工程](ch08_multimodal_image.md)
+- [第9章：重标注与文档理解](ch09_recaptioning_ocr.md)
+- [第10章：视频与音频数据工程](ch10_video_audio.md)
+- [第11章：跨模态对齐与融合](ch11_cross_modal_alignment.md)
 
 第11章综合使用第8至第10章形成的图像、文档和音视频质量信号，并将其组织为对象级、片段级和文档级对齐方法。
