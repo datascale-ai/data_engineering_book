@@ -2,7 +2,7 @@
 
 ## G.1 附录定位
 
-本附录说明 DataGallery 与[项目十五](part14/p15_dataagent_semantic_nl2sql_agent.md)的关系，介绍 DataAgent 的配置、运行产物与复现条件。复现时先选定发布标签或提交编号，再查阅该版本的 README、示例配置、依赖说明和发布记录。公开入口见 DataGallery 组织页和 DataAgent 仓库（DataGallery 2026；DataAgent Contributors 2026）。
+本附录说明 DataGallery 与[项目十五](part14/p15_dataagent_semantic_nl2sql_agent.md)的关系，介绍 DataAgent 的配置、运行产物与复现条件。复现时先选定发布标签或提交编号，再查阅该版本的 README、示例配置、依赖说明和发布记录。[https://gitcode.com/datagallery](https://gitcode.com/datagallery)
 
 在本书语境中，DataGallery 更适合被理解为围绕 Data + AI 实践组织的一组开源工程入口，而不是单一工具名称。项目十五使用 DataAgent 构建企业级语义问数助手，其核心问题并不是“如何调用一个模型生成 SQL”，而是如何把业务问题、语义层、自然语言到 SQL（Natural Language to SQL，NL2SQL）子 Agent、工具调用、workspace 资产、运行轨迹和服务接口组织成可复查的数据工程系统。DataGallery 提供公开组织和项目入口，DataAgent 则是本书最直接引用的工程项目。
 
@@ -12,7 +12,7 @@
 
 项目十五选择 DataAgent 作为企业语义问数助手的实践对象，是因为它把 Agent 编排、语义层增强、NL2SQL、工具调用、workspace 资产和服务化接口放在同一条工程链路中。DataGallery 则提供了更上层的开源组织入口，使 DataAgent 不只是孤立仓库，而是可以被放入数据智能体、数据应用和数据工程复现的生态视角中理解。
 
-这一边界需要明确。DataAgent 是具体项目：复现时需要检查它的 YAML 配置、Semantic Service、NL2SQL 子 Agent、执行工具、workspace 和 Agent-to-Agent（A2A，智能体间通信）接口。DataGallery 是生态入口，可用于确认项目归属、公开仓库、许可证、维护状态、相关项目和后续迁移线索。对于出版物来说，章节正文适合讲清项目链路，附录则适合说明开源生态和复现边界。
+这一边界需要明确。DataAgent 是具体项目：复现时需要检查它的 YAML 配置、Semantic Service、NL2SQL 子 Agent、执行工具、workspace 和 A2A 接口。DataGallery 是生态入口，可用于确认项目归属、公开仓库、许可证、维护状态、相关项目和后续迁移线索。对于出版物来说，章节正文适合讲清项目链路，附录则适合说明开源生态和复现边界。
 
 在阅读路径上，建议将项目十五和本附录连读。项目十五回答“如何用 DataAgent 构建一个企业语义问数助手”；本附录回答“这个项目在 DataGallery 开源生态中如何被定位、复现和治理”。两者共同构成从案例到生态的说明。
 
@@ -26,17 +26,35 @@
 
 ## G.4 DataGallery 生态的技术版图
 
-本附录不把 DataGallery 归纳为固定的产品架构或路线图。为了联系本书的方法，可从四类工程职责观察 DataAgent：运行时与接口、数据访问与语义服务、执行产物与运行记录，以及评估和治理要求。前几类可以从公开仓库核对；评估与治理指标则是本书提出的项目检查视角，不代表仓库已经提供相应的完整产品能力。
+从公开组织页和项目文档看，DataGallery 面向 Data + AI 开源实践，强调用 Agent 范式组织数据工程链路。从工程角度看，它不是一个单独可执行包，而更像一个分层生态。其技术版图可以概括为四个支柱。
 
-运行时与接口负责接收任务、组织 Agent 执行并连接外部调用方；数据访问与语义服务负责把本地文件、数据库和业务上下文纳入任务；执行产物与运行记录用于保存生成文件、会话状态和可供排查的轨迹。评估时还应检查 SQL 执行正确性、权限拦截、产物完整性、延迟和回归稳定性。上述视角分别连接本书关于 Agent、RAG、数据资产、DataOps、安全和评测的讨论。
+第一个支柱是 **DataAgent**，也就是当前已经开源的执行引擎。它承载 NL2SQL、数据分析、特征工程、工具调用、workspace 资产落盘和服务化暴露能力，是项目十五最直接使用的部分。
+
+第二个支柱是 **统一语义层**，包括本体建模和增强元数据。它的作用是在 Agent 生成 SQL 或调用工具之前，让表、字段、指标、业务概念和关系能够被机器理解。在 DataAgent 当前公开材料中，这一方向体现为 Semantic Service、MetaVisor 式元数据增强、向量检索、schema 召回和指标匹配。
+
+第三个支柱是 **Agent 与语义的自演进**。其基本思想是，执行轨迹、失败样本、schema 匹配错误、查询修正和业务反馈不应只停留在临时日志中，而应回流到语义资产、提示词、工具、评测样本和数据治理规则中。它连接的是“能运行的 Agent”和“持续变好的数据系统”。
+
+第四个支柱是 **面向数据智能任务的评测框架**。对企业问数和数据智能体场景而言，评测不应只看最终回答是否流畅，还应衡量 schema 命中率、执行准确率、校验通过率、反思修复成功率、产物落盘率、轨迹完整性、权限拦截、延迟和回归稳定性。
+
+这四个支柱与本书结构高度对应。语义层连接元数据、数据目录、RAG 和数据产品章节；DataAgent 连接工具使用、多轮交互、Agent 架构和项目交付章节；自演进连接 DataOps 和反馈闭环；评测框架连接数据质量、benchmark 构建、验收门禁和可复现性。
 
 ## G.5 DataAgent 作为当前主要开源入口
 
-本附录对 DataAgent 的实现描述以公开仓库的 `1cefdc5` 提交（2026 年 12 月 13 日）为核对基线。该版本 README 标注支持 Python 3.11 和 3.12，采用 Apache License 2.0；提供 Web 工作台、终端界面、表述性状态转移（Representational State Transfer，REST）API、智能体-用户交互协议（Agent-User Interaction Protocol，AG-UI）事件流、A2A 与 Python 软件开发工具包（Software Development Kit，SDK）等接入方式，并介绍本地文件分析、NL2SQL、外部语义服务、会话产物和运行记录（DataAgent Contributors 2026）。这些信息描述的是指定提交的仓库状态，不构成对后续版本的兼容性承诺。
+DataAgent 是当前较适合读者复现 DataGallery 工程思想的开源项目。公开项目文档显示，它面向企业 Data + AI 场景，要求 Python 3.11+，采用 Apache License 2.0，集成 LangGraph、openJiuwen，并支持围绕 GaussVector 的语义检索增强和版本化开源包入口。
 
-从工程职责看，DataAgent 可分为五层理解。第一是**交互与集成层**，通过 Web 工作台、终端界面、REST/AG-UI、A2A 和 Python SDK 接收或提供任务能力。第二是**配置与运行层**，管理模型服务、环境变量、工具、插件和运行选项。第三是**Agent 与工具执行层**，组织任务步骤并调用文件、数据库或其他已配置工具。第四是**会话与产物层**，保存会话状态、生成文件和运行记录，以支持续接与排查。第五是**复现与维护层**，通过仓库版本、配置、依赖说明和文档记录具体运行条件。
+结合仓库结构和文档，DataAgent 可以拆成五层理解。
 
-NL2SQL、GaussVector 执行引擎、外部语义服务等能力的支持范围会随版本和配置变化；具体行为应以所复现提交中的 README、配置样例和对应模块文档为准。这里的分层是便于读者理解项目的分析框架，不是 DataGallery 官方公布的产品架构。
+第一层是**接口层**。DataAgent 提供命令行接口（Command-Line Interface，CLI）、Python 软件开发工具包（Software Development Kit，SDK）、REST 服务组件和智能体间通信（Agent-to-Agent，A2A）服务模式，供本地验证、内部应用和多智能体系统调用。
+
+第二层是 **配置与运行时层**。“YAML 即 Agent”的设计让团队可以在配置文件中声明模型、工具、记忆、工作流、workspace 路径、环境变量引用和场景提示词。对本书复现来说，配置文件比隐藏在 notebook 状态里的脚本更容易审查、diff、固定版本和共享。
+
+第三层是**智能体编排层**。运行时管理规划与执行节点、回调钩子、会话上下文、持久化历史、运行轨迹和工作区。例如，处理问数请求时，运行时需要记录调用了哪个工具、查询如何被校验，以及生成的结果保存在哪里。调试和审计可以据此复查一次问答的中间步骤。
+
+第四层是 **数据行动层**。仓库中包含本地工具、模型上下文协议（Model Context Protocol，MCP）工具、A2A 工具、语义工具、SQL reader、sandbox、文档召回，以及 NL2SQL 专用的 perceptor、generator、validator、reflector、executor、selector 等节点。这些模块把自然语言意图连接到受控的数据操作。
+
+第五层是 **场景与文档层**。示例配置覆盖 quickstart、NL2SQL 子 Agent、数据分析、电商、制造、金融类场景和 ontology 相关案例；文档覆盖安装、快速开始、数据库部署、Semantic Service、架构、API、应用案例和里程碑。这使 DataAgent 不只是代码仓库，也是可教学、可审计的项目资产。
+
+因此，本书应谨慎地把 DataAgent 表述为 DataGallery 第一个支柱的活跃开源实现，而不是把它等同于整个 DataGallery 路线图的固定规格。安装命令、确切模块名、依赖版本和当前支持的数据库或服务，应以公开仓库为准。
 
 ## G.6 使用 DataGallery 项目的复现原则
 
@@ -81,9 +99,3 @@ DataGallery 与本书多处内容有自然连接。第六篇讨论推理与 Agen
 - DataGallery 组织入口：[https://gitcode.com/datagallery](https://gitcode.com/datagallery)。
 
 - DataAgent 项目仓库：[https://gitcode.com/datagallery/dataagent](https://gitcode.com/datagallery/dataagent)。
-
-## 参考资料
-
-DataAgent Contributors (2026) DataAgent source repository, commit `1cefdc5` (13 December 2026). https://gitcode.com/datagallery/dataagent.
-
-DataGallery (2026) DataGallery organization and project entry. https://gitcode.com/datagallery.
