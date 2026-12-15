@@ -1,0 +1,1028 @@
+
+<!doctype html>
+<html lang="ja" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="大模型数据工程：架构、算法及项目实战">
+      
+      
+        <meta name="author" content="ustc">
+      
+      
+        <link rel="canonical" href="https://datascale-ai.github.io/data_engineering_book/ja/appendix_b_compliance_and_release_checklist/">
+      
+      
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>附录B：合规与发布检查清单 - 大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: white; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#b" class="md-skip">
+          コンテンツにスキップ
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="ヘッダー">
+    <a href="../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-header__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              附录B：合规与发布检查清单
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red"  aria-label="ダークモードに切り替え"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="ダークモードに切り替え" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="red"  aria-label="ライトモードに切り替え"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="ライトモードに切り替え" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="言語切り替え">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../appendix_b_compliance_and_release_checklist/" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../en/appendix_b_compliance_and_release_checklist/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="検索" placeholder="検索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="検索">
+        
+        <button type="reset" class="md-search__icon md-icon" title="クリア" aria-label="クリア" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            検索を初期化
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="ナビゲーション" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-nav__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    目次
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preface/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    序文
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目次">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目次
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#b1" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.1 使用说明
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b2" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.2 分阶段门禁
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b3" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.3 数据接入门禁
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b4" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.4 加工、标注与跨机构协作门禁
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b5" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.5 训练与评测门禁
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b6" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.6 对外发布门禁
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b7" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.7 系统上线与外部依赖门禁
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b8" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.8 事件响应与撤回
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b9" class="md-nav__link">
+    <span class="md-ellipsis">
+      B.9 最终签发记录
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="b">附录B：合规与发布检查清单<a class="headerlink" href="#b" title="Permanent link">&para;</a></h1>
+<h2 id="b1">B.1 使用说明<a class="headerlink" href="#b1" title="Permanent link">&para;</a></h2>
+<p>本附录将来源、隐私、安全和发布要求转化为可留痕的工程门禁，适用于数据接入、加工、训练评测、系统上线和对外发布。它是第十一篇合规治理方法的执行清单，也可用于核查第十二篇专项数据集的发布条件和第十四篇项目九的隐私处理产物。清单不替代法律意见；涉及个人信息、重要数据、跨境传输、行业监管或第三方许可时，应由组织内具备相应职责的人员复核。</p>
+<p>每项检查均应记录证据、责任人和结论，不能只勾选“已完成”。建议采用表 B-1 的统一字段。</p>
+<p><em>表 B-1：合规检查记录的统一字段。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">字段</th>
+<th style="text-align: left;">填写要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">check_id</td>
+<td style="text-align: left;">稳定且可追踪的检查项编号</td>
+</tr>
+<tr>
+<td style="text-align: left;">asset_or_system</td>
+<td style="text-align: left;">涉及的数据资产、模型或系统</td>
+</tr>
+<tr>
+<td style="text-align: left;">requirement</td>
+<td style="text-align: left;">需要满足的要求</td>
+</tr>
+<tr>
+<td style="text-align: left;">evidence</td>
+<td style="text-align: left;">合同、授权、扫描报告、日志或审批记录的位置</td>
+</tr>
+<tr>
+<td style="text-align: left;">owner</td>
+<td style="text-align: left;">负责补充证据和实施控制的人</td>
+</tr>
+<tr>
+<td style="text-align: left;">reviewer</td>
+<td style="text-align: left;">具备签发职责的复核人</td>
+</tr>
+<tr>
+<td style="text-align: left;">blocking_condition</td>
+<td style="text-align: left;">不得继续进入下一阶段的条件</td>
+</tr>
+<tr>
+<td style="text-align: left;">disposition</td>
+<td style="text-align: left;">修复、隔离、降级、接受风险或终止</td>
+</tr>
+<tr>
+<td style="text-align: left;">status</td>
+<td style="text-align: left;">待处理、处理中、已通过、有限通过或已阻断</td>
+</tr>
+<tr>
+<td style="text-align: left;">reviewed_at</td>
+<td style="text-align: left;">复核日期及适用版本</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b2">B.2 分阶段门禁<a class="headerlink" href="#b2" title="Permanent link">&para;</a></h2>
+<p>建议设置五道门禁：接入门禁、加工门禁、训练与评测门禁、发布门禁、运行门禁。每道门禁都应有明确输入、签发人和阻断条件。上游证据不完整时，不应依靠下游技术措施代替来源与授权判断。表 B-2 汇总了各门禁的最低交付物与典型阻断条件。</p>
+<p><em>表 B-2：五道门禁及最低交付物。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">门禁</th>
+<th style="text-align: left;">最低交付物</th>
+<th style="text-align: left;">典型阻断条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">接入</td>
+<td style="text-align: left;">来源清单、授权依据、采集规则、原始版本</td>
+<td style="text-align: left;">来源不明、用途超出授权、禁止抓取或保留</td>
+</tr>
+<tr>
+<td style="text-align: left;">加工</td>
+<td style="text-align: left;">数据分类、脱敏报告、处理记录、访问策略</td>
+<td style="text-align: left;">高风险字段未识别、不可逆处理缺少验证</td>
+</tr>
+<tr>
+<td style="text-align: left;">训练与评测</td>
+<td style="text-align: left;">数据版本、污染报告、风险测试、使用边界</td>
+<td style="text-align: left;">训练评测泄漏、测试集授权不明、敏感输出失控</td>
+</tr>
+<tr>
+<td style="text-align: left;">发布</td>
+<td style="text-align: left;">数据或模型卡片、许可证、签发单、撤回路径</td>
+<td style="text-align: left;">无法说明来源、限制、责任人或撤回方式</td>
+</tr>
+<tr>
+<td style="text-align: left;">运行</td>
+<td style="text-align: left;">权限矩阵、监控告警、事件响应、变更记录</td>
+<td style="text-align: left;">越权访问、密钥暴露、无审计或无停止机制</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b3">B.3 数据接入门禁<a class="headerlink" href="#b3" title="Permanent link">&para;</a></h2>
+<p>表 B-3 用于在数据进入正式加工前核查来源、授权、个人信息、地域和版本边界。</p>
+<p><em>表 B-3：数据接入前检查清单。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">检查项</th>
+<th style="text-align: left;">需要回答的问题</th>
+<th style="text-align: left;">必要证据</th>
+<th style="text-align: left;">阻断与处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">来源主体</td>
+<td style="text-align: left;">数据由谁提供或从何处获得</td>
+<td style="text-align: left;">来源说明、联系人、抓取入口</td>
+<td style="text-align: left;">来源链断裂时停止接入</td>
+</tr>
+<tr>
+<td style="text-align: left;">授权范围</td>
+<td style="text-align: left;">是否允许训练、评测、再分发和商业使用</td>
+<td style="text-align: left;">合同、许可证、授权邮件或条款快照</td>
+<td style="text-align: left;">用途不符时缩小范围或重新授权</td>
+</tr>
+<tr>
+<td style="text-align: left;">站点规则</td>
+<td style="text-align: left;">采集是否符合 robots.txt、服务条款和访问限制</td>
+<td style="text-align: left;">规则快照、核验日期、采集配置</td>
+<td style="text-align: left;">明确禁止或存在重大不确定性时暂停</td>
+</tr>
+<tr>
+<td style="text-align: left;">个人信息</td>
+<td style="text-align: left;">是否包含个人信息、敏感个人信息或可重识别组合</td>
+<td style="text-align: left;">分类结果、抽检报告、字段清单</td>
+<td style="text-align: left;">未完成分类时不得进入正式加工</td>
+</tr>
+<tr>
+<td style="text-align: left;">行业与地域</td>
+<td style="text-align: left;">是否涉及重要数据、行业限制或跨境流动</td>
+<td style="text-align: left;">数据地图、地域和监管评估</td>
+<td style="text-align: left;">适用要求未确认时隔离存储</td>
+</tr>
+<tr>
+<td style="text-align: left;">版本冻结</td>
+<td style="text-align: left;">来源是否会变化，能否重建同一批数据</td>
+<td style="text-align: left;">时间窗口、校验值、原始快照</td>
+<td style="text-align: left;">无法追溯时不得作为正式版本</td>
+</tr>
+<tr>
+<td style="text-align: left;">最小化</td>
+<td style="text-align: left;">是否只采集实现目的所必需的字段和时间范围</td>
+<td style="text-align: left;">目的说明、字段选择记录</td>
+<td style="text-align: left;">删除与目的无关的字段或样本</td>
+</tr>
+</tbody>
+</table>
+<p>接入记录应将“合法获得”与“可用于特定用途”分开判断。论文公开、网页可访问或允许研究使用，不自动意味着允许训练、再分发或商业使用。</p>
+<h2 id="b4">B.4 加工、标注与跨机构协作门禁<a class="headerlink" href="#b4" title="Permanent link">&para;</a></h2>
+<p>表 B-4 将数据加工、外部服务和跨机构协作中的主要控制要求集中到同一份记录中。</p>
+<p><em>表 B-4：加工与协作检查清单。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">检查项</th>
+<th style="text-align: left;">需要回答的问题</th>
+<th style="text-align: left;">必要证据</th>
+<th style="text-align: left;">阻断与处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">数据分级</td>
+<td style="text-align: left;">原始层、处理中间层和发布层分别允许谁访问</td>
+<td style="text-align: left;">分级规则、权限矩阵</td>
+<td style="text-align: left;">默认拒绝未授权访问</td>
+</tr>
+<tr>
+<td style="text-align: left;">脱敏方案</td>
+<td style="text-align: left;">删除、掩码、假名化或匿名化是否与风险匹配</td>
+<td style="text-align: left;">方案、样例、重识别测试</td>
+<td style="text-align: left;">验证失败时禁止下游使用</td>
+</tr>
+<tr>
+<td style="text-align: left;">标注环境</td>
+<td style="text-align: left;">标注人员是否会接触原始敏感数据</td>
+<td style="text-align: left;">任务切片、展示策略、审计日志</td>
+<td style="text-align: left;">采用最小展示并限制下载</td>
+</tr>
+<tr>
+<td style="text-align: left;">委托处理</td>
+<td style="text-align: left;">第三方平台的留存、再利用和删除规则是否明确</td>
+<td style="text-align: left;">数据处理协议、删除证明</td>
+<td style="text-align: left;">条款不清时不得上传数据</td>
+</tr>
+<tr>
+<td style="text-align: left;">生成式服务</td>
+<td style="text-align: left;">输入是否发送至外部模型，服务方是否用于训练</td>
+<td style="text-align: left;">服务条款、区域、保留期、关闭训练设置</td>
+<td style="text-align: left;">敏感数据不得进入未批准服务</td>
+</tr>
+<tr>
+<td style="text-align: left;">跨机构协作</td>
+<td style="text-align: left;">各方的权利、责任、成果归属和退出机制是否明确</td>
+<td style="text-align: left;">合作协议、数据使用约定、责任矩阵</td>
+<td style="text-align: left;">边界未签署时仅使用脱敏样本</td>
+</tr>
+<tr>
+<td style="text-align: left;">变更控制</td>
+<td style="text-align: left;">清洗、标注和合成规则是否可追踪</td>
+<td style="text-align: left;">规则版本、运行日志、抽检结果</td>
+<td style="text-align: left;">不可复现的产物不得进入正式版本</td>
+</tr>
+</tbody>
+</table>
+<p>受控实验环境、联合研究和高校合作均应遵循相同的最低要求：按角色授权、使用脱敏或合成样本、限制原始数据下载、扫描交付物中的敏感内容，并在合作结束后执行访问回收和数据处置。合作目的不能替代边界控制。</p>
+<h2 id="b5">B.5 训练与评测门禁<a class="headerlink" href="#b5" title="Permanent link">&para;</a></h2>
+<p>表 B-5 用于确认训练与评测所依赖的数据版本、授权、污染控制和复核证据。</p>
+<p><em>表 B-5：训练与评测前检查清单。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">检查项</th>
+<th style="text-align: left;">需要回答的问题</th>
+<th style="text-align: left;">必要证据</th>
+<th style="text-align: left;">阻断与处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">数据版本</td>
+<td style="text-align: left;">本次运行使用哪一版训练、验证和测试数据</td>
+<td style="text-align: left;">版本清单、校验值、切分记录</td>
+<td style="text-align: left;">版本无法确认时停止正式运行</td>
+</tr>
+<tr>
+<td style="text-align: left;">去重与污染</td>
+<td style="text-align: left;">训练数据是否与测试集、题库或公开答案重叠</td>
+<td style="text-align: left;">去重报告、污染扫描、排除清单</td>
+<td style="text-align: left;">污染未解释时不得发布指标</td>
+</tr>
+<tr>
+<td style="text-align: left;">评测授权</td>
+<td style="text-align: left;">测试集是否允许当前使用和结果披露</td>
+<td style="text-align: left;">许可证、使用协议、披露限制</td>
+<td style="text-align: left;">按限制降级为内部评测</td>
+</tr>
+<tr>
+<td style="text-align: left;">敏感输出</td>
+<td style="text-align: left;">模型是否记忆、复述或推断敏感信息</td>
+<td style="text-align: left;">攻击测试、抽检和处置记录</td>
+<td style="text-align: left;">达到阈值时回滚数据或模型</td>
+</tr>
+<tr>
+<td style="text-align: left;">自动评审</td>
+<td style="text-align: left;">模型评审的输入边界、偏差和稳定性是否验证</td>
+<td style="text-align: left;">提示版本、抽样复核、一致性结果</td>
+<td style="text-align: left;">不得以单一自动分数替代复核</td>
+</tr>
+<tr>
+<td style="text-align: left;">人工评审</td>
+<td style="text-align: left;">评审者是否接触敏感或有害内容</td>
+<td style="text-align: left;">告知、权限、支持和退出机制</td>
+<td style="text-align: left;">未配置保护措施时暂停任务</td>
+</tr>
+<tr>
+<td style="text-align: left;">可复现性</td>
+<td style="text-align: left;">指标、环境和证据能否由独立人员复核</td>
+<td style="text-align: left;">运行清单、日志、预测结果</td>
+<td style="text-align: left;">不能复跑的结果不得作为签发依据</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b6">B.6 对外发布门禁<a class="headerlink" href="#b6" title="Permanent link">&para;</a></h2>
+<p>正式发布至少应同时提供资产说明、版本说明、使用边界和维护机制。对于公开数据集或基准，还应说明切分、污染控制、基线条件和排行榜治理规则。表 B-6 给出最小签发单。</p>
+<p><em>表 B-6：对外发布签发单。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">字段</th>
+<th style="text-align: left;">需要填写的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">asset_name</td>
+<td style="text-align: left;">数据集、基准、模型或系统名称</td>
+</tr>
+<tr>
+<td style="text-align: left;">release_version</td>
+<td style="text-align: left;">本次发布版本和校验值</td>
+</tr>
+<tr>
+<td style="text-align: left;">owner</td>
+<td style="text-align: left;">数据、评测和运行责任人</td>
+</tr>
+<tr>
+<td style="text-align: left;">source_and_license_check</td>
+<td style="text-align: left;">来源、授权及第三方材料复核结论</td>
+</tr>
+<tr>
+<td style="text-align: left;">privacy_and_security_check</td>
+<td style="text-align: left;">脱敏、敏感信息和安全测试结论</td>
+</tr>
+<tr>
+<td style="text-align: left;">contamination_check</td>
+<td style="text-align: left;">训练与评测污染检查结论</td>
+</tr>
+<tr>
+<td style="text-align: left;">documentation</td>
+<td style="text-align: left;">数据卡片、模型卡片、说明文档和变更记录位置</td>
+</tr>
+<tr>
+<td style="text-align: left;">baseline_and_reproduction</td>
+<td style="text-align: left;">基线、环境和复现材料位置</td>
+</tr>
+<tr>
+<td style="text-align: left;">restrictions</td>
+<td style="text-align: left;">禁止用途、地域、访问或再分发限制</td>
+</tr>
+<tr>
+<td style="text-align: left;">rollback_path</td>
+<td style="text-align: left;">停止访问、撤回版本和通知使用者的路径</td>
+</tr>
+<tr>
+<td style="text-align: left;">approval</td>
+<td style="text-align: left;">签发人、日期和附带条件</td>
+</tr>
+</tbody>
+</table>
+<p>排行榜还需明确提交格式、资源披露、重复提交、人工复核、污染或作弊处置、撤榜和申诉规则。缺少治理机制的公开榜单无法维持长期可比性。</p>
+<h2 id="b7">B.7 系统上线与外部依赖门禁<a class="headerlink" href="#b7" title="Permanent link">&para;</a></h2>
+<p>表 B-7 覆盖系统上线前最容易形成阻断风险的身份、凭据、外部接口和停止机制。</p>
+<p><em>表 B-7：系统上线检查清单。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">检查项</th>
+<th style="text-align: left;">需要回答的问题</th>
+<th style="text-align: left;">阻断条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">身份与权限</td>
+<td style="text-align: left;">是否采用最小权限、职责分离和定期回收</td>
+<td style="text-align: left;">共享高权限账号或离职权限未回收</td>
+</tr>
+<tr>
+<td style="text-align: left;">密钥与凭据</td>
+<td style="text-align: left;">是否使用密钥管理系统，日志是否避免泄露</td>
+<td style="text-align: left;">明文密钥进入代码、数据或日志</td>
+</tr>
+<tr>
+<td style="text-align: left;">输入与输出</td>
+<td style="text-align: left;">是否过滤越权请求、提示注入和敏感输出</td>
+<td style="text-align: left;">高风险路径无检测、拒绝或人工接管</td>
+</tr>
+<tr>
+<td style="text-align: left;">外部接口</td>
+<td style="text-align: left;">API 服务方、区域、保留期和可用性是否明确</td>
+<td style="text-align: left;">数据流向不明或服务条款不适用</td>
+</tr>
+<tr>
+<td style="text-align: left;">跨境与地域</td>
+<td style="text-align: left;">数据、日志和备份是否跨越受控地域</td>
+<td style="text-align: left;">未完成适用性评估即传输</td>
+</tr>
+<tr>
+<td style="text-align: left;">审计与观测</td>
+<td style="text-align: left;">是否记录访问、变更、发布和回滚事件</td>
+<td style="text-align: left;">无法定位责任主体或受影响版本</td>
+</tr>
+<tr>
+<td style="text-align: left;">降级与停止</td>
+<td style="text-align: left;">是否具备限流、隔离、回滚和停止开关</td>
+<td style="text-align: left;">事故发生后无法快速阻断</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b8">B.8 事件响应与撤回<a class="headerlink" href="#b8" title="Permanent link">&para;</a></h2>
+<p>事件响应方案至少应明确发现、分级、隔离、通知、修复、恢复和复盘七个阶段。对于已经公开的数据、模型或基准，还应维护可执行的撤回路径，包括停止下载、撤销凭据、标记受影响版本、发布更正说明和通知已知使用者。表 B-8 给出最小事件台账字段。</p>
+<p><em>表 B-8：最小事件台账。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">字段</th>
+<th style="text-align: left;">记录内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">incident_id</td>
+<td style="text-align: left;">唯一编号</td>
+</tr>
+<tr>
+<td style="text-align: left;">detected_at</td>
+<td style="text-align: left;">发现时间和发现渠道</td>
+</tr>
+<tr>
+<td style="text-align: left;">affected_assets</td>
+<td style="text-align: left;">受影响的数据、模型、系统和版本</td>
+</tr>
+<tr>
+<td style="text-align: left;">risk_level</td>
+<td style="text-align: left;">影响范围和风险等级</td>
+</tr>
+<tr>
+<td style="text-align: left;">containment</td>
+<td style="text-align: left;">已采取的隔离、下线或权限回收措施</td>
+</tr>
+<tr>
+<td style="text-align: left;">evidence</td>
+<td style="text-align: left;">日志、样本、告警和外部通知</td>
+</tr>
+<tr>
+<td style="text-align: left;">root_cause</td>
+<td style="text-align: left;">直接原因和系统性原因</td>
+</tr>
+<tr>
+<td style="text-align: left;">remediation</td>
+<td style="text-align: left;">修复、重跑、重发和验证结果</td>
+</tr>
+<tr>
+<td style="text-align: left;">notification</td>
+<td style="text-align: left;">监管、合作方或使用者通知记录</td>
+</tr>
+<tr>
+<td style="text-align: left;">closure</td>
+<td style="text-align: left;">关闭条件、责任人和复审日期</td>
+</tr>
+</tbody>
+</table>
+<p>出现来源投诉、重识别成功、测试集泄漏、敏感样本公开、异常批量下载、权限绕过或无法解释的指标突升时，应优先触发隔离和人工复核，而不是继续扩大发布范围。</p>
+<h2 id="b9">B.9 最终签发记录<a class="headerlink" href="#b9" title="Permanent link">&para;</a></h2>
+<p>发布或上线结论宜由业务或研究负责人、数据负责人、安全或合规责任人共同确认。有限通过必须写明条件、到期日和补救责任人；“已知风险”不能作为无期限豁免。表 B-9 用于记录最终签发结论。</p>
+<p><em>表 B-9：最终签发记录模板。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">门禁</th>
+<th style="text-align: left;">结论</th>
+<th style="text-align: left;">关键证据</th>
+<th style="text-align: left;">附带条件</th>
+<th style="text-align: left;">责任人</th>
+<th style="text-align: left;">复审日期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">接入</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">加工</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">训练与评测</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">发布</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">运行</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<h2 id="_1">参考文献<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>European Union (2016) Regulation (EU) 2016/679 (General Data Protection Regulation). https://eur-lex.europa.eu/eli/reg/2016/679/oj.</p>
+<p>NIST (2020) NIST Privacy Framework: A Tool for Improving Privacy through Enterprise Risk Management, Version 1.0. National Institute of Standards and Technology. https://doi.org/10.6028/NIST.CSWP.01162020.</p>
+<p>NIST (2023) Artificial Intelligence Risk Management Framework (AI RMF 1.0). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.AI.100-1.</p>
+<p>国家互联网信息办公室等（2023）生成式人工智能服务管理暂行办法。https://www.gov.cn/zhengce/zhengceku/202307/content_6891752.htm。</p>
+<p>中华人民共和国主席令（2016）中华人民共和国网络安全法。</p>
+<p>中华人民共和国主席令（2021a）中华人民共和国数据安全法。</p>
+<p>中华人民共和国主席令（2021b）中华人民共和国个人信息保护法。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  ページトップへ戻る
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "navigation.footer", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>

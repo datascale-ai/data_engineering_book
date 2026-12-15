@@ -1,0 +1,861 @@
+
+<!doctype html>
+<html lang="ja" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="大模型数据工程：架构、算法及项目实战">
+      
+      
+        <meta name="author" content="ustc">
+      
+      
+        <link rel="canonical" href="https://datascale-ai.github.io/data_engineering_book/ja/appendix_f_terminology_and_chinese_english_mapping/">
+      
+      
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>附录F：术语表与正文索引 - 大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: white; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#f" class="md-skip">
+          コンテンツにスキップ
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="ヘッダー">
+    <a href="../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-header__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              附录F：术语表与正文索引
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red"  aria-label="ダークモードに切り替え"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="ダークモードに切り替え" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="red"  aria-label="ライトモードに切り替え"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="ライトモードに切り替え" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="言語切り替え">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../appendix_f_terminology_and_chinese_english_mapping/" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../en/appendix_f_terminology_and_chinese_english_mapping/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="検索" placeholder="検索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="検索">
+        
+        <button type="reset" class="md-search__icon md-icon" title="クリア" aria-label="クリア" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            検索を初期化
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="ナビゲーション" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-nav__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    目次
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preface/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    序文
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目次">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目次
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#f1" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.1 使用说明
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#f2" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.2 核心术语表
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#f3" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3 易混淆术语辨析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="F.3 易混淆术语辨析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#f31" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.1 数据集、数据资产与数据产品
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f32" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.2 脱敏、去标识化与匿名化
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f33" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.3 可用、可训练与可发布
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f34" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.4 去重与去污染
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f35" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.5 指标、评测结果与工程质量
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f36" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.6 智能体轨迹与日志
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f37" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.7 安全、隐私与合规
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#f38" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.3.8 模型与系统
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#f4" class="md-nav__link">
+    <span class="md-ellipsis">
+      F.4 术语主题与正文定位
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="f">附录F：术语表与正文索引<a class="headerlink" href="#f" title="Permanent link">&para;</a></h1>
+<h2 id="f1">F.1 使用说明<a class="headerlink" href="#f1" title="Permanent link">&para;</a></h2>
+<p>本附录收录全书反复出现、容易产生歧义或需要固定译法的核心术语。卷前缩写表负责查询缩写的英文全称和中文说明；本附录解释核心概念的工程含义、适用边界及相近概念之间的区别，并提供正文定位。具体实现和方法论仍以相应章节为准。</p>
+<p>核心术语表采用“中文主称—英文名称—本书中的含义或使用边界”组织；缩写及其全称统一查阅卷前缩写表，避免两处重复维护。</p>
+<h2 id="f2">F.2 核心术语表<a class="headerlink" href="#f2" title="Permanent link">&para;</a></h2>
+<p>表 F-1 给出核心术语的中英文主称和本书中的使用边界。</p>
+<p><em>表 F-1：全书核心术语中英文对照与使用边界。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">中文主称</th>
+<th style="text-align: left;">英文名称</th>
+<th style="text-align: left;">本书中的含义或使用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">基础模型</td>
+<td style="text-align: left;">Foundation Model</td>
+<td style="text-align: left;">在大规模数据上训练、能够适配多类下游任务的通用模型</td>
+</tr>
+<tr>
+<td style="text-align: left;">大语言模型</td>
+<td style="text-align: left;">Large Language Model</td>
+<td style="text-align: left;">以语言建模为核心、能够处理或生成自然语言及相关符号序列的模型</td>
+</tr>
+<tr>
+<td style="text-align: left;">多模态大模型</td>
+<td style="text-align: left;">Multimodal Large Language Model</td>
+<td style="text-align: left;">联合处理文本、图像、音频、视频或其他模态的基础模型</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据工程</td>
+<td style="text-align: left;">Data Engineering</td>
+<td style="text-align: left;">围绕数据采集、处理、质量、交付、运行和反馈建立的工程体系</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据治理</td>
+<td style="text-align: left;">Data Governance</td>
+<td style="text-align: left;">围绕数据权责、标准、权限、质量、合规和生命周期建立的制度与机制</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据资产</td>
+<td style="text-align: left;">Data Asset</td>
+<td style="text-align: left;">具有明确来源、版本、责任人、质量状态和使用边界的可治理数据对象</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据产品</td>
+<td style="text-align: left;">Data Product</td>
+<td style="text-align: left;">面向稳定使用者和使用场景，以接口、服务或数据集形式持续交付的数据能力</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据契约</td>
+<td style="text-align: left;">Data Contract</td>
+<td style="text-align: left;">数据生产方与消费方对 schema、质量、语义、时效和变更方式形成的约定</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据卡片</td>
+<td style="text-align: left;">Data Card</td>
+<td style="text-align: left;">披露数据来源、范围、构建过程、预期用途、限制和版本的信息载体</td>
+</tr>
+<tr>
+<td style="text-align: left;">模型卡片</td>
+<td style="text-align: left;">Model Card</td>
+<td style="text-align: left;">披露模型用途、评测、限制和风险的信息载体</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据谱系</td>
+<td style="text-align: left;">Data Lineage</td>
+<td style="text-align: left;">记录数据来源、处理动作、版本及下游依赖关系的可追溯链路</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据版本</td>
+<td style="text-align: left;">Data Version</td>
+<td style="text-align: left;">对可复现的数据状态进行标识的版本单元</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据快照</td>
+<td style="text-align: left;">Data Snapshot</td>
+<td style="text-align: left;">在特定时间点冻结的数据状态截面</td>
+</tr>
+<tr>
+<td style="text-align: left;">版本冻结</td>
+<td style="text-align: left;">Version Freeze</td>
+<td style="text-align: left;">在评测、发布或复现期间固定数据、配置和代码版本的控制动作</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据质量</td>
+<td style="text-align: left;">Data Quality</td>
+<td style="text-align: left;">数据满足既定用途的程度，包括准确性、完整性、一致性、覆盖度和可追溯性</td>
+</tr>
+<tr>
+<td style="text-align: left;">质量门禁</td>
+<td style="text-align: left;">Quality Gate</td>
+<td style="text-align: left;">数据进入下一阶段前必须满足的自动或人工检查条件</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据切片</td>
+<td style="text-align: left;">Data Slice</td>
+<td style="text-align: left;">按来源、语言、领域、难度、群体或其他条件划分的分析子集</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据污染</td>
+<td style="text-align: left;">Data Contamination</td>
+<td style="text-align: left;">训练、验证、测试或任务数据之间发生不应存在的信息泄漏</td>
+</tr>
+<tr>
+<td style="text-align: left;">去重</td>
+<td style="text-align: left;">Deduplication</td>
+<td style="text-align: left;">识别并移除完全重复或近似重复样本的过程</td>
+</tr>
+<tr>
+<td style="text-align: left;">去污染</td>
+<td style="text-align: left;">Decontamination</td>
+<td style="text-align: left;">识别并隔离训练数据与评测数据等受控集合之间泄漏的过程</td>
+</tr>
+<tr>
+<td style="text-align: left;">标注一致性</td>
+<td style="text-align: left;">Annotation Agreement</td>
+<td style="text-align: left;">多名标注者或多轮标注对同一规则的符合程度</td>
+</tr>
+<tr>
+<td style="text-align: left;">合成数据</td>
+<td style="text-align: left;">Synthetic Data</td>
+<td style="text-align: left;">由模型、规则、模拟器或程序生成的数据</td>
+</tr>
+<tr>
+<td style="text-align: left;">指令微调</td>
+<td style="text-align: left;">Supervised Fine-Tuning</td>
+<td style="text-align: left;">使用指令—响应等监督样本对模型进行任务适配的训练阶段</td>
+</tr>
+<tr>
+<td style="text-align: left;">人类反馈强化学习</td>
+<td style="text-align: left;">Reinforcement Learning from Human Feedback</td>
+<td style="text-align: left;">使用人类偏好信号训练奖励模型或优化策略的方法族</td>
+</tr>
+<tr>
+<td style="text-align: left;">直接偏好优化</td>
+<td style="text-align: left;">Direct Preference Optimization</td>
+<td style="text-align: left;">直接利用偏好对优化模型、无需显式训练奖励模型的方法</td>
+</tr>
+<tr>
+<td style="text-align: left;">检索增强生成</td>
+<td style="text-align: left;">Retrieval-Augmented Generation</td>
+<td style="text-align: left;">在生成过程中检索外部证据并将其纳入上下文的方法</td>
+</tr>
+<tr>
+<td style="text-align: left;">智能体</td>
+<td style="text-align: left;">Agent</td>
+<td style="text-align: left;">能够感知状态、规划步骤、调用工具并依据结果继续行动的系统组件</td>
+</tr>
+<tr>
+<td style="text-align: left;">智能体轨迹</td>
+<td style="text-align: left;">Agent Trajectory</td>
+<td style="text-align: left;">按时间顺序记录状态、决策、工具调用、结果和反馈的结构化事件链</td>
+</tr>
+<tr>
+<td style="text-align: left;">工具调用</td>
+<td style="text-align: left;">Tool Use</td>
+<td style="text-align: left;">模型或智能体通过受控接口调用外部能力的行为</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据工程智能体</td>
+<td style="text-align: left;">Data Engineering Agent</td>
+<td style="text-align: left;">面向数据发现、处理、质检、治理、编排或诊断任务的智能体系统</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据运营</td>
+<td style="text-align: left;">Data Operations</td>
+<td style="text-align: left;">通过自动化、版本控制、观测和反馈持续运行数据生产流程的方法体系</td>
+</tr>
+<tr>
+<td style="text-align: left;">可复现性</td>
+<td style="text-align: left;">Reproducibility</td>
+<td style="text-align: left;">在给定数据、代码、配置和环境条件下重新获得可比较结果的能力</td>
+</tr>
+<tr>
+<td style="text-align: left;">可观测性</td>
+<td style="text-align: left;">Observability</td>
+<td style="text-align: left;">通过日志、指标、追踪和样本证据判断系统内部状态的能力</td>
+</tr>
+<tr>
+<td style="text-align: left;">回写</td>
+<td style="text-align: left;">Write-back</td>
+<td style="text-align: left;">将评测、运行或人工复核结果写回数据资产或生产流程的动作</td>
+</tr>
+<tr>
+<td style="text-align: left;">回滚</td>
+<td style="text-align: left;">Rollback</td>
+<td style="text-align: left;">将数据、配置或服务恢复到先前稳定版本的动作</td>
+</tr>
+<tr>
+<td style="text-align: left;">审计轨迹</td>
+<td style="text-align: left;">Audit Trail</td>
+<td style="text-align: left;">支撑责任追溯和过程复核的操作记录</td>
+</tr>
+<tr>
+<td style="text-align: left;">隐私增强技术</td>
+<td style="text-align: left;">Privacy-Enhancing Technologies</td>
+<td style="text-align: left;">在控制隐私暴露的前提下支持数据使用和协作的一组技术</td>
+</tr>
+<tr>
+<td style="text-align: left;">差分隐私</td>
+<td style="text-align: left;">Differential Privacy</td>
+<td style="text-align: left;">通过随机化机制量化限制单条记录对输出影响的隐私框架</td>
+</tr>
+<tr>
+<td style="text-align: left;">联邦学习</td>
+<td style="text-align: left;">Federated Learning</td>
+<td style="text-align: left;">在不集中各方原始数据的前提下开展联合训练的方法</td>
+</tr>
+<tr>
+<td style="text-align: left;">安全多方计算</td>
+<td style="text-align: left;">Secure Multi-Party Computation</td>
+<td style="text-align: left;">多方在不披露各自原始输入的前提下协同计算的密码技术</td>
+</tr>
+<tr>
+<td style="text-align: left;">可信执行环境</td>
+<td style="text-align: left;">Trusted Execution Environment</td>
+<td style="text-align: left;">依赖硬件隔离保护代码和数据机密性、完整性的执行环境</td>
+</tr>
+<tr>
+<td style="text-align: left;">同态加密</td>
+<td style="text-align: left;">Homomorphic Encryption</td>
+<td style="text-align: left;">允许对密文执行特定计算的加密技术</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据保护影响评估</td>
+<td style="text-align: left;">Data Protection Impact Assessment</td>
+<td style="text-align: left;">对个人数据处理活动的必要性、风险和缓解措施进行系统评估的过程</td>
+</tr>
+</tbody>
+</table>
+<h2 id="f3">F.3 易混淆术语辨析<a class="headerlink" href="#f3" title="Permanent link">&para;</a></h2>
+<h3 id="f31">F.3.1 数据集、数据资产与数据产品<a class="headerlink" href="#f31" title="Permanent link">&para;</a></h3>
+<p>“数据集”强调样本集合；“数据资产”强调来源、版本、质量、责任和使用边界；“数据产品”进一步强调稳定使用者、交付接口和持续运营。三者描述的是不同工程成熟度，不宜作为同义词替换。</p>
+<h3 id="f32">F.3.2 脱敏、去标识化与匿名化<a class="headerlink" href="#f32" title="Permanent link">&para;</a></h3>
+<p>“脱敏”泛指降低敏感信息暴露风险的工程处理；“去标识化”强调移除或替换能够直接关联个体的标识符；“匿名化”通常意味着在适用语境下无法合理恢复到特定个体的更强状态。具体判断还需结合数据、攻击能力、业务环境和适用法域。</p>
+<h3 id="f33">F.3.3 可用、可训练与可发布<a class="headerlink" href="#f33" title="Permanent link">&para;</a></h3>
+<p>数据能够被程序读取，不等于适合训练；适合内部训练，也不等于允许公开发布。可训练性需要考虑质量、任务匹配和评测污染，可发布性还需要考虑授权、个人信息、商业秘密、安全风险、再分发条款和撤回机制。</p>
+<h3 id="f34">F.3.4 去重与去污染<a class="headerlink" href="#f34" title="Permanent link">&para;</a></h3>
+<p>去重关注数据内部的重复样本，去污染关注受控集合之间不应存在的信息泄漏。两者可能使用相似的匹配算法，但治理目标、比较范围和处置规则不同。</p>
+<h3 id="f35">F.3.5 指标、评测结果与工程质量<a class="headerlink" href="#f35" title="Permanent link">&para;</a></h3>
+<p>单个指标是特定测量口径下的数值；评测结果还包括数据版本、切片表现、统计不确定性和失败样本；工程质量则进一步包括稳定性、成本、可追溯性、可回滚性和合规边界。三者不应被简化为同一个“分数”。</p>
+<h3 id="f36">F.3.6 智能体轨迹与日志<a class="headerlink" href="#f36" title="Permanent link">&para;</a></h3>
+<p>日志是系统运行记录的载体，智能体轨迹是能够表达状态、决策、工具调用、返回结果和后续动作的结构化事件链。日志只有具备必要字段和关联关系时，才能用于轨迹回放、评测和训练。</p>
+<h3 id="f37">F.3.7 安全、隐私与合规<a class="headerlink" href="#f37" title="Permanent link">&para;</a></h3>
+<p>安全关注系统和数据免受未授权访问、破坏或滥用；隐私关注个人或群体信息的适当处理与暴露控制；合规关注行为是否满足适用法律、合同、制度和行业要求。采用某项安全或隐私技术不自动构成合规结论。</p>
+<h3 id="f38">F.3.8 模型与系统<a class="headerlink" href="#f38" title="Permanent link">&para;</a></h3>
+<p>模型是系统中的算法组件。面向业务交付的智能系统通常还包括数据、检索、规则、工具、缓存、权限、监控和人工流程。将系统行为全部归因于模型，会掩盖数据和工程链路中的问题。</p>
+<h2 id="f4">F.4 术语主题与正文定位<a class="headerlink" href="#f4" title="Permanent link">&para;</a></h2>
+<p>本附录的术语来自全书方法主线。表 F-2 按主题列出主要阅读位置；术语定义用于统一理解，具体算法、系统设计和实践结论仍以对应章节为准。</p>
+<p><em>表 F-2：术语主题与正文对应位置。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">术语主题</th>
+<th style="text-align: left;">代表术语</th>
+<th style="text-align: left;">正文位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">数据生命周期、质量与版本</td>
+<td style="text-align: left;">数据质量、数据版本、数据谱系、去重、去污染</td>
+<td style="text-align: left;"><a href="../part8/">第八篇：数据运营与平台建设</a>、<a href="../part12/">第十二篇：专项数据集与多模态数据工程实践</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">资产与组织治理</td>
+<td style="text-align: left;">数据资产、数据产品、数据契约、数据市场</td>
+<td style="text-align: left;"><a href="../part9/">第九篇：数据资产、数据产品与数据契约</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">Agent 与行为数据</td>
+<td style="text-align: left;">智能体、智能体轨迹、工具调用、数据工程智能体</td>
+<td style="text-align: left;"><a href="../part10/">第十篇：智能化数据工程与 Data Engineering Agent</a>、<a href="../part14/p07_agent_tooluse/">项目七</a>、<a href="../part14/p15_dataagent_semantic_nl2sql_agent/">项目十五</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">训练与生成配方</td>
+<td style="text-align: left;">指令微调、偏好优化、检索增强生成、合成数据</td>
+<td style="text-align: left;"><a href="../part4/">第四篇：指令微调与偏好数据</a>、<a href="../part13/">第十三篇：开源大模型数据工程配方与范式</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">隐私、安全与合规</td>
+<td style="text-align: left;">差分隐私、联邦学习、脱敏、数据保护影响评估</td>
+<td style="text-align: left;"><a href="../part11/">第十一篇：隐私合规与数据安全</a>、<a href="../part14/p09_privacy_pipeline/">项目九：隐私保护数据流水线</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="_1">参考文献<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>Gebru T, Morgenstern J, Vecchione B, Vaughan J W, Wallach H, Daumé H, Crawford K (2021) Datasheets for Datasets. Communications of the ACM 64(12):86-92. https://doi.org/10.1145/3458723.</p>
+<p>Mitchell M, Wu S, Zaldivar A, Barnes P, Vasserman L, Hutchinson B, Spitzer E, Raji I D, Gebru T (2019) Model Cards for Model Reporting. In: Proceedings of the Conference on Fairness, Accountability, and Transparency, pp 220-229. https://doi.org/10.1145/3287560.3287596.</p>
+<p>Pushkarna M, Zaldivar A, Kjartansson O (2022) Data Cards: Purposeful and Transparent Dataset Documentation for Responsible AI. In: Proceedings of the 2022 ACM Conference on Fairness, Accountability, and Transparency, pp 1776-1826. https://doi.org/10.1145/3531146.3533231.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  ページトップへ戻る
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "navigation.footer", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>

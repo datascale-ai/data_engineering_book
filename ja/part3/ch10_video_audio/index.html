@@ -1,0 +1,1126 @@
+
+<!doctype html>
+<html lang="ja" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="大模型数据工程：架构、算法及项目实战">
+      
+      
+        <meta name="author" content="ustc">
+      
+      
+        <link rel="canonical" href="https://datascale-ai.github.io/data_engineering_book/ja/part3/ch10_video_audio/">
+      
+      
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>第10章：视频与音频数据工程 - 大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: white; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../../../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#10" class="md-skip">
+          コンテンツにスキップ
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="ヘッダー">
+    <a href="../../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-header__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第10章：视频与音频数据工程
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red"  aria-label="ダークモードに切り替え"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="ダークモードに切り替え" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="red"  aria-label="ライトモードに切り替え"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="ライトモードに切り替え" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="言語切り替え">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../part3/ch10_video_audio/" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../en/part3/ch10_video_audio/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="検索" placeholder="検索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="検索">
+        
+        <button type="reset" class="md-search__icon md-icon" title="クリア" aria-label="クリア" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            検索を初期化
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="ナビゲーション" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-nav__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    目次
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../preface/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    序文
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目次">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目次
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      摘要
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      关键词
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章内容
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#101" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.1 影响音视频样本可用率的因素
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.1 影响音视频样本可用率的因素">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1011" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.1.1 从单张图像到连续视频帧
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1012" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.1.2 重复画面与音视频噪声
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1013-io" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.1.3 容易低估的解码算力与存储瓶颈（I/O 瓶颈诊断回顾）
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#102" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.2 切片、转写与时序对齐的“三轨并行流水线”
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.2 切片、转写与时序对齐的“三轨并行流水线”">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1021-scene-segmentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.2.1 视觉提取：镜头边界检测与场景动态切片（Scene Segmentation）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1022-asr-diarization" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.2.2 听觉剥离：多层转写、降噪与声纹剥离切割（ASR &amp; Diarization）
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.2.2 听觉剥离：多层转写、降噪与声纹剥离切割（ASR & Diarization）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-whisperx-asr" class="md-nav__link">
+    <span class="md-ellipsis">
+      A. 核心语义层提取：超大并发的 WhisperX 自动语音识别（ASR）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-source-separation-speech-enhancement" class="md-nav__link">
+    <span class="md-ellipsis">
+      B. 音源分离与语音增强（Source Separation &amp; Speech Enhancement）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-speaker-diarization" class="md-nav__link">
+    <span class="md-ellipsis">
+      C. “到底是谁在说话？”：说话人日志切分（Speaker Diarization）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-subtitle-error-correction" class="md-nav__link">
+    <span class="md-ellipsis">
+      D. 大语言模型辅助的字幕候选纠错（Subtitle Error Correction）
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1023" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.2.3 多轨时序对齐工程：字幕、语音与画面的时间维绑定
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#103" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.3 事件标注与评价漏斗
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.3 事件标注与评价漏斗">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1031-event-detection-grounding" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.3.1 多层级连续动态事件标签强化生成网络（Event Detection &amp; Grounding）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1032" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.3.2 声音与画面错位检测
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#104" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.4 成本模型、量化设计与吞吐优化
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.4 成本模型、量化设计与吞吐优化">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1041-cpugpu-io" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.4.1 解码器算力（CPU/GPU）与 I/O 带宽量化
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1042-av-quality-assessment" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.4.2 音视频综合质量评估指标（A/V Quality Assessment）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1043" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.4.3 分阶段处理成本模型
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#105" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.5 匿名化复合案例
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.5 匿名化复合案例">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1051" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.5.1 多次切分导致的音画偏移
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1052" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.5.2 从异常片段追溯处理环节
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#106" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.6 音视频管线常见故障与排查
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.6 音视频管线常见故障与排查">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1061-io-s3-dataloader-avp_io_timeout_001" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.6.1 I/O 雪崩：S3 并发拉流超限导致 DataLoader 死锁 [AVP_IO_TIMEOUT_001]
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1062-nvdec-oomgpu-avp_nvdec_oom_002" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.6.2 NVDEC OOM：GPU 硬件解码器显存溢出 [AVP_NVDEC_OOM_002]
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1063-asr-whisperx-avp_asr_drift_003" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.6.3 ASR 时序漂移：WhisperX 长视频字幕时间戳大幅偏移 [AVP_ASR_DRIFT_003]
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1064-diarization-oom-avp_diar_oom_004" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.6.4 Diarization 崩溃：说话人分离任务内存持续增长导致进程 OOM [AVP_DIAR_OOM_004]
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1065-webdataset-shard-avp_shard_corrupt_005" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.6.5 WebDataset 写入碰撞：多进程并发写入同一 shard 导致文件损坏 [AVP_SHARD_CORRUPT_005]
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1066" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.6.6 常见故障类型与处置策略
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章小结
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="10">第10章：视频与音频数据工程<a class="headerlink" href="#10" title="Permanent link">&para;</a></h1>
+<div class="chapter-authors">王柯；王聪；於俊</div>
+
+<h2 id="_1">摘要<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>一段视频中，画面、声音和字幕可能分别清晰准确，合在一起却相差几秒。本章从镜头切分和关键帧抽取入手，介绍如何把自动语音识别（ASR）结果、说话人信息和字幕映射到同一时间轴，再通过事件标注和抽检定位偏移。最后结合解码、转写和存储成本，讨论如何选择采样频率、安排并行处理并排查常见故障。</p>
+<h2 id="_2">关键词<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>视频数据；音频数据；ASR；WhisperX；镜头边界检测；时序对齐；NVDEC；多模态质量评估</p>
+<h2 id="_3">本章内容<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ul>
+<li>视频与音频数据在维度、冗余、噪声和解码成本上的特殊挑战。</li>
+<li>镜头切分、关键帧抽取、ASR、降噪和说话人分离组成的三轨流水线。</li>
+<li>时间戳、音画同步和跨模态语义一致性对训练样本质量的影响。</li>
+<li>视频音频质量评估、严重等级和隔离策略。</li>
+<li>解码、抽帧、ASR 和封装阶段的主要成本来源。</li>
+</ul>
+<p>第一、二篇讨论自然语言文本，第8、9章进一步讨论静态图文与文档数据；本章转向<strong>长序列时序数据工程（Temporal Video &amp; Audio Data Engineering）</strong>。</p>
+<p>在基于图文对或截帧的训练中，模型可以学习到物体类别、场景和静态关系，但很难理解一颗苹果“从桌子上掉落、滚入床底并发出撞击声”所包含的运动轨迹、声画同步和时间因果。长视频理解模型（如 Gemini 1.5 Pro (Gemini Team 2024)）需要带时序锚点的理解与检索样本；视频生成模型（如 Sora (Brooks et al. 2024)）则需要视频—文本条件对及运动、镜头和时间一致性数据。两类任务的数据接口不同，但都要求样本明确表达时间、动作和声音关联。</p>
+<p>这也意味着，数据工程问题从二维图文扩展到时间维和音频维，成本、质量和对齐难度都会显著上升。</p>
+<h2 id="101">10.1 影响音视频样本可用率的因素<a class="headerlink" href="#101" title="Permanent link">&para;</a></h2>
+<p>互联网公开视频规模并不能直接代表可训练数据规模。原始视频库中只有一部分能够进入训练框架；可用比例取决于来源许可、内容类型、分辨率、音画同步、质量阈值和抽检标准，不能由原始存储体积直接估算。</p>
+<p>这种反差的根源主要有以下三类：</p>
+<h3 id="1011">10.1.1 从单张图像到连续视频帧<a class="headerlink" href="#1011" title="Permanent link">&para;</a></h3>
+<p>彩色图像有宽、高两个空间维度。把通道数 <span class="arithmatex">\(C\)</span> 也计入后，一张图像可表示为形状为 <span class="arithmatex">\(W \times H \times C\)</span> 的三维张量。将 <span class="arithmatex">\(T\)</span> 帧图像按时间排列，就得到形状为 <span class="arithmatex">\(T \times W \times H \times C\)</span> 的四维张量。</p>
+<p>其中，<span class="arithmatex">\(T\)</span> 表示帧数。一段时长为 1 分钟、帧率为 30 FPS 的视频包含 1,800 帧。逐帧计算图文匹配分数或提取视觉特征，可能产生大量重复计算。可以按固定帧率采样，也可以为每段视频抽取固定数量的帧。在一项长视频理解实验中，按固定帧率采样在所测试的不同规模模型上表现更好 (Zohar et al. 2025)。</p>
+<h3 id="1012">10.1.2 重复画面与音视频噪声<a class="headerlink" href="#1012" title="Permanent link">&para;</a></h3>
+<p>视频时长不能直接反映有效样本量。筛选时，尤其需要留意以下情况。</p>
+<ol>
+<li><strong>静止冗余</strong>：一个长达两小时的在线网课视频，画面可能有一整个小时仅仅是静态不变的 PPT 背景与右下角的人脸。如果框架将这几千张高度同质化的画面全部编码进去，训练信号会被低信息帧稀释。这类数据对模型认知提升有限，甚至可能降低有效样本比例。</li>
+<li><strong>底噪与音画分离</strong>：大量生活 VLOG 里混杂风噪、背景轰鸣，甚至经常出现画面里的人在打高尔夫、背景音乐却播放流行歌的“音画不相关（Audio-Visual Misalignment）”情况。对于需要学习物理因果（例如看到玻璃碎裂画面，应匹配玻璃碎裂声）的模型来说，这类野生音视频会提供错误监督信号。</li>
+</ol>
+<h3 id="1013-io">10.1.3 容易低估的解码算力与存储瓶颈（I/O 瓶颈诊断回顾）<a class="headerlink" href="#1013-io" title="Permanent link">&para;</a></h3>
+<p>正如第6章 6.4节所讨论的那样，存储文本只需要读取纯文本 Byte；而存储并在训练期间动态加载长视频，会对底层文件系统带来更大压力。
+视频数据通常以压缩域格式（如 H.264/H.265/VP9）存储。要提取模型可处理的像素帧序列和音频采样，就必须在加载第一步执行解码（Decoding）。当 100 张 H100 GPU 同时等待批次数据时，前端 CPU DataLoader 和集群 I/O 带宽可能因为并发解压 MP4 流而成为瓶颈。该硬件规模仅为示例，实际应按集群配置复测。</p>
+<hr />
+<h2 id="102">10.2 切片、转写与时序对齐的“三轨并行流水线”<a class="headerlink" href="#102" title="Permanent link">&para;</a></h2>
+<p>面对长时序数据，数据清洗工厂不能沿用早期图文对时代的“一图配一句（Image-Text Pair）”模式。我们需要搭建一套能够剥离并处理视觉、声学和文本等多条独立轨道的<strong>音视频样本构建全流程自动化平台</strong>。</p>
+<p>图10-1展示了画面、声音和文本的并行处理过程。合并三路结果时，要核对它们是否采用同一时间基准。</p>
+<p><a class="glightbox" href="../../../images/part3/Wang-Chap10-Fig01.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图10-1：音视频对齐分布式管线图" src="../../../images/part3/Wang-Chap10-Fig01.svg" /></a></p>
+<p><em>图10-1：音视频对齐分布式管线图</em></p>
+<h3 id="1021-scene-segmentation">10.2.1 视觉提取：镜头边界检测与场景动态切片（Scene Segmentation）<a class="headerlink" href="#1021-scene-segmentation" title="Permanent link">&para;</a></h3>
+<p>在进入训练之前，超长视频通常需要切分为逻辑和镜头相对连续的小片段（Clips）；10 秒至 30 秒可作为部分任务的起始区间，但应按事件密度、模型窗口和标注目标校准。不宜只采用固定时长切分，因为这可能在动作或语句中间截断样本，造成语义残缺。</p>
+<ol>
+<li><strong>关键的镜头切换点检测（Shot Boundary Detection）</strong>
+   视觉流水线（Top Path）需要加入快速检测节点，例如采用<strong>双阈值颜色直方图比对</strong>（硬切变 Hard Cut 采用高阈值、软渐变 Fade/Dissolve 采用低阈值）或轻量级的相邻帧光流差异（Optical Flow Difference）计算，以识别机位变化和镜头剪辑引起的硬切变与软渐变。镜头边界只能作为候选切点：一个事件可能跨越多个镜头，一个长镜头也可能包含多个事件。最终切片还需结合 ASR 句界、动作变化、最短/最长片段约束和跨镜头语义相似度，避免切断因果链。</li>
+</ol>
+<p>如图10-2所示，检测到相邻帧之间的变化后，还要检查切点两侧的内容，避免把两个场景合成一个片段。</p>
+<p><a class="glightbox" href="../../../images/part3/Wang-Chap10-Fig02.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图10-2：自适应镜头边界检测与语义防泄漏架构图" src="../../../images/part3/Wang-Chap10-Fig02.svg" /></a></p>
+<p><em>图10-2：自适应镜头边界检测与语义防泄漏架构图</em></p>
+<ol>
+<li><strong>自适应的抽帧过滤法（Adaptive Sub-sampling）</strong>
+   切片完成后，长达 20 秒的镜头虽然逻辑连贯，但在动作幅度上可能变化很小。工厂会部署小模型，持续验证当前帧与上一保留帧在稠密视觉特征（如 DINOv2 (Oquab et al. 2023) Embedding）上的位移距离。只有超过预设欧氏距离阈值时，才予以保留。最终，一段原本包含大量相邻帧的切片，会被压缩成少量关键帧。压缩比例取决于帧率、动作密度和阈值设置，应通过抽样回放确认没有切断关键动作。</li>
+</ol>
+<h3 id="1022-asr-diarization">10.2.2 听觉剥离：多层转写、降噪与声纹剥离切割（ASR &amp; Diarization）<a class="headerlink" href="#1022-asr-diarization" title="Permanent link">&para;</a></h3>
+<p>与视觉抽帧并行的底层通道（Bottom Path）负责提取声音语义。
+首先进行的是<strong>多路音轨抽离（Audio Stripping）</strong>，然后进入如下的三层滤网：</p>
+<h4 id="a-whisperx-asr">A. 核心语义层提取：超大并发的 WhisperX 自动语音识别（ASR）<a class="headerlink" href="#a-whisperx-asr" title="Permanent link">&para;</a></h4>
+<p>对于语音轨，常见做法是调用开源 Whisper (Radford et al. 2023) 或 WhisperX (Bain et al. 2023) 等框架，将夹杂口音、噪声和停顿的音频转写为带时间戳的结构化文字序列。</p>
+<p>图10-3对比了时间校准前后的转写结果。核对时，除了检查文字，还要确认每个词的起止时间是否与发音对应。</p>
+<p><a class="glightbox" href="../../../images/part3/Wang-Chap10-Fig03.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图10-3：大规模 ASR 提取与时间轴动态校准对比图" src="../../../images/part3/Wang-Chap10-Fig03.svg" /></a></p>
+<p><em>图10-3：大规模 ASR 提取与时间轴动态校准对比图</em></p>
+<h4 id="b-source-separation-speech-enhancement">B. 音源分离与语音增强（Source Separation &amp; Speech Enhancement）<a class="headerlink" href="#b-source-separation-speech-enhancement" title="Permanent link">&para;</a></h4>
+<p>并非所有视频都拥有演播室级别的隔音。大量野外采集数据混杂强风噪或机械共鸣。这里必须区分任务：Demucs (Défossez et al. 2019) 主要用于音乐源分离，常见输出为 vocals、drums、bass 和 other；语音降噪、去混响和风噪抑制应使用面向语音增强的模型；环境声分离还需要相应的声事件模型。验收时应按任务报告 SI-SDR、PESQ/STOI 或 DNSMOS 等指标，而不能把 Demucs 作为所有低信噪比音轨的默认修复器。</p>
+<h4 id="c-speaker-diarization">C. “到底是谁在说话？”：说话人日志切分（Speaker Diarization）<a class="headerlink" href="#c-speaker-diarization" title="Permanent link">&para;</a></h4>
+<p>针对对话型播客（Podcast）或多人会议视频，如果将所有语音压成单轨字符串，模型在训练时无法分辨谁在提问、谁在回答。Diarization 算法可以把一条长音频切分并标注为 <code>[Speaker A]: 01:23-01:30</code> 和 <code>[Speaker B]: 01:31-01:40</code> 这样的说话人片段。</p>
+<h4 id="d-subtitle-error-correction">D. 大语言模型辅助的字幕候选纠错（Subtitle Error Correction）<a class="headerlink" href="#d-subtitle-error-correction" title="Permanent link">&para;</a></h4>
+<p>单纯的 ASR 转写往往存在领域专业词汇（如代码、医疗术语）错误。LLM 可以根据上下文提出候选纠错，但在看不到音频时也可能改写专名、数字和口语内容，不能直接断言降低词错率。流水线应把时间戳作为不可编辑的结构化字段，保留原始 ASR、候选文本和编辑差异，并在人工转写金标准集上分别报告词错率（WER）、字错率（CER）、数字/实体准确率和时间戳误差后再决定是否采用。</p>
+<h3 id="1023">10.2.3 多轨时序对齐工程：字幕、语音与画面的时间维绑定<a class="headerlink" href="#1023" title="Permanent link">&para;</a></h3>
+<p>当视觉关键帧阵列、ASR 字幕和声音波形流收集完毕后，真正困难的是将这些信号在同一时间轴上绑定，即<strong>跨模态几何与时间对齐（Cross-Modal Geometric &amp; Temporal Lock）</strong>。</p>
+<p>一条字幕在 ASR 中写着 “Hello World!”，但在 10 秒钟时序片段里，究竟是哪几毫秒、哪个帧、哪个嘴型匹配这句声音，需要通过时间锚点（Temporal Anchors）明确。如果不建立这种绑定，大模型难以学习声画同步和口型匹配预测。</p>
+<p>图10-4将关键帧、音频和文本放在同一时间轴上。以一次可见且可听的动作作为参照，就能检查声音或字幕是否提前或滞后。</p>
+<p><a class="glightbox" href="../../../images/part3/Wang-Chap10-Fig04.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图10-4：跨模态时序校准与几何对齐架构图" src="../../../images/part3/Wang-Chap10-Fig04.svg" /></a></p>
+<p><em>图10-4：跨模态时序校准与几何对齐架构图</em></p>
+<p>大型团队通常会基于时间戳矩阵部署 <strong>Multi-modal Temporal Alignment Engine（多模时序融合校验门）</strong>。一旦前端识别器给出类似 <code>&lt;start:2.1s&gt;&lt;end:4.5s&gt;</code> 的坐标界限，代码需要通过浮点数判定逻辑，反切视频对应帧。最终，对齐信息不会只以视频形式交给大模型，而是被转换为包含元数据标签（Metadata Tags）、类似 HTML 的<strong>多轨混拼长序列（Mixed Token Pipeline）</strong>，以结构化 JSONL 方式交给训练 DataLoader。</p>
+<hr />
+<h2 id="103">10.3 事件标注与评价漏斗<a class="headerlink" href="#103" title="Permanent link">&para;</a></h2>
+<p>虽然在 10.2 节中我们已经将视音频分轨并在时间维度绑定起来，但这批基础样本（Raw Structured Samples）在真正进入预训练引擎前，仍然需要更高维度的事件监督信号（Event Grounding Signals）和错配检测机制。</p>
+<h3 id="1031-event-detection-grounding">10.3.1 多层级连续动态事件标签强化生成网络（Event Detection &amp; Grounding）<a class="headerlink" href="#1031-event-detection-grounding" title="Permanent link">&para;</a></h3>
+<p>对于动作理解任务，语音转写常常无法说明画面里发生了什么。例如，视频中的人物可能全程没有说话。可使用 LLaVA-Video (Zhang et al. 2024)、Video-LLaMA (Zhang H et al. 2023) 等视频模型，对已完成时间校准的片段进行异步标注。</p>
+<p>这些模型不仅要给出视频片段的一句话概括（例如“一个青年在滑板公园尝试后空翻并摔倒”），还要生成<strong>动态事件标签（Dynamic Event Tags）与阶段性密集标注（Detailed Temporal Captions）</strong>：</p>
+<ol>
+<li><strong>粗粒度事件标签提取（Event Tagging）</strong>：为片段打上诸如 <code>[Sports]</code>, <code>[Skateboarding]</code>, <code>[Accident]</code>, <code>[Impact_Sound]</code> 等结构化类别标签，方便数据混合配比（Data Mixing）。</li>
+<li><strong>细粒度时间轴密标（Dense Video Captioning）</strong>：</li>
+<li><code>&lt;time: 01.2s-03.5s&gt;</code>: 男生助跑并借力跃上 U 型池抛面...</li>
+<li><code>&lt;time: 03.5s-05.1s&gt;</code>: 男生试图在高空实现 360 度转体，但其背部失去平衡...</li>
+<li><code>&lt;time: 05.1s-06.8s&gt;</code>: 男生后背重重砸在混凝土滑道上，产生沉闷的低频冲击声响。</li>
+</ol>
+<p>这类包含前因、过程与结果的强化标签文本和分类 Tag，会被注入上一节构建的多轨对齐 JSONL 中，使视频样本具备明确的时空语义。</p>
+<h3 id="1032">10.3.2 声音与画面错位检测<a class="headerlink" href="#1032" title="Permanent link">&para;</a></h3>
+<p>长时序中最严重的对齐错误之一，是画面与声音发生不相关错位。例如，视频里是一头安静吃草的长颈鹿，但剪辑者在该段混入电音或无关游戏解说。如果这类数据进入基座训练，模型可能在看到长颈鹿时错误关联到无关音乐或解说，形成跨模态幻觉（Hallucinations）。</p>
+<p>为降低此类风险，工程内部必须引入严格的错配检测与复检流程：</p>
+<p>表10-1列出了常见的时序缺陷及处置方法，便于区分切片错误和音画偏移。</p>
+<p><em>表10-1：时序音视频缺陷与处置策略</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">缺陷类型与表现</th>
+<th style="text-align: left;">根本原因分析</th>
+<th style="text-align: left;">检测与修复策略</th>
+<th style="text-align: left;">严重程度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>严重音画不相关（Audio-Visual Hallucination Mismatch）</strong>：画面是一片寂静森林远景，而人声音轨正在解说 FPS 射击比赛。</td>
+<td style="text-align: left;">二次剪辑视频错误拼接，或自动化压片时音轨串线泄漏（Audio Track Bleeding）。</td>
+<td style="text-align: left;">使用经音视频联合训练的模型，或以文本为中介比较图像描述与 ASR/音频描述；不能直接比较 CLIP 视觉向量与任意音频编码器向量。同步声源检测与语义相关性检测应分开，并按内容类型校准阈值。</td>
+<td style="text-align: left;">P0：不可入库</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>画面闪烁/黑屏/极端马赛克（Frame Corruption &amp; Dark Out）</strong></td>
+<td style="text-align: left;">原视频编码比特率过低，或传输网络发生严重丢包。</td>
+<td style="text-align: left;">计算整段片段的<strong>亮度直方图极差均值与锐度得分过滤（Laplacian Variance Filters）</strong>。若画面长期黑屏或模糊溢出，触发拦截，记录异常并回溯抽帧模块与解码算子。</td>
+<td style="text-align: left;">P1：需隔离复核</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>背景环境噪音淹没人声（Irreversible Noise Flooding）</strong></td>
+<td style="text-align: left;">现场麦克风破音，或背景包含难以分离的高频机械噪声。</td>
+<td style="text-align: left;">使用小模型针对全频带频谱（Spectrogram）运行<strong>声学信噪比评估（SNR Estimation）</strong>，低于底线阈值的人声轨应被降权或剔除；对话相关项目通常直接舍弃该片段。</td>
+<td style="text-align: left;">P2：取决用途</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="104">10.4 成本模型、量化设计与吞吐优化<a class="headerlink" href="#104" title="Permanent link">&para;</a></h2>
+<p>相比纯文本处理，长时序多模态管线会显著提高云服务 GPU、对象存储、网络带宽和数据解码成本。</p>
+<p>在文本处理场景中，Markdown 或网页正文解析通常远轻于视频解码；而在视频清洗场景中，即便以 1 万小时高清 MP4 文件这样的示例规模估算，将视频读取并解码为张量供特征抽取使用，也会迅速消耗 CPU、内存、PCIe 和存储带宽。这里的规模为示例口径，实际吞吐取决于视频编码格式、分辨率、并发度和硬件配置。</p>
+<h3 id="1041-cpugpu-io">10.4.1 解码器算力（CPU/GPU）与 I/O 带宽量化<a class="headerlink" href="#1041-cpugpu-io" title="Permanent link">&para;</a></h3>
+<p>关键问题是“到底用什么硬件解码（Decoding）视频帧”。
+1. <strong>纯 CPU 软件解码的局限</strong>：在早期架构设计中，团队可能使用高配 CPU、多线程 ffmpeg 或 Python OpenCV 进行软件解码。高并发下，内存搬运和 PCIe/RAM 带宽会很快成为瓶颈。
+2. <strong>硬件编解码引擎加速（Hardware Video Decoders, NVDEC）</strong>：更适合大规模清洗的方案，是将解码任务卸载至专有硬件。通过调用 GPU 芯片里的视频解码模块（例如 NVDEC API），可以减少 CPU 解码压力并提升吞吐。虽然需要购买 GPU 实例，但在大规模清洗下通常是降本的核心手段。</p>
+<h3 id="1042-av-quality-assessment">10.4.2 音视频综合质量评估指标（A/V Quality Assessment）<a class="headerlink" href="#1042-av-quality-assessment" title="Permanent link">&para;</a></h3>
+<p>为了决定一条经过解压的视频是否值得送入下一层流水线，我们需要建立自动化质量评估指标集：</p>
+<ul>
+<li><strong>画面美学与清晰度得分（Aesthetic &amp; Sharpness Score）</strong>：使用诸如 LAION-Aesthetic 模型对抽取关键帧打分，过滤严重模糊或马赛克画质。</li>
+<li><strong>动态模糊与运动过载指数（Motion Blur &amp; Optical Flow Overload）</strong>：如果镜头抖动剧烈，其光流位移方差很大，将降低视觉编码质量，应被剔除或降权。</li>
+<li><strong>语音信噪比与声学失真度（SNR &amp; Clipping Ratio）</strong>：检测环境底噪掩盖人声的程度，剔除刺耳破音片段。</li>
+</ul>
+<h3 id="1043">10.4.3 分阶段处理成本模型<a class="headerlink" href="#1043" title="Permanent link">&para;</a></h3>
+<p>数据工程师需要对每一层处理的单位成本保持清晰认识。</p>
+<p>表10-2汇总了长时序音视频处理的成本驱动因素与降本策略。</p>
+<p><em>表10-2：长时序音视频成本驱动与降本策略</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">处理阶段</th>
+<th style="text-align: left;">资源开销特征</th>
+<th style="text-align: left;">成本驱动因素</th>
+<th style="text-align: left;">工程降本策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1. 原始长流抓取与分块下载</strong></td>
+<td style="text-align: left;">高带宽网络，海量对象存储大区块 I/O。</td>
+<td style="text-align: left;">跨区流量、对象存储请求数、缓存命中率</td>
+<td style="text-align: left;">引入边缘缓存网关（Edge Caching），预加载碎片到 GPU 附近的高速 NVMe 盘，减少直连慢存储。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2. 硬解码与智能抽帧</strong></td>
+<td style="text-align: left;">NVDEC 硬解模块、显存与 PCIe 带宽压力较高。</td>
+<td style="text-align: left;">分辨率、编码格式、采样帧率、并发解码路数</td>
+<td style="text-align: left;">使用 DALI 或硬件解码替换 Python OpenCV；结合镜头边界检测和关键帧过滤，避免无用帧解码。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3. ASR 与密集重描述（WhisperX/LLaVA）</strong></td>
+<td style="text-align: left;">显存消耗高，GPU 推理计算密集。</td>
+<td style="text-align: left;">音频时长、模型大小、批处理效率、领域纠错策略</td>
+<td style="text-align: left;">使用量化模型；实施动态批处理（Dynamic Batching）减少 Pad 算力浪费。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4. 序列合并封装写入</strong></td>
+<td style="text-align: left;">后端 NAS/S3 并发写入小文件 I/O 压力。</td>
+<td style="text-align: left;">shard 大小、小文件数量、校验和与索引策略</td>
+<td style="text-align: left;">采用 WebDataset (TAR) 格式，聚合成 GB 级连续块写入，可降低小文件开销。</td>
+</tr>
+</tbody>
+</table>
+<p>注：表10-2不提供通用成本占比，因为实际账单取决于云厂商价格、GPU 型号、视频分辨率、采样帧率、ASR 模型、缓存命中率和对象存储计费方式。工程上更稳健的做法，是先识别成本驱动因素，再在目标环境中做小批量压测。</p>
+<hr />
+<h2 id="105">10.5 匿名化复合案例<a class="headerlink" href="#105" title="Permanent link">&para;</a></h2>
+<h3 id="1051">10.5.1 多次切分导致的音画偏移<a class="headerlink" href="#1051" title="Permanent link">&para;</a></h3>
+<p>在这个匿名化复合案例中，某团队用一批高清视频训练模型后，发现模型有时会为画面中的人物动作预测出无关的声音。</p>
+<p>团队回查训练样本，发现视频后半段的人声与口型明显不同步。音频处理模块在读取片段时使用了错误的起始位置。随着多次切分和合并，时间偏差逐渐累积。</p>
+<h3 id="1052">10.5.2 从异常片段追溯处理环节<a class="headerlink" href="#1052" title="Permanent link">&para;</a></h3>
+<p>排查这类错位时，可以选取视频开头、中间和结尾的几个片段，比较同一动作在源视频、切片和合并结果中的时间戳。如果源视频音画同步，切片后的偏差却逐次增大，就应检查每次切分时如何计算起始时间和读取偏移量。</p>
+<p>在日志中同时记录源视频标识、片段编号和时间基准，有助于找到偏差首次出现的位置。下一节结合常见故障日志，说明如何区分时间偏移、资源不足和读写异常。</p>
+<h2 id="106">10.6 音视频管线常见故障与排查<a class="headerlink" href="#106" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p>以下为大规模音视频预处理管线中常见的匿名化错误日志示例，覆盖 I/O、解码、ASR 对齐、Diarization 和存储写入五大核心链路。日志中的主机名、路径、批次号和指标均为示例性参数，不对应公开事故；每类附根因分析与修复方案，后附全类型速查表。</p>
+</blockquote>
+<hr />
+<h3 id="1061-io-s3-dataloader-avp_io_timeout_001">10.6.1 I/O 雪崩：S3 并发拉流超限导致 DataLoader 死锁 [AVP_IO_TIMEOUT_001]<a class="headerlink" href="#1061-io-s3-dataloader-avp_io_timeout_001" title="Permanent link">&para;</a></h3>
+<p><strong>[故障现象]</strong>：大规模 GPU 集群启动时，数百个 DataLoader worker 同时向 S3 对象存储发起大块 MP4 拉流请求，导致骨干网带宽和节点文件句柄迅速耗尽，训练进程进入等待状态。</p>
+<p>代码清单10-1展示了 S3 并发拉流超限导致 DataLoader 死锁的错误日志示例。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[FATAL] node-001.gpu-cluster.internal:
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Connection reset by peer. Timeout extracting frame chunk from blob: /bucket-v/dataset/vid_slice_0001.mp4
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>File descriptor limits exceeded (Too many open files).
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>RuntimeError: Multiprocessing synchronization lock stuck at DataLoader worker 1.
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>AVSync_Module: Subtitle timestamp [1.21s] completely drifts out of matched acoustic window bounds.
+</code></pre></div>
+<p><em>代码清单10-1：S3 并发拉流超限错误日志示例。日志内容为匿名化示例，指标和路径不对应公开事故</em></p>
+<p><strong>[根因与修复示例]</strong>：</p>
+<ul>
+<li><strong>根因</strong>：未设置随机抖动退避（Exponential Backoff），所有 worker 在同一毫秒同时发起大块请求。</li>
+<li><strong>修复</strong>：①在 PyTorch DataLoader 读取逻辑中加入随机抖动重试机制；②结合操作系统与容器运行时配置扩大文件句柄池上限；③将对象存储读取从大块并发拉取改为更细粒度的分块读取，并通过边缘缓存网关节点（Edge Caching Layer）预热到 NVMe 本地盘后再读取。具体退避窗口、句柄上限和分块大小应依据集群规模、存储后端限流策略与压测结果确定。</li>
+</ul>
+<hr />
+<h3 id="1062-nvdec-oomgpu-avp_nvdec_oom_002">10.6.2 NVDEC OOM：GPU 硬件解码器显存溢出 [AVP_NVDEC_OOM_002]<a class="headerlink" href="#1062-nvdec-oomgpu-avp_nvdec_oom_002" title="Permanent link">&para;</a></h3>
+<p><strong>[故障现象]</strong>：在使用 NVIDIA NVDEC 硬件解码器进行高分辨率（4K）视频并发解码时，显存快速耗尽，解码进程中断并影响训练节点。</p>
+<p>代码清单10-2展示了 NVDEC 并发解码显存溢出的错误日志示例。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>[FATAL] node-007.gpu-cluster.internal:
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>NVDecCreateDecoder failed: CUDA_ERROR_OUT_OF_MEMORY (error 2)
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Video resolution 3840x2160; concurrent decode surfaces and frame buffers exceed the configured memory budget.
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>cudaMemcpy failed during frame copy: cudaErrorIllegalAddress
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>Decoder context invalidated. All queued frames dropped (estimated loss: 2.3TB).
+</code></pre></div>
+<p><em>代码清单10-2：NVDEC 并发解码显存溢出错误日志示例</em></p>
+<p>日志内容为匿名化示例，硬件限制需以实际设备规格与压测结果为准。</p>
+<p><strong>[根因与修复]</strong>：</p>
+<ul>
+<li><strong>根因</strong>：4K 本身并不等于超过 A100 的 NVDEC 能力。更常见的压力来自并发解码表面、输出帧缓冲、颜色转换和后处理张量共同占用显存；实际限制还取决于 codec、profile、bit depth、分辨率、帧率和驱动/SDK 版本。</li>
+<li><strong>修复</strong>：按 NVIDIA Video Codec SDK 支持矩阵核对硬件组合，并以目标视频集压测并发度；限制在途解码表面和队列长度。若业务只需 1080p，应先解码再通过 <code>scale=1920:1080</code> 缩放，不能声称普通 <code>scale</code> 在解码前执行。DALI <code>VideoReader</code> 可用于流水化读取，但显存预算仍需由应用侧监控和约束。</li>
+</ul>
+<hr />
+<h3 id="1063-asr-whisperx-avp_asr_drift_003">10.6.3 ASR 时序漂移：WhisperX 长视频字幕时间戳大幅偏移 [AVP_ASR_DRIFT_003]<a class="headerlink" href="#1063-asr-whisperx-avp_asr_drift_003" title="Permanent link">&para;</a></h3>
+<p><strong>[故障现象]</strong>：对长视频进行 ASR 转写时，WhisperX 输出的字幕时间戳在后半段产生累积性漂移，严重时会导致音视频对齐完全失效。</p>
+<p>代码清单10-3展示了 WhisperX 长视频时间戳漂移的错误日志示例。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>[WARN] whisperx_worker_3: Timestamp drift detected at segment 847.
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Expected anchor: [1823.4s], Model output: [1831.8s]. Delta: +8.4s.
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>[ERROR] TemporalAligner: Cross-modal lock failed - audio anchor outside visual frame window.
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Alignment quality score: 0.23 (threshold: 0.75). Segment rejected and quarantined.
+</code></pre></div>
+<p><em>代码清单10-3：WhisperX 时间戳漂移错误日志示例</em></p>
+<p>日志内容为匿名化示例，漂移阈值应通过抽样回放和下游评测校准。</p>
+<p><strong>[根因与修复]</strong>：</p>
+<ul>
+<li><strong>根因</strong>：VAD 跳过静音本身不应造成累积漂移；正确实现会把分段偏移映射回原音频坐标。应并列排查分段起点回填错误、容器 PTS/time base、重采样时钟、采样率元数据和强制对齐失败，BGM 仅是可能的干扰因素之一。</li>
+<li><strong>修复</strong>：记录原始 PTS/time base、采样率、每段全局起点和对齐模型输出，并用可听回放锚点定位首个偏移位置；再根据证据选择重新分段、修正时间坐标、语音增强或重对齐。窗口大小和漂移阈值应通过抽样回放与下游评测校准。</li>
+</ul>
+<hr />
+<h3 id="1064-diarization-oom-avp_diar_oom_004">10.6.4 Diarization 崩溃：说话人分离任务内存持续增长导致进程 OOM [AVP_DIAR_OOM_004]<a class="headerlink" href="#1064-diarization-oom-avp_diar_oom_004" title="Permanent link">&para;</a></h3>
+<p><strong>[故障现象]</strong>：长时间批量运行 pyannote-audio (Bredin et al. 2020) Diarization 任务时，进程内存占用随批次数线性增长，并最终触发系统 OOM Killer，所有已处理任务结果丢失。</p>
+<p>代码清单10-4展示了说话人分离任务内存泄漏的错误日志示例。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>[ERROR] diarization_worker_12: Killed by OOM Killer (signal 9).
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Process memory at kill time: 187.3 GB / 192 GB RAM.
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Memory growth observed across batches; allocation source not yet identified.
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Inspect CPU objects, GPU allocator state, retained graphs, caches, and queue depth.
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>Unprocessed queue depth at crash: 3,421 audio segments (est. 68h audio).
+</code></pre></div>
+<p><em>代码清单10-4：Diarization 内存持续增长日志示例</em></p>
+<p><strong>[根因与修复]</strong>：</p>
+<ul>
+<li><strong>根因</strong>：仅凭进程常驻内存增长不能归因于 pyannote 或“pipeline 未销毁”。应先用内存剖析区分 CPU 对象、GPU 缓存、保留计算图、结果缓存和队列积压，并确认是否在推理模式/无梯度上下文中运行。</li>
+<li><strong>修复</strong>：复用已加载的 pipeline，限制缓存、队列和单批音频量，并记录各阶段内存水位；只有在特定版本下确认第三方泄漏后，才使用长生命周期 worker 的进程隔离和定期重启。每批销毁重建 pipeline 会显著降低吞吐，不应作为默认方案。</li>
+</ul>
+<hr />
+<h3 id="1065-webdataset-shard-avp_shard_corrupt_005">10.6.5 WebDataset 写入碰撞：多进程并发写入同一 shard 导致文件损坏 [AVP_SHARD_CORRUPT_005]<a class="headerlink" href="#1065-webdataset-shard-avp_shard_corrupt_005" title="Permanent link">&para;</a></h3>
+<p><strong>[故障现象]</strong>：分布式清洗管线在最终封装阶段，多个 worker 进程并发向同一 <code>.tar</code> shard 文件写入，导致文件结构损坏，训练时 DataLoader 抛出解析错误。</p>
+<p>代码清单10-5展示了 WebDataset shard 并发写入损坏的错误日志示例。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>[ERROR] training_node_44: WebDataset TarReader failed on shard: /data/processed/shard_0023.tar
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>tarfile.ReadError: invalid header magic bytes at offset 2147483392.
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Estimated corrupted samples in shard: ~4,200 (approx 12.3GB of aligned multimodal data).
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>DataLoader worker 0: Pipe broken, resetting shard iterator. Skipping shard.
+</code></pre></div>
+<p><em>代码清单10-5：WebDataset shard 并发写入损坏错误日志示例</em></p>
+<p>日志内容为匿名化示例，生产环境应配合 shard 写入锁、校验和与重试策略。</p>
+<p><strong>[根因与修复]</strong>：</p>
+<ul>
+<li><strong>根因</strong>：未使用写锁（file lock）或分 shard 策略，多进程并发写同一文件导致字节流交叉写入。</li>
+<li><strong>修复</strong>：为每个 worker 分配独立临时 shard，由单写者完成并原子重命名；完成后生成校验和与 manifest，再上传对象存储并验证。需要随机访问时，可在 shard 完成后生成索引，但索引格式不能解决多进程并发写同一 TAR 的冲突。</li>
+</ul>
+<hr />
+<h3 id="1066">10.6.6 常见故障类型与处置策略<a class="headerlink" href="#1066" title="Permanent link">&para;</a></h3>
+<p>可根据错误日志在表10-3中查找可能的原因和修复方法。</p>
+<p><em>表10-3：音视频管线高频错误类型与修复策略。来源：匿名化工程模式</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">错误代号</th>
+<th style="text-align: left;">错误类型</th>
+<th style="text-align: left;">核心触发条件</th>
+<th style="text-align: left;">一句话修复策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AVP_IO_TIMEOUT</td>
+<td style="text-align: left;">S3/I/O 超时</td>
+<td style="text-align: left;">大规模并发拉流无抖动退避</td>
+<td style="text-align: left;">加随机退避与边缘缓存预热</td>
+</tr>
+<tr>
+<td style="text-align: left;">AVP_NVDEC_OOM</td>
+<td style="text-align: left;">NVDEC OOM</td>
+<td style="text-align: left;">解码表面、帧缓冲和后处理张量超过预算</td>
+<td style="text-align: left;">按编码参数压测并限制在途表面和并发</td>
+</tr>
+<tr>
+<td style="text-align: left;">AVP_ASR_DRIFT</td>
+<td style="text-align: left;">ASR 时序漂移</td>
+<td style="text-align: left;">时间基、采样率、分段偏移或强制对齐异常</td>
+<td style="text-align: left;">记录全局锚点并定位首个偏移位置</td>
+</tr>
+<tr>
+<td style="text-align: left;">AVP_DIAR_OOM</td>
+<td style="text-align: left;">Diarization OOM</td>
+<td style="text-align: left;">缓存、计算图、对象或队列持续增长</td>
+<td style="text-align: left;">内存剖析、推理模式、缓存和队列上限</td>
+</tr>
+<tr>
+<td style="text-align: left;">AVP_SHARD_CORRUPT</td>
+<td style="text-align: left;">Shard 文件损坏</td>
+<td style="text-align: left;">多进程并发写同一 <code>.tar</code></td>
+<td style="text-align: left;">每 worker 独立 shard，原子完成并校验</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_4">本章小结<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>音视频处理分三路并行进行。视觉处理负责切分镜头和抽取关键帧，声学处理负责降噪、语音识别和说话人分段，文本处理负责校正字幕、描述事件和统一时间戳格式。合并时，三路记录应使用同一套样本标识和时间基准，并保留片段在原视频中的起止时间。</p>
+<p>质检时，先检查解码是否完整、画面是否重复、语音是否清晰、转写是否准确，再选取动作开始、说话人切换等时刻，核对声音、字幕与画面是否指向同一事件。若整段偏移量相近，先检查时间原点。若偏移随时长增加，则需核对帧率、采样率和时间单位。</p>
+<p>采样频率过低容易遗漏短时动作。可以按事件持续时间分组比较漏检率，并分别记录解码、抽帧、转写、模型评分、存储、网络传输和失败重试的成本。采用硬件解码和批处理提高吞吐量后，仍需核对使用许可、检查隐私风险并安排人工抽检。</p>
+<p>排查故障时，时间漂移要回查时间轴，内存不足要检查资源占用，随机读取过慢要检查存储和读取方式，并发写入冲突则要核对每个分片由哪个进程写入。解决这些问题后，还要判断时间一致的画面和声音是否在语义上相符。第11章将进一步讨论这一问题。</p>
+<h2 id="_5">参考文献<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<p>Bain M, Huh J, Han T, Zisserman A (2023) WhisperX: Time-Accurate Speech Transcription of Long-Form Audio. arXiv preprint arXiv:2303.00747.</p>
+<p>Bredin H, Yin R, Coria J M, Gelly G, Korshunov P, Lavechin M, Fustes D, Titeux H, Bouaziz W, Gill M P (2020) pyannote.audio: Neural Building Blocks for Speaker Diarization. In: IEEE International Conference on Acoustics, Speech and Signal Processing, pp 7124-7128. https://doi.org/10.1109/icassp40776.2020.9052974.</p>
+<p>Brooks T, Peebles B, Holmes C, DePue W, Guo Y, Jing L, Schnurr D, Taylor J, Luhman T, Luhman E, Lyu C, Ying P (2024) Video Generation Models as World Simulators (Sora). OpenAI Technical Report.</p>
+<p>Défossez A, Usunier N, Bottou L, Bach F (2019) Music Source Separation in the Waveform Domain (Demucs). arXiv preprint arXiv:1911.13254.</p>
+<p>Oquab M, Darcet T, Moutakanni T, Vo H, Szafraniec M, Khalidov V, Fernandez P, Haziza D, Massa F, El-Nouby A, Assran M, Ballas N, Galuba W, Howes R, Huang P, Li S, Misra I, Rabbat M, Sharma V, Synnaeve G, Xu H, Jegou H, Mairal J, Labatut P, Joulin A, Bojanowski P (2023) DINOv2: Learning Robust Visual Features without Supervision. Transactions on Machine Learning Research.</p>
+<p>Radford A, Kim J W, Xu T, Brockman G, McLeavey C, Sutskever I (2023) Robust Speech Recognition via Large-Scale Weak Supervision (Whisper). In: Proceedings of the 40th International Conference on Machine Learning, pp 28492-28518.</p>
+<p>Gemini Team (2024) Gemini 1.5: Unlocking multimodal understanding across millions of tokens of context. arXiv preprint arXiv:2403.05530.</p>
+<p>Zhang H, Li X, Bing L (2023) Video-LLaMA: An Instruction-tuned Audio-Visual Language Model for Video Understanding. arXiv preprint arXiv:2306.02858.</p>
+<p>Zhang Y, Wu J, Li W, Li B, Ma Z, Liu Z, Li C (2024) Video Instruction Tuning with Synthetic Data (LLaVA-Video). arXiv preprint arXiv:2410.02713.</p>
+<p>Zohar O, Wang X, Dubois Y, Mehta N, Xiao T, Hansen-Estruch P, Yu L, Wang X F, Juefei-Xu F, Zhang N, Yeung-Levy S, Xia X (2025) Apollo: An Exploration of Video Understanding in Large Multimodal Models. In: Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition. arXiv preprint arXiv:2412.10360.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  ページトップへ戻る
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "navigation.footer", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+        <script src="../../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>

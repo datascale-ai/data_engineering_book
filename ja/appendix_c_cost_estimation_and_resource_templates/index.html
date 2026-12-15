@@ -1,0 +1,1130 @@
+
+<!doctype html>
+<html lang="ja" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="大模型数据工程：架构、算法及项目实战">
+      
+      
+        <meta name="author" content="ustc">
+      
+      
+        <link rel="canonical" href="https://datascale-ai.github.io/data_engineering_book/ja/appendix_c_cost_estimation_and_resource_templates/">
+      
+      
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>附录C：成本估算与资源模板 - 大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: white; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#c" class="md-skip">
+          コンテンツにスキップ
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="ヘッダー">
+    <a href="../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-header__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              附录C：成本估算与资源模板
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red"  aria-label="ダークモードに切り替え"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="ダークモードに切り替え" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="red"  aria-label="ライトモードに切り替え"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="ライトモードに切り替え" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="言語切り替え">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../appendix_c_cost_estimation_and_resource_templates/" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../en/appendix_c_cost_estimation_and_resource_templates/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="検索" placeholder="検索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="検索">
+        
+        <button type="reset" class="md-search__icon md-icon" title="クリア" aria-label="クリア" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            検索を初期化
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="ナビゲーション" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-nav__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    目次
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preface/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    序文
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目次">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目次
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#c1" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.1 使用说明
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c2" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.2 变量、单位与统计周期
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c3" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.3 总成本模型
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c4" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.4 生命周期估算模板
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c5" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.5 数据加工与人工成本
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c6" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.6 计算、存储、网络与外部服务
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c7" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.7 三类项目模板
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c8" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.8 预算台账与偏差分析
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c9" class="md-nav__link">
+    <span class="md-ellipsis">
+      C.9 情景与敏感性分析
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="c">附录C：成本估算与资源模板<a class="headerlink" href="#c" title="Permanent link">&para;</a></h1>
+<h2 id="c1">C.1 使用说明<a class="headerlink" href="#c1" title="Permanent link">&para;</a></h2>
+<p>本附录用于估算数据工程项目从接入、加工到发布和维护的全生命周期成本，重点服务于第八篇的平台运维、第十二篇的专项数据集与基准维护，以及第十四篇的项目方案评估。读者可以将正文项目的交付物和运行规模代入本附录模板，形成可比较的预算假设。所有金额都应标明币种、税费口径和价格核验日期；所有资源量都应标明单位、统计周期和环境。缺少这些信息的数字不能跨项目比较，也不宜作为审批依据。</p>
+<p>成本估算宜同时给出基准情景和压力情景。前者反映正常吞吐与返工率，后者反映数据增长、失败重跑、人工复核增加或外部服务涨价后的资源需求。</p>
+<h2 id="c2">C.2 变量、单位与统计周期<a class="headerlink" href="#c2" title="Permanent link">&para;</a></h2>
+<p>表 C-1 给出常用变量。实际项目可扩展字段，但不应复用同一符号表示不同单位。</p>
+<p><em>表 C-1：常用成本变量。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">变量</th>
+<th style="text-align: left;">含义</th>
+<th style="text-align: left;">推荐单位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(N\)</span></td>
+<td style="text-align: left;">待处理样本数量</td>
+<td style="text-align: left;">条、页、分钟或文件</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(S\)</span></td>
+<td style="text-align: left;">数据体量</td>
+<td style="text-align: left;">GB 或 TB</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(r_p\)</span></td>
+<td style="text-align: left;">通过自动处理的比例</td>
+<td style="text-align: left;">0–1</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(r_r\)</span></td>
+<td style="text-align: left;">需要人工复核的比例</td>
+<td style="text-align: left;">0–1</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(t_a\)</span></td>
+<td style="text-align: left;">单样本处理或标注时间</td>
+<td style="text-align: left;">分钟/样本</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(c_h\)</span></td>
+<td style="text-align: left;">单位人工成本</td>
+<td style="text-align: left;">元/人时</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(g\)</span></td>
+<td style="text-align: left;">计算资源用量</td>
+<td style="text-align: left;">GPU 小时、NPU 小时或 CPU 核时</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(c_g\)</span></td>
+<td style="text-align: left;">单位计算资源价格</td>
+<td style="text-align: left;">元/资源小时</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(q\)</span></td>
+<td style="text-align: left;">外部服务调用量</td>
+<td style="text-align: left;">次、token、页或分钟</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(c_q\)</span></td>
+<td style="text-align: left;">外部服务单价</td>
+<td style="text-align: left;">元/计费单位</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(m\)</span></td>
+<td style="text-align: left;">月度存储量</td>
+<td style="text-align: left;">GB·月或 TB·月</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(c_m\)</span></td>
+<td style="text-align: left;">单位存储价格</td>
+<td style="text-align: left;">元/GB·月或元/TB·月</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="arithmatex">\(r_f\)</span></td>
+<td style="text-align: left;">失败或返工比例</td>
+<td style="text-align: left;">0–1</td>
+</tr>
+</tbody>
+</table>
+<p>每项估算还应记录 <code>measurement_window</code>、<code>price_verified_at</code>、<code>currency</code>、<code>tax_included</code>、<code>environment</code> 和 <code>assumption_source</code>。对云资源、外部模型接口和人工服务，价格核验时点尤其重要。</p>
+<h2 id="c3">C.3 总成本模型<a class="headerlink" href="#c3" title="Permanent link">&para;</a></h2>
+<p>生命周期总成本可写为：</p>
+<div class="arithmatex">\[
+C_{total}=C_{ingest}+C_{process}+C_{annotate}+C_{compute}+C_{evaluate}+C_{store}+C_{release}+C_{maintain}+C_{risk}
+\]</div>
+<p>其中，<span class="arithmatex">\(C_{risk}\)</span> 不是任意增加的缓冲项，而是依据历史失败率、返工量和处置成本计算的风险储备。例如，某类任务的失败概率为 <span class="arithmatex">\(p_f\)</span>，失败后平均重跑成本为 <span class="arithmatex">\(C_f\)</span>，则单次任务的期望重跑成本为：</p>
+<div class="arithmatex">\[
+C_{risk}=p_f \times C_f
+\]</div>
+<p>历史数据不足时，应给出假设区间，不应将未经验证的单点比例写成确定事实。成本表还应区分一次性建设成本和持续维护成本，避免用首期预算掩盖后续版本、评测和事件响应开销。</p>
+<h2 id="c4">C.4 生命周期估算模板<a class="headerlink" href="#c4" title="Permanent link">&para;</a></h2>
+<p>表 C-2 是可直接填写的主表。数量与单价必须使用相互匹配的单位，计算公式和数据来源应在备注中说明。</p>
+<p><em>表 C-2：生命周期成本主表。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">阶段</th>
+<th style="text-align: left;">成本项</th>
+<th style="text-align: right;">数量</th>
+<th style="text-align: left;">单位</th>
+<th style="text-align: right;">单价</th>
+<th style="text-align: right;">小计</th>
+<th style="text-align: left;">统计周期</th>
+<th style="text-align: left;">假设与证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">接入</td>
+<td style="text-align: left;">来源核验、采集开发、带宽</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">解析</td>
+<td style="text-align: left;">OCR、版面分析、媒体转码</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">清洗</td>
+<td style="text-align: left;">规则开发、批处理、异常复核</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">标注</td>
+<td style="text-align: left;">首标、复核、仲裁、指南维护</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">合成</td>
+<td style="text-align: left;">生成调用、过滤、抽检、重生成</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">训练</td>
+<td style="text-align: left;">正式训练、调参、失败重跑</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">评测</td>
+<td style="text-align: left;">推理、人工评审、切片分析</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">存储</td>
+<td style="text-align: left;">原始层、中间层、正式层、归档层</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">发布</td>
+<td style="text-align: left;">文档、基线、制品和签发</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">运维</td>
+<td style="text-align: left;">监控、工单、升级、事件响应</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<h2 id="c5">C.5 数据加工与人工成本<a class="headerlink" href="#c5" title="Permanent link">&para;</a></h2>
+<p>数据接入成本应包括来源核验、连接器或采集脚本开发、失败重试和原始数据保存。清洗成本应包括规则设计、批处理、异常样本复核以及规则变化后的重跑。只按最终保留的数据量估算，会系统性忽略被过滤样本和中间产物的处理成本。</p>
+<p>人工标注成本可按下式估算：</p>
+<div class="arithmatex">\[
+C_{annotation}=N \times (t_{first}+r_{review}t_{review}+r_{dispute}t_{arbitration}) \times \frac{c_h}{60}+C_{guide}+C_{platform}
+\]</div>
+<p>式中时间以分钟计，<span class="arithmatex">\(r_{review}\)</span> 和 <span class="arithmatex">\(r_{dispute}\)</span> 分别表示复核与仲裁比例。偏好排序、文档区域标注、语音和高风险内容任务通常需要更高的复核与仲裁预算。</p>
+<p>合成数据成本至少包括生成协议设计、模型调用、自动过滤、人工抽检和失败重生成。生成调用价格下降并不意味着全链成本同比下降；当可用率较低时，筛选和复核可能成为主要成本。表 C-3 可用于同时记录标注与合成数据的数量、复核比例和小计。</p>
+<p><em>表 C-3：标注与合成数据估算明细。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">项目</th>
+<th style="text-align: left;">计量单位</th>
+<th style="text-align: right;">数量</th>
+<th style="text-align: right;">单价或工时</th>
+<th style="text-align: right;">复核比例</th>
+<th style="text-align: right;">小计</th>
+<th style="text-align: left;">备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">首次标注</td>
+<td style="text-align: left;">条、页或分钟</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">复核</td>
+<td style="text-align: left;">条、页或分钟</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">仲裁</td>
+<td style="text-align: left;">条、页或分钟</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">生成调用</td>
+<td style="text-align: left;">token、次或资源小时</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">自动过滤</td>
+<td style="text-align: left;">资源小时或调用量</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">人工抽检</td>
+<td style="text-align: left;">条或人时</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">重生成</td>
+<td style="text-align: left;">条、次或资源小时</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<h2 id="c6">C.6 计算、存储、网络与外部服务<a class="headerlink" href="#c6" title="Permanent link">&para;</a></h2>
+<p>训练资源不能只按设备数量估算。至少应记录设备类型、数量、计费小时、有效吞吐、并行策略、检查点周期和失败重跑概率。模型并行、数据并行和流水线并行会改变吞吐、显存需求与恢复成本（Narayanan et al. 2021）。表 C-4 给出计算资源的统一估算字段。</p>
+<p><em>表 C-4：计算资源估算模板。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">工作负载</th>
+<th style="text-align: left;">设备或服务</th>
+<th style="text-align: right;">数量</th>
+<th style="text-align: right;">计费时间/调用量</th>
+<th style="text-align: right;">单价</th>
+<th style="text-align: right;">利用率假设</th>
+<th style="text-align: right;">重跑储备</th>
+<th style="text-align: right;">小计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">数据预处理</td>
+<td style="text-align: left;">CPU/加速器</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">调参与试验</td>
+<td style="text-align: left;">GPU/NPU</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">正式训练</td>
+<td style="text-align: left;">GPU/NPU</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">离线评测</td>
+<td style="text-align: left;">GPU/NPU/API</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">在线推理</td>
+<td style="text-align: left;">实例/token</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<p>推理成本应分为离线批处理、在线服务和评测三类。上下文长度、批量大小、缓存命中率、并发峰值和输出长度会显著影响成本。PagedAttention 等内存管理机制可提高大模型服务的有效吞吐，但估算仍应基于本项目的实际负载测试（Kwon et al. 2023）。</p>
+<p>存储与网络成本应按 Raw、Staging、Curated、Release 和 Archive 分层，并分别记录保留周期、访问频率、副本数和地域。外部调用应单列模型评审、OCR、翻译、脱敏和检索服务，避免将波动较大的用量隐藏在“其他费用”中。表 C-5 汇总了这些资源的计量字段。</p>
+<p><em>表 C-5：存储、网络与外部服务估算模板。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">类别</th>
+<th style="text-align: right;">用量</th>
+<th style="text-align: left;">单位</th>
+<th style="text-align: left;">保留或调用周期</th>
+<th style="text-align: right;">单价</th>
+<th style="text-align: left;">副本/地域</th>
+<th style="text-align: right;">小计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Raw 存储</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;">GB·月/TB·月</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">中间产物</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;">GB·月/TB·月</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">正式与发布版本</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;">GB·月/TB·月</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">归档与备份</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;">GB·月/TB·月</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">回源与跨区流量</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;">GB/TB</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">外部 API</td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;">次/token/页</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<h2 id="c7">C.7 三类项目模板<a class="headerlink" href="#c7" title="Permanent link">&para;</a></h2>
+<p>表 C-6 对比小型研究与验证、中型团队项目、开放基准或跨机构合作三类项目的预算重点。</p>
+<p><em>表 C-6：不同规模项目的预算重点。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">项目类型</th>
+<th style="text-align: left;">预算重点</th>
+<th style="text-align: left;">不应遗漏的项目</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">小型研究与验证</td>
+<td style="text-align: left;">人力、少量计算和可复现实验</td>
+<td style="text-align: left;">数据版本、失败重跑、结果复核、环境冻结</td>
+</tr>
+<tr>
+<td style="text-align: left;">中型团队项目</td>
+<td style="text-align: left;">多角色协作和季度交付</td>
+<td style="text-align: left;">接入维护、异常复核、权限审计、持续评测</td>
+</tr>
+<tr>
+<td style="text-align: left;">开放基准或跨机构合作</td>
+<td style="text-align: left;">对外发布和长期维护</td>
+<td style="text-align: left;">来源许可、基线复现、提交审查、撤回机制、交接</td>
+</tr>
+</tbody>
+</table>
+<p>小型研究与验证项目应优先保证假设、数据版本和实验环境可追溯，不应将预算集中在一次正式训练。中型团队项目应将开发、运行和维护分账。开放基准或跨机构合作则需在首发预算之外，估算文档更新、提交审核、争议处理、版本迁移和合作结束后的资产处置。</p>
+<h2 id="c8">C.8 预算台账与偏差分析<a class="headerlink" href="#c8" title="Permanent link">&para;</a></h2>
+<p>预算应持续记录计划值和实际值，而不是每个周期重新建立无关联的表格。表 C-7 给出最低字段。</p>
+<p><em>表 C-7：预算台账字段。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">字段</th>
+<th style="text-align: left;">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">budget_cycle</td>
+<td style="text-align: left;">项目阶段、季度或版本周期</td>
+</tr>
+<tr>
+<td style="text-align: left;">asset_scope</td>
+<td style="text-align: left;">涉及的数据、模型或系统</td>
+</tr>
+<tr>
+<td style="text-align: left;">cost_category</td>
+<td style="text-align: left;">生命周期成本类别</td>
+</tr>
+<tr>
+<td style="text-align: left;">planned_quantity / actual_quantity</td>
+<td style="text-align: left;">计划与实际用量</td>
+</tr>
+<tr>
+<td style="text-align: left;">planned_cost / actual_cost</td>
+<td style="text-align: left;">计划与实际成本</td>
+</tr>
+<tr>
+<td style="text-align: left;">variance</td>
+<td style="text-align: left;">金额和比例偏差</td>
+</tr>
+<tr>
+<td style="text-align: left;">variance_reason</td>
+<td style="text-align: left;">价格、规模、返工、故障或范围变更</td>
+</tr>
+<tr>
+<td style="text-align: left;">one_off_or_recurring</td>
+<td style="text-align: left;">一次性建设或持续维护</td>
+</tr>
+<tr>
+<td style="text-align: left;">reusable_output</td>
+<td style="text-align: left;">形成的数据版本、规则、工具或文档</td>
+</tr>
+<tr>
+<td style="text-align: left;">owner</td>
+<td style="text-align: left;">解释偏差并提出措施的责任人</td>
+</tr>
+</tbody>
+</table>
+<p>偏差分析应区分单价变化、工作量变化和返工三类原因。超支不必然表示执行失败，低于预算也不必然表示效率提高；若低成本来自省略复核、归档或安全控制，反而可能把成本推迟到后续阶段。</p>
+<h2 id="c9">C.9 情景与敏感性分析<a class="headerlink" href="#c9" title="Permanent link">&para;</a></h2>
+<p>在审批前，至少改变以下变量各计算一次压力情景：数据量、人工复核比例、有效吞吐、失败重跑率、外部接口单价和保存周期。对总成本影响最大的变量应进入运行监控。表 C-8 可用于记录情景变化及其应对措施。</p>
+<p><em>表 C-8：情景分析模板。来源：本书整理。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">变量</th>
+<th style="text-align: right;">基准值</th>
+<th style="text-align: right;">压力值</th>
+<th style="text-align: right;">总成本变化</th>
+<th style="text-align: left;">触发条件</th>
+<th style="text-align: left;">应对措施</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">数据量</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">人工复核比例</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">计算有效吞吐</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">失败重跑率</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">外部服务单价</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">数据保存周期</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<p>项目复盘时，应同时观察生命周期成本分布、预算偏差来源和可复用资产产出。这样才能判断投入增加来自规模扩张、质量控制、技术债务还是一次性建设，并为下一周期提供可验证的估算依据。</p>
+<h2 id="_1">参考文献<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>Narayanan D, Shoeybi M, Casper J, LeGresley P, Patwary M, Catanzaro B (2021) Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM. In: Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis. https://doi.org/10.1145/3458817.3476209.</p>
+<p>Kwon W, Li Z, Zhuang S, Sheng Y, Zheng L, Yu C H, Gonzalez J E, Zhang H, Stoica I (2023) Efficient Memory Management for Large Language Model Serving with PagedAttention. In: Proceedings of the ACM SIGOPS 29th Symposium on Operating Systems Principles, pp 611–626. https://doi.org/10.1145/3600006.3613165.</p>
+<p>Patterson D, Gonzalez J, Le Q, Liang C, Munguia L, Rothchild D, So D, Texier M, Dean J (2021) Carbon Emissions and Large Neural Network Training. arXiv:2104.10350. https://doi.org/10.48550/arXiv.2104.10350.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  ページトップへ戻る
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "navigation.footer", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>

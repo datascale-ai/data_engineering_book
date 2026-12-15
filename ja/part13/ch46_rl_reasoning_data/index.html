@@ -1,0 +1,1406 @@
+
+<!doctype html>
+<html lang="ja" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="大模型数据工程：架构、算法及项目实战">
+      
+      
+        <meta name="author" content="ustc">
+      
+      
+        <link rel="canonical" href="https://datascale-ai.github.io/data_engineering_book/ja/part13/ch46_rl_reasoning_data/">
+      
+      
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>第46章：推理数据飞轮：R1 与 QwQ - 大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: white; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../../../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#46r1-qwq" class="md-skip">
+          コンテンツにスキップ
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="ヘッダー">
+    <a href="../../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-header__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第46章：推理数据飞轮：R1 与 QwQ
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red"  aria-label="ダークモードに切り替え"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="ダークモードに切り替え" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="red"  aria-label="ライトモードに切り替え"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="ライトモードに切り替え" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="言語切り替え">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../part13/ch46_rl_reasoning_data/" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../en/part13/ch46_rl_reasoning_data/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="検索" placeholder="検索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="検索">
+        
+        <button type="reset" class="md-search__icon md-icon" title="クリア" aria-label="クリア" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            検索を初期化
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="ナビゲーション" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-nav__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    目次
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../preface/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    序文
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目次">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目次
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      摘要
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      关键词
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章内容
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#461-rl-cot" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.1 RL 范式的问题背景：推理数据不再只是编写 CoT
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#462-r1" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.2 R1 范式数据飞轮的四阶段
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="46.2 R1 范式数据飞轮的四阶段">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#4621-sft" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.2.1 第一阶段：冷启动 SFT
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4622-rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.2.2 第二阶段：大规模 RL
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4623" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.2.3 第三阶段：拒绝采样
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4624-sft" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.2.4 第四阶段：二轮 SFT
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#463" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.3 关键技术与选型
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="46.3 关键技术与选型">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#4631" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.3.1 规则奖励与模型奖励
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4632" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.3.2 验证器池
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4633-long-cot" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.3.3 Long-CoT 中英文混合推理策略
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4634" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.3.4 轨迹存储与版本控制
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#464" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.4 主流推理模型与数据集披露对比
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="46.4 主流推理模型与数据集披露对比">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#deepseek-r1rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      DeepSeek-R1：冷启动、RL 与拒绝采样
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qwq-32b-rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      QwQ-32B：开权重推理模型与 RL 后训练
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kimi-k15-rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      Kimi k1.5：长上下文与 RL 扩展
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openthoughts-sky-t1" class="md-nav__link">
+    <span class="md-ellipsis">
+      OpenThoughts 与 Sky-T1：社区复现路径
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#465" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.5 案例拆解
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="46.5 案例拆解">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#aopenthoughts-114k" class="md-nav__link">
+    <span class="md-ellipsis">
+      案例 A：OpenThoughts-114K 数据集解剖
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b" class="md-nav__link">
+    <span class="md-ellipsis">
+      案例 B：规则奖励验证数据池构建
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c" class="md-nav__link">
+    <span class="md-ellipsis">
+      案例 C：拒绝采样实战
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4651-p12" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.5.1 与第十四篇 P12 的接口映射
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#466" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.6 常见失败模式
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#467" class="md-nav__link">
+    <span class="md-ellipsis">
+      46.7 成本、风险与适用边界
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章小结
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="46r1-qwq">第46章：推理数据飞轮：R1 与 QwQ<a class="headerlink" href="#46r1-qwq" title="Permanent link">&para;</a></h1>
+<div class="chapter-authors">徐鑫；刘升平；于璠</div>
+
+<h2 id="_1">摘要<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>上一章讨论了后训练阶段的监督微调（Supervised Fine-Tuning，SFT）、偏好对齐、奖励模型（Reward Model，RM）与基于可验证奖励的强化学习（Reinforcement Learning with Verifiable Rewards，RLVR）数据接口。本章继续向前推进，聚焦 2025 年以来开源社区最具代表性的一类范式演进：推理模型不再仅依赖人工编写的长思维链（Long Chain-of-Thought，Long-CoT）样本，而是通过强化学习（Reinforcement Learning，RL）与可验证奖励主动扩展推理轨迹空间。</p>
+<p>在传统后训练流程中，数据工程的中心问题通常是“如何构造更高质量的静态答案”。在 DeepSeek-R1、QwQ 与 Kimi k1.5 等推理模型中，这一问题演变为“如何让模型在可验证任务上自主探索、试错与筛选，并将成功轨迹沉淀为下一轮监督数据”。相应地，数据工程的管理对象也不再局限于指令（instruction）与回复（response），而扩展为任务池、采样轨迹、验证器（Verifier）、奖励信号、失败原因、拒绝采样结果与二轮 SFT 数据。</p>
+<p>本章围绕四条主线展开：</p>
+<ul>
+<li>推理模型的数据范式演进：从人工思维链（Chain-of-Thought，CoT）转向 RL 生成的 Long-CoT。</li>
+<li>R1 风格数据飞轮：冷启动 SFT、大规模 RL、拒绝采样与二轮 SFT。</li>
+<li>奖励与验证器工程：规则奖励（Rule-based Reward）、模型奖励（Model-based Reward）、验证器池与过程级奖励信号。</li>
+<li>开源复现路径：OpenThoughts、Sky-T1 与小团队可运行的低成本推理数据工厂。</li>
+</ul>
+<p>按工程流水线顺序，本章对应一条完整链路：</p>
+<p><strong>任务池构建 → 冷启动 SFT → 多路采样 → 规则验证 → RL 更新 → 拒绝采样 → 二轮 SFT → 评估与回流</strong></p>
+<p>这一结构的工程目标，是将“推理能力”从抽象的模型表现，拆解为一组可生产、可验证、可复盘的数据工程对象。</p>
+<hr />
+<h2 id="_2">关键词<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>推理模型；数据配方；开源大模型；训练数据；阶段化调度</p>
+<h2 id="_3">本章内容<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ul>
+<li>从人工 CoT 到 RL 生成 Long-CoT 的推理数据范式变化。</li>
+<li>冷启动 SFT、大规模 RL、拒绝采样与二轮 SFT 构成的 R1 风格数据飞轮。</li>
+<li>规则奖励、模型奖励、验证器池与过程奖励信号等工程组件。</li>
+<li>DeepSeek-R1、QwQ-32B、Kimi k1.5 等路线的数据披露，以及 OpenThoughts、Sky-T1 等低成本复现路径。</li>
+<li>推理数据工程的典型失败模式、成本、风险与适用边界。</li>
+</ul>
+<h2 id="461-rl-cot">46.1 RL 范式的问题背景：推理数据不再只是编写 CoT<a class="headerlink" href="#461-rl-cot" title="Permanent link">&para;</a></h2>
+<p>在早期指令微调阶段，团队常将推理能力理解为“向模型提供更多带步骤的答案”。例如，为数学题撰写详细解法，为代码题补充逐步分析，为逻辑题给出推导链。这类数据确实可以让模型学会“按推理格式作答”，但存在固有局限：模型只是在模仿既有轨迹，并未学会在错误空间中自主探索。</p>
+<p>这一传统路线背后有多条代表性技术线索：STaR 强调从模型自身推理中自举出新监督信号，Self-Refine 强调利用反馈迭代修正回答，LIMA 则表明少量高质量对齐样本同样能够引发明显的行为变化（Zelikman et al. 2022; Madaan et al. 2023; Zhou et al. 2023）。这些工作共同说明，推理数据的价值不只取决于链条长度，还取决于能否形成可筛选、可回流的改进过程。</p>
+<p>这一局限在复杂任务上很快会暴露出来。模型可以流畅地写出“首先、其次、因此”，但每一步未必经过校验；它在训练集常见题型上表现良好，遇到略微变化的数学条件、边界输入或代码测试用例时，推理链就可能断裂。更重要的是，人工编写 CoT 成本高昂，难以规模化覆盖多样题型。团队可以人工编写 1 万条或 10 万条高质量 CoT，但很难手工构造足够充分的失败轨迹、修正轨迹与边界轨迹。</p>
+<p>DeepSeek-R1-Zero（以下简称 R1-Zero）这类实验给数据工程带来的启发在于：在可验证任务上，模型并不必然需要先阅读大量人工 CoT 才能涌现可用的推理行为。只要任务支持程序化验证，模型便可通过多路采样与奖励信号逐步发现更有效的推理路径。数学题的最终答案、代码题的单元测试、结构化输出的 schema 校验、工具调用的返回状态，都可作为训练信号来源。</p>
+<p>这并不意味着 SFT 失去价值。相反，DeepSeek-R1 与 R1-Zero 的对比清楚说明：纯 RL 虽能激发推理行为，却容易出现可读性差、格式混乱、语言混杂与回答不稳定等问题；冷启动 SFT 则可为模型确立基本格式、可读推理风格与输出边界。推理数据工程的关键在于将 SFT 与 RL 纳入同一条数据飞轮协同运转，而非在“只做 SFT”与“只做 RL”之间二选一。</p>
+<p>从数据视角看，传统 CoT 数据与 RL 推理数据存在三项主要差异。</p>
+<p>第一，监督单位不同。传统 CoT 的监督单位通常是一条完整答案；RL 推理数据的监督单位可以是一次采样、一组候选、一个最终答案、一条验证器输出，乃至一个中间步骤。</p>
+<p>第二，质量判断方式不同。传统 CoT 依赖人工或强模型判断“写得好不好”；RL 推理数据优先依托可验证信号判断“是否正确、是否通过测试、是否满足格式约束”。</p>
+<p>第三，数据生命周期不同。传统 CoT 数据大多是静态数据集；RL 推理数据则在循环中持续生成。模型当前能力越强，采样轨迹越丰富，拒绝采样能够沉淀的新监督数据也越多。</p>
+<p>因此，本章讨论的重点在于 RL 范式下的数据工程问题（而非强化学习算法细节本身）：任务从何而来，验证器如何编写，采样轨迹如何存储，哪些轨迹进入二轮 SFT，哪些失败轨迹进入难例池（Hard-Case Pool），以及如何防范模型在奖励信号上产生奖励投机（Reward Hacking）行为。</p>
+<p>在这一范式中，数据工程师管理的对象随之扩展。过去一条样本的边界主要是提示词（Prompt）与回答（Answer）；如今一条样本可能关联一个任务族、一组采样参数、若干条候选轨迹、多个验证器输出、一次人工审计结论与后续训练去向。据此，推理数据应被视为附带完整生产过程的训练资产，而不仅表现为篇幅更长的回答。它必须能够回答三个问题：模型为何生成这条轨迹，系统为何判定该轨迹值得保留，以及该轨迹进入训练后旨在改变模型的哪类行为。</p>
+<p>这一点对项目规划尤为关键。如果团队只是下载一份 Long-CoT 数据集并转换为 SFT 格式，所得仍是一次静态微调；若能将任务池、采样、验证、筛选与回流衔接起来，方能形成推理数据飞轮。静态微调可以提升特定时间点的模型表现，却难以持续吸收模型自主发现的新解法。数据飞轮则可将每轮模型的成败均转化为下一轮数据资产：成功轨迹用于固化能力，失败轨迹用于扩充难例，格式失败用于修复输出协议，验证器漏洞用于迭代规则。</p>
+<p>从业务实施角度看，适合进入 RL 推理飞轮的任务通常具备四项特征。第一，题目可规模化生成或稳定采集，如数学题库、代码修复任务、SQL 查询、表格计算、规则配置与工具调用链。第二，答案具备明确校验机制，未必完全自动化，但至少可输出清晰的通过或失败信号。第三，任务难度存在梯度，既包含模型较易答对的基础样本，也包含需要多步推导的复杂样本。第四，任务分布与目标应用相关，避免仅追逐基准测试（Benchmark）分数而训练与真实场景脱节的题型。</p>
+<p>不适合直接进入首轮 RL 的任务同样需要提前甄别。例如开放式战略分析、医疗建议、法律解释、情感支持与创意写作，往往缺乏单一标准答案，且出错成本较高。此类任务可在后续阶段结合模型奖励、人工偏好或专家审计推进，但不宜在验证器尚未成熟时作为首批训练对象。对小团队而言，先围绕可验证任务跑通最小生产循环，再逐步拓展至半开放任务，通常比一开始覆盖全部场景更稳妥。</p>
+<hr />
+<h2 id="462-r1">46.2 R1 范式数据飞轮的四阶段<a class="headerlink" href="#462-r1" title="Permanent link">&para;</a></h2>
+<p>R1 风格推理数据飞轮可以拆分为四个阶段：冷启动 SFT、大规模 RL、拒绝采样与二轮 SFT。这四个阶段构成可反复迭代的循环链路，而非一次性线性流程。</p>
+<p>图46-1 展示了这四个阶段之间的数据生产与回流关系。</p>
+<p><a class="glightbox" href="../../../images/part13/Xu-Chap46-Fig01.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图46-1：R1 风格推理数据飞轮四阶段" src="../../../images/part13/Xu-Chap46-Fig01.svg" /></a>
+<em>图46-1：推理模型训练中的数据回流关系</em></p>
+<p>该回流路径将冷启动 SFT、大规模 RL、拒绝采样与二轮 SFT 串联成可迭代循环：经二轮 SFT 固化后的策略模型又可作为下一轮 RL 的起点，持续扩展高质量轨迹空间。</p>
+<h3 id="4621-sft">46.2.1 第一阶段：冷启动 SFT<a class="headerlink" href="#4621-sft" title="Permanent link">&para;</a></h3>
+<p>冷启动 SFT 的主要目标在于让模型建立可读、稳定且可解析的推理输出格式，尚不以直接达到高阶推理上限为目的。该阶段通常只需少量高质量 Long-CoT 样本，覆盖数学、代码、逻辑题、格式遵循与必要的通用问答。</p>
+<p>冷启动数据应当满足四个条件。</p>
+<p>第一，推理过程可读。样本既不能仅给最终答案，也不能是杂乱无章的内部草稿，而应清晰展示关键步骤、条件引用与结论收束。</p>
+<p>第二，格式可解析。常见做法是将推理过程放入 <code>&lt;think&gt;</code> 标签，将最终答案置于 <code>&lt;answer&gt;</code> 或固定字段中，以便下游验证器稳定提取答案。</p>
+<p>第三，任务可验证。至少一部分冷启动任务应具备明确标准答案或测试脚本，否则后续难以接入 RLVR。</p>
+<p>第四，语言与风格一致。面向中文用户时，应避免在推理链中频繁混入英文模板；面向英文代码解释场景时，同样应避免残留中文提示破坏输出格式。</p>
+<p>冷启动 SFT 的样本规模不必过大。对轻量探索或小团队项目而言，数千至数万条高质量 Long-CoT 往往比数十万条低质 CoT 更具性价比。社区项目 Sky-T1-32B-Preview 也表明，采用约 17K 条经筛选验证的高质量推理轨迹对 <code>Qwen2.5-32B-Instruct</code> 进行监督微调，即可在公开数学与代码基准上取得明显提升 [D]（NovaSky Team 2025）。</p>
+<p>若冷启动样本来源于既有开源对话模型或基础模型，还须核查不同模型族的许可证、数据披露程度与对齐阶段差异。Llama 2 等开放基础模型报告为理解模型卡片、许可边界与微调数据透明度提供了早期参照（Touvron et al. 2023）。</p>
+<p>冷启动阶段最常见的误区是将样本写得过于规整和理想化。真实 RL 训练产生的推理轨迹通常包含试探、检验、回看条件与修正；人工冷启动样本若只呈现单向线性推导，模型会学到过分规整的解释风格。这种风格在简单题上可读性较好，但在复杂题上可能欠缺自检能力。因此，冷启动数据可以保留适度的中间核验，例如“此处需确认边界条件”“该式仅在分母不为零时成立”“先用小样例检验”。保留此类表达旨在为后续 RL 提供可延展的自检模板，同时避免无意义的冗长铺陈。</p>
+<p>冷启动数据还须严控“答案泄漏”。许多合成数据在生成时先给定标准答案，再倒推书写推理过程，容易导致步骤与结论强行绑定。模型习得此类样本后，可能在未完成有效推导的情况下直接依靠表面模式猜出答案。更稳妥的做法是在题目、标准答案与推理过程之间保留校验字段，如 <code>answer_source</code>、<code>verified_by</code>、<code>trace_quality</code> 和 <code>leakage_risk</code>。若样本来自强模型蒸馏，还应记录教师模型（Teacher Model）、采样温度与过滤规则，以免后续无法追溯数据偏差。</p>
+<p>冷启动 SFT 完成后，评估不应止步于基准测试分数。更关键的工程检查项包括：模型能否稳定输出目标格式，能否将最终答案置于可解析位置，在简单问题上是否过度展开，在中文任务中能否保持中文表达，在代码任务中是否规避危险操作。只有这些工程前提达标，后续采样与验证器才能稳定衔接。</p>
+<h3 id="4622-rl">46.2.2 第二阶段：大规模 RL<a class="headerlink" href="#4622-rl" title="Permanent link">&para;</a></h3>
+<p>进入 RL 阶段后，模型不再局限于模仿既有答案，而是在任务池上执行多路采样，并依据奖励信号更新策略。例如，DeepSeek-R1 在推理导向的 RL 阶段采用组相对策略优化（Group Relative Policy Optimization，GRPO），基于同一题目下多路采样候选的组内相对奖励估计优势并更新策略，无需额外训练独立的价值评估（Critic）模型 [D]（Guo et al. 2025）。相应地，这一阶段的核心数据对象不再是单条 SFT 样本，而是围绕单个任务组织的一组轨迹：</p>
+<p>代码清单46-1 给出了多路采样轨迹记录的 JSON 数据结构示例。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;task_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;math_000123&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">&quot;samples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">      </span><span class="nt">&quot;sample_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;s0&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">      </span><span class="nt">&quot;reasoning&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">&quot;answer&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;42&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">      </span><span class="nt">&quot;verifier_pass&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">      </span><span class="nt">&quot;reward&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="p">],</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="nt">&quot;verifier&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sympy_v1&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="nt">&quot;model_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;policy_step_0200&quot;</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">}</span>
+</code></pre></div>
+<p><em>代码清单46-1：RL 阶段多路采样轨迹记录 JSON 示例</em></p>
+<p>该结构说明，RL 数据工程必须完整记录任务、候选采样、提取答案、验证器、奖励值与模型版本。若仅保存最终模型权重，后续便无法复盘性能变化原因，也难以定位奖励投机行为。</p>
+<p>大规模 RL 的任务池通常优先选取数学、代码与结构化输出任务，原因在于这些任务易于编写可靠验证器。开放式写作、情感支持、法律咨询等任务虽包含推理成分，却难以通过单一规则判定正误，不宜纳入首批 RLVR 任务。</p>
+<p>任务池的难度分布直接决定 RL 的学习信号质量。题目过易时，绝大多数采样均可过关，奖励缺乏区分度；题目过难时，几乎全部采样失败，模型难以获得正向反馈。工程上可将任务划分为四档：基础题用于稳定格式，中等题用于提供主力学习信号，困难题用于拓展能力上限，保留题专供隔离评估而不进入训练。每轮训练结束后，团队可根据通过率动态调整采样配比，下调通过率过高的题目权重，保留仍具探索空间的题目。</p>
+<p>采样配置同样属于数据配方的组成部分。<code>temperature</code>、<code>top_p</code>、<code>max_tokens</code>、停止词（stop tokens）、候选条数与随机种子都会改变轨迹分布。较低温度有助于输出稳定答案，但探索不足；较高温度可提高多样性，却会推高格式失败与无效推理比例。R1 风格飞轮通常需要多路采样：单次采样只能观察模型的一条路径，多路采样才能暴露模型在同一题目上的不确定性。就同一道题而言，若 16 条候选中仅有 1 条正确，说明该题仍具学习价值；若 16 条全部正确，则更适合作为稳定性评测样本；若 16 条均无法解析，则应优先修复输出格式或下调任务难度。</p>
+<p>RL 阶段的训练日志必须与数据日志对齐。仅记录损失值（loss）、奖励均值与基准测试分数远远不够，还须跟踪各类任务的通过率、格式失败率、平均轨迹长度、重复片段占比、语言混杂比例与验证器报错率。如此，当模型出现“更会解题但更啰嗦”的波动时，团队方可定位问题源于奖励设计、采样长度上限还是二轮 SFT 数据混合。</p>
+<h3 id="4623">46.2.3 第三阶段：拒绝采样<a class="headerlink" href="#4623" title="Permanent link">&para;</a></h3>
+<p>拒绝采样（Rejection Sampling）是 R1 风格飞轮的关键衔接层。模型针对同一任务生成多条候选回答，系统结合验证器、投票机制、格式检查与安全过滤筛选出高质量轨迹。DeepSeek-R1 报告（Guo et al. 2025）披露了通过拒绝采样构造大规模推理数据，并额外混入非推理数据以维系通用能力的做法 [D]。</p>
+<p>拒绝采样不等同于单纯挑选奖励分最高的样本。一套可靠的过滤器至少需核查五类信号：</p>
+<ul>
+<li>最终答案是否正确；</li>
+<li>推理过程是否存在明显逻辑矛盾；</li>
+<li>输出格式是否可解析；</li>
+<li>是否出现语言混杂或重复拖长；</li>
+<li>是否触发安全、版权或隐私过滤规则。</li>
+</ul>
+<p>仅看最终答案时，系统可能误留“过程错误但碰巧猜对答案”的轨迹；仅看奖励模型（RM）分数时，又可能放大模型评审偏差。因此，拒绝采样宜采用多信号联合过滤。</p>
+<p>多信号过滤可拆分为硬过滤与软排序两步。硬过滤用于剔除不可接受样本，如答案错误、格式不可解析、违反安全规则、存在明显重复或超出长度上限的候选；软排序用于在多个合格候选中择优选入 SFT，如优先保留步骤清晰、篇幅适中、语言稳定、条件引用完整的轨迹。这种分层筛选可避免模型生成一条最终答对却夹杂大量冗余内容的超长回答并污染二轮 SFT。</p>
+<p>拒绝采样还需防范样本同质化。若每道题仅保留最高分的单条轨迹，训练集可能过度集中于某种固定话术模板。更合理的策略是按任务保留有限数量的多样化成功轨迹，并对近似重复文本执行去重。数学题可保留代数法、几何法与枚举法等不同思路；代码题可保留不同实现方案，同时约束可读性与复杂度不过度膨胀。维持多样性的目的在于提升模型在相似任务中的迁移能力，同时避免表达流于单调。</p>
+<p>失败轨迹在拒绝采样阶段同样具有工程价值。完全错误的样本不应进入二轮 SFT，但可写入错误分析表；接近正确的样本可归入难例池；思路合理但格式出错的样本可归入格式修复集；因验证器漏洞导致误判的样本则应触发规则修订。成熟的数据飞轮不会直接丢弃失败样本，而是将其转化为下一轮迭代的工程输入。</p>
+<h3 id="4624-sft">46.2.4 第四阶段：二轮 SFT<a class="headerlink" href="#4624-sft" title="Permanent link">&para;</a></h3>
+<p>经拒绝采样留存的高质量轨迹可重新打包为 SFT 数据，用于开展二轮 SFT。二轮 SFT 的作用是将 RL 阶段探索获得的高质量推理行为固化至模型参数，使模型在无需多路采样搜索时也能稳定输出类似轨迹。</p>
+<p>二轮 SFT 须格外重视数据配比。若仅使用推理轨迹，模型容易退化为“遇题即输出长篇推导”；若过度偏重数学与代码，则会削弱日常对话、事实问答与格式遵循等通用能力。因此，DeepSeek-R1 路线补充非推理 SFT 数据的设计十分关键，使模型在强化推理能力的同时保留通用助手行为。</p>
+<p>工程实现上，二轮 SFT 数据应完整保留来源标签：</p>
+<ul>
+<li><code>source=rl_rejection_math</code></li>
+<li><code>source=rl_rejection_code</code></li>
+<li><code>source=non_reasoning_sft</code></li>
+<li><code>source=safety_alignment</code></li>
+<li><code>source=format_following</code></li>
+</ul>
+<p>一旦训练后出现过度思考、回复冗长或通用能力退化，这些标签可支持团队快速回溯数据配比。</p>
+<p>二轮 SFT 的数据混合可按“能力保持”与“能力增强”分层设计。能力增强数据源自 RL 成功轨迹，聚焦提升数学、代码、工具调用或长上下文推理能力；能力保持数据源自通用对话、事实问答、简短回复、格式遵循与安全拒答，用于防止模型把一切请求都当作竞赛题处理。对面向产品的对话助手而言，这一区分尤为重要：用户询问“今天会议纪要怎么整理”时，模型不应先输出数百字推导；用户要求编写 SQL 时，模型则应在必要位置清晰展示约束与假设。</p>
+<p>二轮 SFT 后的评估同样应分为两类。第一类为能力评估，检验数学、代码、逻辑、长上下文与结构化输出是否改善；第二类为行为评估，监测回复长度、格式稳定性、语言一致性、安全边界与常规对话体验是否退化。许多推理模型在实际使用中的短板往往在于“对简单问题过度思考”，而非缺乏求解难题的能力。若只关注难题基准测试，团队很容易遗漏此类产品体验退化。</p>
+<p>在数据版本管理方面，二轮 SFT 应生成独立清单文件（manifest），记录各训练数据分片（shard）的来源、过滤规则、采样日期、策略模型（policy model）、验证器版本与去重指纹。当后续某个模型版本出现异常时，团队可据此迅速定位问题究竟出在某批拒绝采样数据、某版验证器还是非推理数据占比。对长期迭代项目而言，这份清单文件的重要性往往高于单个数据文件本身。</p>
+<p>需要指出的是，在 DeepSeek-R1 的完整工业流程中，二轮 SFT 之后还会追加面向全场景的强化学习阶段，综合规则奖励与偏好奖励模型进一步对齐有用性与无害性 [D]（Guo et al. 2025）；本章将上述四阶段提炼为面向数据工程复现的核心循环骨架，便于团队先建立可验证、可回流的数据生产线。</p>
+<hr />
+<h2 id="463">46.3 关键技术与选型<a class="headerlink" href="#463" title="Permanent link">&para;</a></h2>
+<p>R1 范式数据工程的核心在于奖励信号与验证器设计。缺乏可靠奖励时，RL 只会放大模型既有偏差；缺乏可追踪的数据结构时，拒绝采样也无法复盘审计。</p>
+<p>图46-2 展示了规则奖励、模型奖励与人工审计三层结构的协同关系及数据记录形态。</p>
+<p><a class="glightbox" href="../../../images/part13/Xu-Chap46-Fig02.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图46-2：推理数据奖励信号与验证器结构" src="../../../images/part13/Xu-Chap46-Fig02.svg" /></a>
+<em>图46-2：规则奖励、模型奖励与人工审计的分层协同关系</em></p>
+<h3 id="4631">46.3.1 规则奖励与模型奖励<a class="headerlink" href="#4631" title="Permanent link">&para;</a></h3>
+<p><strong>规则奖励（Rule-based Reward）</strong>指由程序规则生成的奖励信号。数学题可比对最终答案，代码题可运行单元测试，JSON 输出可做 schema 校验，SQL 可执行并比对结果表。其优势在于稳定、低成本、可复现，局限在于覆盖范围有限。</p>
+<p><strong>模型奖励（Model-based Reward）</strong>指由奖励模型或大语言模型裁判（LLM-as-Judge）生成的奖励信号。它可以覆盖开放式问答、解释质量、风格与安全边界，适用范围更广，但也更容易受偏见、长度偏差与提示词敏感性影响。</p>
+<p>大语言模型裁判在工程中需单独校准。MT-Bench 与 Chatbot Arena 的经验表明，模型评审可提高开放式评测吞吐量，但同时会引入位置偏差、长度偏差与模型家族偏好；奖励模型过度优化研究亦指出，持续追逐单一代理奖励可能使策略偏离真实质量目标（Zheng et al. 2023; Gao et al. 2023）。</p>
+<p>两类奖励不应互相替代，而应分层协同。对于答案可验证任务，优先采用规则奖励；对于开放式任务，可引入模型奖励，并配合人工抽检与审计集校准；对于高风险领域，则不能仅依赖模型评审。</p>
+<p>训练系统中不宜将奖励仅存为单个浮点数。单个标量虽便于算法消费，却不利于工程排错。更实用的数据结构是同时保存 <code>reward_score</code>、<code>reward_source</code>、<code>pass_flag</code>、<code>failure_reason</code> 与 <code>audit_notes</code>。例如，数学题通过符号比对记 1.0，代码题通过全部单元测试记 1.0，格式错误记 0.0，答案正确但篇幅超长可记 0.8。分值参与策略优化，原因字段则决定后续数据修复方向。</p>
+<p>规则奖励的最大优势在于可复现，但它同样会诱导模型寻找规则漏洞。若验证器只读取最终答案，模型可能忽略推导过程；若测试用例覆盖不足，模型可能写出过拟合公开测试的代码；若 JSON schema 仅检查键名存在，模型可能填入无意义内容。因此，规则奖励并非编写完毕即可可靠运行，而须像生产代码一样接受单元测试、回归测试与异常样本测试。</p>
+<p>模型奖励的优势在于覆盖更复杂的人类偏好，但必须约束在合适位置。若让裁判模型直接决定全部奖励，训练系统容易继承裁判模型的偏好，例如偏爱冗长解释、客套措辞或过度自信的语气。在推理任务中，模型裁判更适合作为补充检查：评估推理过程是否自洽、是否遗漏前提条件、是否存在明显幻觉，而不应替代可验证答案。此外，数据记录中必须保存评分提示词（judge prompt），否则评审标准调整后便无法跨批次比较数据。</p>
+<p>表46-1 对比了规则奖励、模型奖励与人工审计在适用任务、优势、风险及数据记录重点上的差异。</p>
+<p><em>表46-1：规则奖励、模型奖励与人工审计对比</em></p>
+<table>
+<thead>
+<tr>
+<th>奖励类型</th>
+<th>适用任务</th>
+<th>优点</th>
+<th>风险</th>
+<th>数据记录重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>规则奖励（Rule-based）</td>
+<td>数学、代码、结构化输出</td>
+<td>稳定、可复现、成本低</td>
+<td>覆盖范围有限，规则可能存在漏洞</td>
+<td>验证器版本、测试用例、失败原因</td>
+</tr>
+<tr>
+<td>模型奖励（Model-based）</td>
+<td>开放问答、风格、安全</td>
+<td>覆盖范围广</td>
+<td>偏好漂移、长度偏差、裁判污染</td>
+<td>裁判模型版本、评分提示词、评审理由</td>
+</tr>
+<tr>
+<td>人工审计（Human Audit）</td>
+<td>高风险样本、争议样本</td>
+<td>判断可靠</td>
+<td>成本高、规模有限</td>
+<td>标注员一致性、复核轮次</td>
+</tr>
+</tbody>
+</table>
+<p>对多数团队而言，稳妥的推进顺序是先搭建规则奖励，再小范围引入模型奖励，最后在高风险与争议样本上叠加人工审计。这一顺序可率先获取自动化收益，同时将不确定性控制在可解释范围内。若起步阶段即以模型评审覆盖全部任务，系统看似验证迅速，后续却难以解释模型为何习得特定偏好。</p>
+<h3 id="4632">46.3.2 验证器池<a class="headerlink" href="#4632" title="Permanent link">&para;</a></h3>
+<p>验证器池（Verifier Pool）是推理数据飞轮的基础设施，由一组可版本化、可测试、可回滚的验证组件构成，区别于临时拼装的单个脚本。</p>
+<p><strong>数学验证器</strong>通常包含答案提取、单位归一化、符号化简与容差判定。面对 <code>\frac{1}{2}</code>、<code>0.5</code>、<code>50%</code> 等等价表述，不能仅靠字符串匹配，更稳妥的做法是调用 <code>sympy</code>（Meurer et al. 2017）等符号计算工具完成表达式化简与等价校验。</p>
+<p><strong>代码验证器</strong>通常包含沙箱执行、超时控制、内存限制、单元测试与安全拦截。代码任务的校验记录不能只停留在是否运行成功，还须细分失败类型，如编译错误、运行时错误、超时、答案错误或格式错误。</p>
+<p><strong>格式验证器</strong>用于校验 JSON、XML、工具调用参数与 <code>&lt;think&gt;/&lt;answer&gt;</code> 标签。许多推理模型的评测失败源于输出无法被下游系统解析，而非答案本身错误；引入格式奖励可有效减少此类工程故障。</p>
+<p>一个可维护的验证器池通常需提供四类接口：第一类为 <code>extract</code>，从模型输出中提取最终答案、代码块、JSON 字段或工具参数；第二类为 <code>normalize</code>，执行单位换算、空白清理、大小写规范、数学表达式标准化与代码依赖整理；第三类为 <code>check</code>，执行核心验证逻辑；第四类为 <code>explain</code>，输出结构化失败原因，供日志、审计与难例分析使用。</p>
+<p>以数学任务为例，<code>extract</code> 需兼容“答案是 1/2”“因此 x=0.5”“最终为 50%”等写法；<code>normalize</code> 需将分数、小数、百分数及带单位答案转换为可比较形式；<code>check</code> 需区分精确相等、数值近似与符号等价；<code>explain</code> 需返回 <code>parse_error</code>、<code>not_equivalent</code>、<code>unit_mismatch</code> 或 <code>multiple_answers</code>。缺少这些细分原因时，团队只能看到通过率下降，却无法判断应修复题目、解析器还是模型。</p>
+<p>代码任务的验证器更为复杂，必须隔离文件系统、限制网络访问、约束 CPU 与内存资源、设定运行超时并记录依赖版本。从数据工程视角看，测试用例本身也是重要数据资产：公开基准的测试集往往难以覆盖真实业务逻辑，自有代码任务还须配套隐藏测试、边界测试与安全测试。若模型在公开测试上表现良好却在线上失败，常见根源在于验证器对真实业务约束覆盖不足，通常并非 RL 算法本身失效。</p>
+<p>Long-CoT 轨迹的质量也可从内部结构加以观察。三类典型片段分别为反思（Reflection）、自检验证（Verification）与回溯修正（Backtrack）：Reflection 用于重新审视前提假设，Verification 用于检验中间结论或最终答案，Backtrack 用于在发现路径受阻后退回并更换解法。这三类模式不应被机械写成固定模板，而应作为分析推理轨迹的结构标签。</p>
+<p>图46-3 通过一个 Long-CoT 数据样例剖面，展示了上述三类典型轨迹模式。</p>
+<p><a class="glightbox" href="../../../images/part13/Xu-Chap46-Fig03.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图46-3：Long-CoT 数据样例剖面" src="../../../images/part13/Xu-Chap46-Fig03.svg" /></a>
+<em>图46-3：Long-CoT 数据样例剖面与三类推理轨迹模式</em></p>
+<h3 id="4633-long-cot">46.3.3 Long-CoT 中英文混合推理策略<a class="headerlink" href="#4633-long-cot" title="Permanent link">&para;</a></h3>
+<p>在处理 Long-CoT 数据时，开源社区常面临语言混杂（Language Mixing）问题：模型在推理链中频繁切换中英文，易降低可读性并导致最终输出格式不稳定。DeepSeek-R1 报告明确指出，R1-Zero 存在中英混杂现象，团队在推理导向 RL 阶段引入了按思维链目标语言词占比计算的语言一致性奖励（Language Consistency Reward），虽在消融实验中带来轻微的推理分数折损，但明显改善了可读性 [D]（Guo et al. 2025）。在面向双语用户的开源复现与后处理流程（包括 R1、QwQ 类模型的二次开发实践）中，通行做法是在多个阶段联合施加语言纯化策略 [I]。</p>
+<p>首先，在冷启动阶段构造 Long-CoT 种子时，应在提示词层面明确语言一致性要求，例如中文任务要求 <code>&lt;think&gt;</code> 内部推导使用中文，英文任务要求全程使用英文。其次，在 RL 或拒绝采样阶段，可针对语言混杂引入格式惩罚：若连续推理片段内频繁切换语言，则下调该轨迹的奖励或筛选优先级。最后，在二轮 SFT 中优先保留语言稳定且答案可解析的轨迹。</p>
+<p>施加语言一致性约束旨在提升输出可读性与工程可控性，无意限制模型调用跨语种知识。推理模型内部仍可利用跨语种知识，但最终进入训练的样本应当保持面向用户的表达稳定。</p>
+<p>中英文混杂同样影响评测与体验。对于多数中文题目，若允许模型在 <code>&lt;think&gt;</code> 中夹杂大量英文，即使最终答案正确，用户阅读体验也会下降；反过来，在代码与数学符号场景中，强行将变量名或专业术语全部改写为中文同样有损可读性。因此，语言策略不宜简单一刀切为“纯中文”或“纯英文”，而应按任务类型精细约定：中文数学讲解要求自然中文推导，代码任务允许保留英文 API 名称与报错信息，英文论文问答可保留原文术语并以中文阐释。</p>
+<p>在数据过滤实现上，可借助轻量级语言检测器统计各段轨迹的语种占比，并结合任务目标语言设定阈值。中文任务若推理主体英文占比偏高，即标记为 <code>language_mixing</code>；代码任务则仅检测自然语言段落，不将代码关键字计入英文占比。这一细节看似细微，却会直接影响拒绝采样的筛选质量。</p>
+<h3 id="4634">46.3.4 轨迹存储与版本控制<a class="headerlink" href="#4634" title="Permanent link">&para;</a></h3>
+<p>推理数据比普通 SFT 数据更依赖元信息，表46-2 列出了建议保留的最小轨迹字段与含义。</p>
+<p><em>表46-2：推理轨迹存储最小元信息字段</em></p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>task_id</code></td>
+<td>原始题目 ID</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>数据来源，如 GSM8K（Cobbe et al. 2021）、MATH（Hendrycks et al. 2021）、HumanEval（Chen et al. 2021）、自有题库</td>
+</tr>
+<tr>
+<td><code>policy_model</code></td>
+<td>生成轨迹的模型版本</td>
+</tr>
+<tr>
+<td><code>sampling_config</code></td>
+<td><code>temperature</code>、<code>top_p</code>、<code>max_tokens</code>、<code>seed</code></td>
+</tr>
+<tr>
+<td><code>reasoning_trace</code></td>
+<td>推理过程</td>
+</tr>
+<tr>
+<td><code>final_answer</code></td>
+<td>最终答案</td>
+</tr>
+<tr>
+<td><code>verifier_name</code></td>
+<td>验证器名称</td>
+</tr>
+<tr>
+<td><code>verifier_version</code></td>
+<td>验证器版本</td>
+</tr>
+<tr>
+<td><code>reward</code></td>
+<td>奖励值</td>
+</tr>
+<tr>
+<td><code>failure_reason</code></td>
+<td>失败原因</td>
+</tr>
+<tr>
+<td><code>selected_for_sft</code></td>
+<td>是否进入二轮 SFT</td>
+</tr>
+</tbody>
+</table>
+<p>缺少上述字段时，团队难以判断一次性能变化究竟来自基座模型、采样参数、验证器更新还是数据过滤策略。</p>
+<p>轨迹存储还须严格区分“原始轨迹”与“训练视图”。原始轨迹应尽量完整，保留模型原始输出、采样配置、日志与验证结果；训练视图则是经清洗打包后的 SFT 或 RL 输入，用于实际训练。二者不可混为一谈：仅保存训练视图会丢失大量排错线索，直接将原始轨迹送入训练又可能带入错误推导、冗余重复与敏感内容。</p>
+<p>推荐采用三层版本组织方式：第一层为任务版本（如 <code>task_pool_math_v3</code>），记录题目与标准答案；第二层为轨迹版本（如 <code>rollout_qwen32b_step1200_temp0.8_v1</code>），记录特定模型在特定采样配置下的生成结果；第三层为训练集版本（如 <code>sft_rejection_mix_2025_02_01</code>），记录最终进入训练的数据快照。这一结构支持同一任务池对应多轮采样、同一批采样对应多种过滤策略、同一过滤结果支撑多组训练实验。</p>
+<p>去重同样属于轨迹存储的关键环节。推理数据常见两类重复：题目重复与轨迹模板重复。题目重复会导致评测泄漏，轨迹模板重复会使模型固守单一套话。前者可结合题干文本、标准答案与语义向量做多层去重；后者可对推理步骤执行 n-gram 或段落级相似度检测。在混合开源数据与自有题库的项目中，去重尤为重要，因为同一道基准题目常以不同改写形式出现。</p>
+<hr />
+<h2 id="464">46.4 主流推理模型与数据集披露对比<a class="headerlink" href="#464" title="Permanent link">&para;</a></h2>
+<p>随着 DeepSeek-R1、QwQ-32B 与 Kimi k1.5 等推理模型相继发布，传统 SFT 指令数据集逐步让位于以 RL 与 Long-CoT 轨迹为核心的数据形态。由于各家技术报告与数据集卡片的披露口径并不一致，本节将原始材料明确记载的信息标为 <code>[D]</code>，将基于公开描述的合理工程推断标为 <code>[I]</code>，将工程估算标为 <code>[E]</code>。</p>
+<p>同时，对于 QwQ、Kimi k1.5、OpenThoughts、Sky-T1 及类似社区路线，凡原始材料未明确披露的训练配方、采样配比、过滤阈值与回流细节，本节一律按工程推断边界处理，不写作既定事实。</p>
+<h3 id="deepseek-r1rl">DeepSeek-R1：冷启动、RL 与拒绝采样<a class="headerlink" href="#deepseek-r1rl" title="Permanent link">&para;</a></h3>
+<p>DeepSeek-R1 技术报告（Guo et al. 2025）披露了以 DeepSeek-V3-Base 为起点的 R1-Zero 与 R1 两条路径 [D]。R1-Zero 表明，在缺乏传统 SFT 冷启动的条件下，大规模 RL（采用 GRPO 与规则奖励）同样可以激发模型的推理行为，但输出可读性与语言一致性存在不足；R1 则在 RL 之前加入数千条精编冷启动 Long-CoT 数据，再经推理导向 RL、拒绝采样与二轮 SFT，并辅以面向全场景的二次 RL，获得行为更稳定的推理模型 [D]。</p>
+<p>DeepSeek-R1 路线包含三项核心数据工程要点。</p>
+<p>第一，冷启动数据重在可读性与格式规范。该阶段仅采用数千条精编长思维链样本，目的是确立清晰的推理结构与总结风格，无需大规模堆叠 [D]。</p>
+<p>第二，拒绝采样与混合 SFT 支撑大规模轨迹沉淀及小模型蒸馏。报告披露在首轮推理 RL 收敛后，通过拒绝采样构造约 600K 条推理数据，并结合来自 DeepSeek-V3 管线的约 200K 条非推理数据（合计约 800K 条）进行二轮 SFT，随后追加全场景 RL 对齐有用性与无害性；同一批约 800K 条数据还被直接用于对 Qwen、Llama 等较小规模开源模型开展监督微调蒸馏 [D]（Guo et al. 2025）。</p>
+<p>第三，非推理数据的混入不可或缺。若模型仅在数学与代码任务上接受 RL 与推理轨迹训练，其在日常对话、事实问答与格式遵循等通用能力上容易退化。</p>
+<p>从复现角度看，DeepSeek-R1 最具借鉴意义之处在于清晰的阶段职责划分，而非某组未公开的精确超参。冷启动阶段让模型“说得清楚”，RL 阶段让模型“试得更多”，拒绝采样让数据“留下好的”，二轮 SFT 让行为“稳定复现”。这四个环节各自解决不同问题；若试图仅凭单一大型 SFT 数据集解决所有挑战，往往会触及能力上限——模型虽能模仿长推理格式，却无法因答错获得明确反馈，也难以自主产出新解法。</p>
+<p>DeepSeek-R1 披露的 600K 推理样本与 200K 非推理样本规模还提示了一项配比原则：推理能力增强不能脱离通用助手能力 [D]。这一原则可直接迁移至小团队项目：即便仅筛选 2 万条拒绝采样轨迹，也应混入一定比例的简短问答、格式遵循与安全拒答样本，防止模型在所有请求上都输出冗长思维链。</p>
+<h3 id="qwq-32b-rl">QwQ-32B：开权重推理模型与 RL 后训练<a class="headerlink" href="#qwq-32b-rl" title="Permanent link">&para;</a></h3>
+<p>QwQ-32B（Qwen Team 2025）是基于 Qwen2.5-32B 构建的 32B 级稠密开权重推理模型（采用 Apache-2.0 许可证），其公开模型卡片说明训练包含预训练与后训练，后训练涵盖 SFT 与多阶段 RL [D]。相比 DeepSeek-R1，QwQ-32B 对完整数据规模与配比的披露较少，因此本章不对未公开比例作臆测。</p>
+<p>从数据形态看，QwQ 类模型的重要启发在于：推理轨迹中频繁出现停顿、检验、反思与回溯等行为模式。这类模式可能源自模型自身采样，也可能源自训练数据与 RL 目标的联合作用 [I]。对数据工程师而言，工作重点在于保留模型尝试、验证与修正的完整轨迹，避免将“Wait”之类提示词机械硬编码进样本。</p>
+<p>QwQ 对开源复现的另一启示在于：模型权重开放并不等同于训练数据配方完整开放。使用者可以直接评测模型表现或蒸馏其输出，但无法据此反推完整训练细节。在工程引用中，应将这类模型定位为可用的教师模型、策略起点或评测基线，避免把未披露的训练数据配比写成既定事实。</p>
+<p>在项目中引入 QwQ 类模型时，常见做法是令其生成候选 Long-CoT，再用本地验证器过滤。这一路径实质上是借助强推理教师模型生成候选并施加本地任务约束，有别于复现 QwQ 原生训练配方。该方式适合冷启动阶段，却无法替代后续自主迭代循环：教师模型的能力边界与系统偏差会传递至学生模型，唯有接入自有任务池与验证器，数据分布才能逐步贴合目标业务场景。</p>
+<h3 id="kimi-k15-rl">Kimi k1.5：长上下文与 RL 扩展<a class="headerlink" href="#kimi-k15-rl" title="Permanent link">&para;</a></h3>
+<p>Kimi k1.5 报告（Kimi Team 2025）强调长上下文扩展与改进的策略优化方法，明确说明其 RL 框架无需依赖更复杂的蒙特卡洛树搜索（Monte Carlo Tree Search，MCTS）、价值函数（Value Function）或过程奖励模型（Process Reward Model，PRM），同时提出将长思维链能力迁移至短回复的 long2short 方法 [D]。这一路线表明，推理数据除数学与代码外，还可来自长上下文与多模态任务。</p>
+<p>长上下文推理的难点在于证据管理。模型需在长文档、多段材料或多轮对话中定位依据，再将依据组织为推理链。数据侧必须记录引用位置、证据片段、答案依据与失败原因；若只记录最终答案，便无法分辨模型是基于上下文推理还是凭借语言先验猜测。</p>
+<p>Kimi k1.5 类路线将推理数据工程从“题目—答案”拓展至“上下文—证据—推理—答案”。相应地，长上下文任务的验证器也更复杂：文档问答需同时核查答案正确性与引用出处是否来自给定材料；多轮任务需核查模型是否遵守前文约束；工具增强任务还须检查工具调用顺序与中间返回结果。缺乏证据字段时，长上下文 RL 很容易奖励“看似合理却缺乏依据”的回答。</p>
+<p>此类任务可采用四层评估：第一层检查格式（如答案是否附带引用编号）；第二层检查证据（如引用段落是否切实支撑结论）；第三层检查最终答案（如数值、实体或判断是否正确）；第四层检查简洁性与安全性。前两层是长上下文任务区别于普通数学题的关键，促使模型在追求答案正确的同时，将结论绑定到可追溯证据。</p>
+<h3 id="openthoughts-sky-t1">OpenThoughts 与 Sky-T1：社区复现路径<a class="headerlink" href="#openthoughts-sky-t1" title="Permanent link">&para;</a></h3>
+<p>OpenThoughts-114K（Guha et al. 2025）是开源社区具有代表性的推理数据集之一。其 Hugging Face 数据集卡片与论文披露，该数据集以 Apache-2.0 许可证发布并提供 Parquet 格式文件，涵盖数学、代码、科学与逻辑谜题等约 114K 条 Long-CoT 样本 [D]。它的工程意义在于提供了可下载、可审计、可直接用于训练的推理数据，使研究者能够复现实验并系统研究推理数据配方。</p>
+<p>Sky-T1（代表模型为 Sky-T1-32B-Preview；NovaSky Team 2025）展示了另一种低成本复现路径。公开技术文档披露，Sky-T1-32B-Preview 以 <code>Qwen2.5-32B-Instruct</code> 为基座，使用约 17K 条经筛选验证的推理数据（主要源自 <code>QwQ-32B-Preview</code> 在数学、代码、科学与谜题任务上生成的轨迹，经格式整理与拒绝采样过滤）进行监督微调，在 8 张 H100 GPU 上训练约 19 小时（公开估算算力成本低于 450 美元），同时开放了模型权重、数据集与训练代码 [D]。这一案例说明，在已有强推理教师模型与 32B 级指令基座的前提下，结构精良的 Long-CoT 蒸馏 SFT 无需从零运行大规模 RL 即可带来明显推理收益；但其可迁移边界也同样明确——模型能力上限受制于教师模型质量与种子题库分布，难以替代面向自有任务的持续验证与迭代。</p>
+<p>OpenThoughts 与 Sky-T1 的共同贡献在于将推理数据从“仅大厂内部生产”转变为社区可检查、可复现的公开工程对象。在工程实践中，这类项目可作为复现起点：先下载开放数据，核查字段结构与许可证，抽样检查各任务类型的推理轨迹，再将其中可验证任务接入本地验证器，从而由“使用既有数据集”过渡到“维护自有数据生产线”。</p>
+<p>不过，开源数据不能直接等同于业务数据。OpenThoughts 的题型、语种、难度与回答风格具有特定分布，Sky-T1 的训练目标也未必匹配企业场景。将其引入实际项目前，须完成三项核查：目标语种是否一致、目标任务类型是否覆盖、是否存在评测集污染风险。只有通过上述核查，开源数据才适合作为冷启动数据或对照实验数据。</p>
+<p>表46-3 汇总了主流推理模型与开源推理数据集的训练阶段设计与公开披露情况。</p>
+<p><em>表46-3：主流推理模型与数据集披露对比</em></p>
+<table>
+<thead>
+<tr>
+<th>模型/数据集</th>
+<th>核心驱动阶段</th>
+<th>推理轨迹来源</th>
+<th>是否开源/可下载</th>
+<th>特色策略</th>
+<th>标注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek-R1</td>
+<td>冷启动 + 推理 RL（GRPO）+ 拒绝采样 + 二轮 SFT + 全场景 RL</td>
+<td>自家模型多路采样与规则验证</td>
+<td>模型权重开放，训练数据未完整开放</td>
+<td>约 600K 推理数据 + 200K 非推理数据，并支持向小模型蒸馏</td>
+<td>[D]</td>
+</tr>
+<tr>
+<td>QwQ-32B</td>
+<td>SFT + 多阶段 RL</td>
+<td>官方未完整披露</td>
+<td>模型权重开放（Apache-2.0）</td>
+<td>基于 Qwen2.5-32B 的稠密推理模型，强调 RL 扩展</td>
+<td>[D/I]</td>
+</tr>
+<tr>
+<td>Kimi k1.5</td>
+<td>长上下文 RL</td>
+<td>官方未完整披露</td>
+<td>未作为完整数据集开放</td>
+<td>长上下文扩展、策略优化与 long2short，不依赖 MCTS/PRM</td>
+<td>[D]</td>
+</tr>
+<tr>
+<td>OpenThoughts-114K</td>
+<td>SFT / 开源复现</td>
+<td>社区合成、验证与整理</td>
+<td>数据集开放（Apache-2.0）</td>
+<td>约 114K 级多领域 Long-CoT 数据</td>
+<td>[D]</td>
+</tr>
+<tr>
+<td>Sky-T1</td>
+<td>小规模 Long-CoT 蒸馏 SFT</td>
+<td>QwQ-32B-Preview 蒸馏与筛选（约 17K）</td>
+<td>模型、数据、代码均开放</td>
+<td>基于 Qwen2.5-32B-Instruct 的低成本复现路径</td>
+<td>[D]</td>
+</tr>
+</tbody>
+</table>
+<p>表46-4 从任务范围、轨迹来源、可下载性、验证信号与复现价值五个维度进一步对比了上述路线的 Long-CoT 数据特征。</p>
+<p><em>表46-4：主流推理路线的 Long-CoT 数据特征对比</em></p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>DeepSeek-R1</th>
+<th>QwQ-32B</th>
+<th>Kimi k1.5</th>
+<th>OpenThoughts / Sky-T1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主要任务</td>
+<td>数学、代码、通用对齐</td>
+<td>数学、代码、综合推理</td>
+<td>长上下文、多模态与推理</td>
+<td>数学、代码、科学、逻辑谜题</td>
+</tr>
+<tr>
+<td>轨迹来源</td>
+<td>RL 采样与拒绝采样</td>
+<td>SFT + RL 后训练</td>
+<td>长上下文 RL</td>
+<td>强模型蒸馏与社区筛选</td>
+</tr>
+<tr>
+<td>是否可下载</td>
+<td>训练数据未完整开放</td>
+<td>模型开放，数据未完整开放</td>
+<td>未完整开放</td>
+<td>数据集可下载</td>
+</tr>
+<tr>
+<td>验证信号</td>
+<td>规则验证为主，兼顾语言一致性与偏好对齐</td>
+<td>公开细节有限</td>
+<td>RL 奖励与长上下文评估</td>
+<td>规则可验证任务占比高</td>
+</tr>
+<tr>
+<td>复现价值</td>
+<td>理解工业级完整飞轮</td>
+<td>理解开权重 32B 推理模型</td>
+<td>理解长上下文 RL</td>
+<td>适合小团队低成本实验</td>
+</tr>
+</tbody>
+</table>
+<p>从表46-3 和表46-4 可以看到，各路线的推理数据公开程度并不均匀。工业模型通常披露阶段设计、评测结果与部分规模，但不会公开完整训练集；社区项目更容易公开数据与训练脚本，但规模、任务覆盖面与算力资源有限。复现时应避开两个极端：一是因为工业模型未公开完整数据而认为无从借鉴其方法，二是因为社区数据可直接下载而误以为能直接复制工业模型上限。更务实的策略是借鉴工业路线的阶段职责划分，借助社区开放数据跑通最小生产循环，再以自有任务池逐步替换通用题库。</p>
+<p>这也解释了为何本章强调数据工程对象，而不局限于横向比较模型榜单分数。模型分数会随基准测试集、评测模板与解码参数波动；数据对象则决定团队能否持续迭代。只要任务池、验证器池、轨迹日志与回流机制建设完善，基座模型既可从 7B 升级至 32B，训练方式也可由 SFT 平滑演进至 RL；反之，若缺少这些基础资产，再强的基座模型也只能完成一次性静态微调。</p>
+<hr />
+<h2 id="465">46.5 案例拆解<a class="headerlink" href="#465" title="Permanent link">&para;</a></h2>
+<p>本节拆解三个关键组件：OpenThoughts-114K 数据集、规则奖励验证池与拒绝采样实战，分别对应数据来源、奖励信号与数据回流。</p>
+<h3 id="aopenthoughts-114k">案例 A：OpenThoughts-114K 数据集解剖<a class="headerlink" href="#aopenthoughts-114k" title="Permanent link">&para;</a></h3>
+<p>OpenThoughts-114K 是观察开源推理数据形态的重要窗口。它突破了简单的 <code>{"instruction": "...", "response": "..."}</code> 结构，围绕题目、推理过程、最终答案与元信息组织样本。</p>
+<p>更早的 ThoughtSource 也曾将推理数据整理为可复用的中心库，展示了将不同任务、推理格式与来源统一登记的必要性；这类资源适合作为推理样本 schema 与来源治理的参照，不宜不加甄别地直接拼接进训练集（Ott et al. 2023）。</p>
+<p>一条合格的推理样本通常需回答三个问题：</p>
+<ul>
+<li>题目是什么；</li>
+<li>模型如何推导；</li>
+<li>最终答案能否被验证。</li>
+</ul>
+<p>对于数学题，最终答案可通过符号计算或标准答案比对校验；对于代码题，可置入沙箱运行单元测试；对于逻辑题，可通过约束检查或人工抽检判断。OpenThoughts 的价值不仅在于样本规模，更在于它示范了推理数据的组织方式：在保存最终答案的同时，完整记录中间推理过程。</p>
+<p>对工业复现而言，OpenThoughts 带来的首要启示是从可验证任务起步。团队不宜一开始就在全部业务场景中铺开 RL 推理飞轮，而应优先筛选答案可程序化校验的任务，如 SQL 生成、表格计算、规则配置、API 调用链、代码修复与结构化抽取。只要这类任务能够编写验证器，即可搭建小规模 RLVR 或拒绝采样数据管线。</p>
+<p>对 OpenThoughts 类数据执行入库时，可采用四步核查：第一步为许可证检查，确认是否允许研究、商用或再分发；第二步为字段检查，核验每条样本是否齐备题目、推理过程、答案与来源；第三步为质量抽检，按任务类型随机人工阅读样本，统计错答、无效推导、语言混杂与格式异常比例；第四步为污染检查，将题干与计划使用的评测集做相似度比对，防止训练集与评测集重叠。</p>
+<p>入库后的数据不宜全量直接进入训练，更稳妥的做法是构建 <code>curated</code> 子集，仅保留字段完整、语言稳定、答案可验证且来源清晰的样本。字段不完整但题目有价值的样本归入 <code>needs_repair</code>；答案无法验证或疑似污染评测集的样本归入 <code>excluded</code>。这种分层虽会增加前期治理投入，但能大幅降低后期训练异常风险。</p>
+<p>蒸馏式推理数据还须额外记录教师模型、推理依据（rationale）与最终答案之间的对应关系。Distilling Step-by-Step 研究表明，中间解释有助于小模型学习，但前提是解释质量、答案正确性与训练目标三者保持一致（Hsieh et al. 2023）。</p>
+<p>表46-5 给出了 OpenThoughts 类推理数据入库后的分层数据清单。</p>
+<p><em>表46-5：OpenThoughts 类推理数据入库分层清单</em></p>
+<table>
+<thead>
+<tr>
+<th>子集</th>
+<th>进入条件</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curated_long_cot</code></td>
+<td>推理完整、答案可验证、许可证清楚</td>
+<td>冷启动 SFT</td>
+</tr>
+<tr>
+<td><code>verifiable_tasks</code></td>
+<td>有标准答案或测试用例</td>
+<td>RLVR / 拒绝采样</td>
+</tr>
+<tr>
+<td><code>needs_repair</code></td>
+<td>题目有价值但字段不完整</td>
+<td>数据修复</td>
+</tr>
+<tr>
+<td><code>excluded_eval_overlap</code></td>
+<td>与评估集高度相似</td>
+<td>禁止训练</td>
+</tr>
+<tr>
+<td><code>audit_samples</code></td>
+<td>高分但可疑或低分但接近正确</td>
+<td>人工抽检</td>
+</tr>
+</tbody>
+</table>
+<h3 id="b">案例 B：规则奖励验证数据池构建<a class="headerlink" href="#b" title="Permanent link">&para;</a></h3>
+<p>规则奖励验证池可分为三层架构。</p>
+<p>第一层为任务层。任务池应保存题目、标准答案、任务类型、难度、来源与许可证。数学任务还须记录答案表达形式；代码任务还须记录函数签名、测试用例与运行环境。</p>
+<p>第二层为验证层。数学验证器负责提取最终答案、执行单位归一化、符号化简与容差比较；代码验证器负责创建隔离沙箱、运行单元测试、限制执行时长并记录报错；格式验证器负责校验 JSON、XML、工具调用参数或 <code>&lt;answer&gt;</code> 标签。</p>
+<p>第三层为日志层。每次校验均须记录验证器版本、输入、输出、错误类型与耗时。缺少日志的验证器难以接入生产训练系统——一旦模型表现异常，团队将无从分辨问题出在模型、题目还是验证器本身。</p>
+<p>数学验证池的基本处理逻辑如代码清单46-2 所示。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">verify_math</span><span class="p">(</span><span class="n">predicted</span><span class="p">,</span> <span class="n">reference</span><span class="p">):</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">pred_expr</span> <span class="o">=</span> <span class="n">normalize_and_parse</span><span class="p">(</span><span class="n">predicted</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">ref_expr</span> <span class="o">=</span> <span class="n">normalize_and_parse</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">if</span> <span class="n">pred_expr</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">ref_expr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;pass&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;parse_error&quot;</span><span class="p">}</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="s2">&quot;pass&quot;</span><span class="p">:</span> <span class="n">symbolic_equal</span><span class="p">(</span><span class="n">pred_expr</span><span class="p">,</span> <span class="n">ref_expr</span><span class="p">),</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="p">}</span>
+</code></pre></div>
+<p><em>代码清单46-2：数学规则验证器核心结构示例（Python）</em></p>
+<p>代码验证池则需要更严格的安全边界，其接口结构如代码清单46-3 所示。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">verify_code</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">tests</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">run_in_sandbox</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">tests</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>        <span class="s2">&quot;pass&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">all_tests_passed</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">failure_type</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="s2">&quot;runtime_ms&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">runtime_ms</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="p">}</span>
+</code></pre></div>
+<p><em>代码清单46-3：代码沙箱验证器接口示例（Python）</em></p>
+<p>以上两段代码仅为结构示意；生产系统还须处理恶意代码、死循环、环境依赖、浮点误差、多解等价与测试覆盖不足等问题。</p>
+<p>验证池上线前，应先准备一组专门校验验证器的测试集，切忌直接将模型采样结果送入训练。数学验证器至少应覆盖整数、分数、小数、百分数、区间、多解、单位换算与近似值；代码验证器至少应覆盖正确代码、语法错误、运行时错误、超时、内存超限、依赖缺失与恶意操作；格式验证器至少应覆盖缺字段、字段类型错误、额外字段、嵌套结构错误与不可解析输出。</p>
+<p>验证池还需定义统一的失败原因枚举。缺乏统一枚举时，不同脚本可能各自输出 <code>wrong</code>、<code>failed</code>、<code>not pass</code>、<code>bad answer</code>，导致后续统计混乱。建议将失败原因收敛在有限集合内，例如 <code>parse_error</code>、<code>wrong_answer</code>、<code>test_failed</code>、<code>timeout</code>、<code>format_error</code>、<code>unsafe_code</code>、<code>judge_disagree</code> 与 <code>verifier_error</code>。其中须将 <code>verifier_error</code> 与模型错误严格区分：验证器自身崩溃绝不能记作模型答错。</p>
+<p>验证器池的质量同样需要持续评测。实用做法是维护黄金验证集（包含人工确认正确与错误的答案），每次升级验证器后均运行回归测试：若新版本令大量已知正确答案失败，说明解析或归一化过严；若放行大量已知错误答案，说明规则过松或出现漏洞。训练管线只能引用通过回归测试的验证器版本。</p>
+<p>验证器本身也可作为数据工程对象加以训练。V-STaR 等工作展示了利用自生成轨迹训练验证器的路线，说明验证器池既需要规则回归测试，也需要持续沉淀具备区分度的正负样本（Hosseini et al. 2024）。</p>
+<p>过程级验证还可借鉴“Let's Verify Step by Step”中的过程奖励模型（PRM）思路，将整题正误拆解至中间步骤，使数据管线能够定位推理首次偏离的位置，而不局限于对最终答案给出二元通过/失败判定（Lightman et al. 2024）。</p>
+<p>在生产环境中，验证器还须权衡计算成本。复杂数学表达式的符号化简可能耗时过长，代码沙箱消耗大量 CPU 与内存，大语言模型裁判会产生额外推理开销。数据管线宜先用低成本规则完成初筛，再将少量争议样本交由高成本验证器复核，在控制开销的同时保留充足质量信号。</p>
+<h3 id="c">案例 C：拒绝采样实战<a class="headerlink" href="#c" title="Permanent link">&para;</a></h3>
+<p>拒绝采样的目标是从模型自主生成的海量候选中筛选高质量轨迹，最小流程可分为五步：</p>
+<p>第一步，对同一任务开展多路采样（通常每题采样 4 至 16 条候选，具体视模型成本与题目难度而定）；第二步，解析每条候选的推理过程与最终答案；第三步，调用验证器核验最终答案；第四步，对通过验证的轨迹做二次过滤，剔除格式混乱、语言混杂、重复冗长或存在安全风险的样本；第五步，将留存样本打包为二轮 SFT 数据。</p>
+<p>拒绝采样应当妥善保留失败样本。失败样本有助于分析模型常见错误，也可沉淀为后续 PRM 或难例数据。建议按表46-6 将候选轨迹分为四类进行分流管理。</p>
+<p><em>表46-6：拒绝采样候选轨迹的四类分流方案</em></p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>含义</th>
+<th>后续用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pass_good_trace</code></td>
+<td>答案正确，推理清晰</td>
+<td>进入二轮 SFT</td>
+</tr>
+<tr>
+<td><code>pass_bad_trace</code></td>
+<td>答案正确，过程混乱</td>
+<td>进入审计或 PRM 数据</td>
+</tr>
+<tr>
+<td><code>fail_near_miss</code></td>
+<td>接近正确，局部错误</td>
+<td>难例池</td>
+</tr>
+<tr>
+<td><code>fail_invalid</code></td>
+<td>格式错误或无法解析</td>
+<td>格式修复数据</td>
+</tr>
+</tbody>
+</table>
+<p>拒绝采样最常见的误区是仅保留成功样本、丢弃全部失败轨迹，导致数据飞轮丧失错误诊断能力。更优的做法是按用途分流：成功轨迹用于能力增强，失败轨迹用于误差分析，格式失败轨迹用于修复输出协议。</p>
+<p>拒绝采样的留存比例应与题目难度联动。通过率已很高的简单题每题只留 1 条最简洁轨迹，避免冗余；中等题可留存 2 至 3 条不同解法的轨迹，增强泛化能力；困难题即使暂无通过样本，也应留存若干接近正确的失败样本供误差复盘。由此得到的数据集既不会被简单题淹没，也不会丢失困难题的诊断信息。</p>
+<p>筛选阶段还需划定“不可训练但可分析”隔离区。含隐私信息、版权风险或不安全代码的轨迹，即便答案正确也不得进入训练，但可留作安全过滤器的测试集；暴露验证器漏洞的轨迹不得作为正样本，而应归入 <code>reward_hacking_cases</code>，用于修补验证器并编写回归测试。</p>
+<p>拒绝采样建议同时输出两份产物：一份为 <code>sft_selected.jsonl</code>，仅包含可训练的高质量轨迹；另一份为 <code>rollout_audit.parquet</code>，记录全部候选、分值、失败原因与过滤决策。前者供给训练框架消费，后者留供数据工程与评测系统复盘。不少项目只保存前者，短期看似节省存储，长期却会丧失可解释性。</p>
+<p>一条完整的过滤决策记录可按代码清单46-4 的字段结构落盘。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;sample_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;math_000123_s07&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">&quot;verifier_pass&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">&quot;hard_filter_pass&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">&quot;quality_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.86</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nt">&quot;selected_for_sft&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="nt">&quot;selection_reason&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;correct_answer;clear_trace;language_stable&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">&quot;excluded_reason&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
+</code></pre></div>
+<p><em>代码清单46-4：拒绝采样过滤决策记录 JSON 示例</em></p>
+<p>显式记录过滤决策后，团队在后续调整阈值时可直接复用历史轨迹。例如，首轮仅筛选 <code>quality_score &gt;= 0.85</code> 的样本；后续扩充数据规模时，便可直接回捞 0.75 至 0.85 区间的候选，无须对全部题目重新采样。</p>
+<h3 id="4651-p12">46.5.1 与第十四篇 P12 的接口映射<a class="headerlink" href="#4651-p12" title="Permanent link">&para;</a></h3>
+<p>第46章侧重界定理论与数据工程范式，第十四篇项目十二（P12）则负责将该范式转化为可运行工程项目。为避免概念阐述与脚本实现混杂，表46-7 给出了本章核心对象与 P12 工程资产的映射关系。</p>
+<p><em>表46-7：第46章核心对象与第十四篇 P12 资产接口映射</em></p>
+<table>
+<thead>
+<tr>
+<th>本章对象</th>
+<th>P12 对应资产</th>
+<th>接口含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>冷启动 SFT</td>
+<td><code>data/processed/cold_start_5k.jsonl</code>、<code>data/processed/cold_start_summary.json</code></td>
+<td>将 Long-CoT 种子整理为首轮可训练样本与统计摘要</td>
+</tr>
+<tr>
+<td>采样轨迹</td>
+<td><code>data/sampled_traces/*.jsonl</code></td>
+<td>保存 <code>prompt_id</code>、<code>sample_idx</code>、<code>raw_trace</code>、<code>generation_params</code></td>
+</tr>
+<tr>
+<td>验证器</td>
+<td><code>verifier_pool.py</code>、<code>data/verified_candidates/*.jsonl</code></td>
+<td>执行数学、代码与格式校验，并落盘每条候选结果</td>
+</tr>
+<tr>
+<td>拒绝采样</td>
+<td><code>rejection_sampling.py</code>、<code>data/processed/rejection_selected_10k_30k.jsonl</code></td>
+<td>从候选轨迹中筛选可回流高分样本</td>
+</tr>
+<tr>
+<td>回流接口</td>
+<td><code>merge_sft_data.py</code>、<code>data/training/merged_sft_data.jsonl</code>、<code>data/training/training_manifest.json</code></td>
+<td>合并冷启动样本与回流样本作为二轮 SFT 输入并记录清单</td>
+</tr>
+<tr>
+<td>评估回路</td>
+<td><code>eval_gsm8k_math.py</code>、<code>data/reports/eval_results_gsm8k_math.json</code></td>
+<td>验证训练前后指标变化，并支持回滚定位</td>
+</tr>
+</tbody>
+</table>
+<p>该映射表明确划定了两章的分工：本章界定对象、关系与契约，P12 提供具体脚本、文件与运行产物。只要对象契约保持稳定，后续无论更换基座模型、验证器还是任务池，整个项目都可沿既有接口平稳运行。</p>
+<hr />
+<h2 id="466">46.6 常见失败模式<a class="headerlink" href="#466" title="Permanent link">&para;</a></h2>
+<p><strong>第一，奖励投机（Reward Hacking）。</strong>
+只要验证器存在漏洞，模型便可能学会钻空子。例如，数学答案提取器若只读取末尾最后一个数字，模型可能在末尾附带正确数值而前文推导完全错误。防范措施是同时核查最终答案、推理过程、输出格式与异常模式。</p>
+<p><strong>第二，长度爆炸。</strong>
+RL 训练常促使模型生成愈发冗长的推理链。篇幅长并不等于质量高，过长推导既会抬高推理延迟与算力成本，也会损害可读性。训练数据中应设置长度上限、冗余检测并混入简洁轨迹。</p>
+<p><strong>第三，语言混杂。</strong>
+中英文频繁混杂既破坏面向用户的阅读体验，也易干扰答案解析器。冷启动阶段需明确语言规范，拒绝采样阶段须过滤高频语种切换轨迹。</p>
+<p>多语言推理数据还须按语种与任务类型分别统计。既有研究指出，跨语言推理能力并不总能随英文 CoT 自动迁移，因此语言混杂既是输出质量问题，也是底层数据分布问题（Shi et al. 2022）。</p>
+<p><strong>第四，过程看似合理但不可验证。</strong>
+许多 Long-CoT 样本读来形似严密推理，但无一步骤可经程序校验。此类样本可用于 SFT 风格学习，但不适合接入 RLVR。进入 RL 前，任务池应先按“可验证程度”分级。</p>
+<p><strong>第五，过度依赖单一基准测试。</strong>
+若全部任务均来自少数数学或代码公开基准，模型容易仅记住特定题型模板。任务池应兼顾多档难度、多元来源与多样表述，并严格维护隔离评测区。</p>
+<p><strong>第六，二轮 SFT 引发过度思考。</strong>
+若二轮 SFT 全部由长推理轨迹构成，模型面对简单问题时也会输出长篇 <code>&lt;think&gt;</code> 片段。对策是在二轮 SFT 中混入非推理对话、简短问答与格式遵循样本。</p>
+<p><strong>第七，验证器缺少版本管理。</strong>
+同一批样本在不同版本验证器下可能得到不同奖励分。若不记录验证器版本，训练结果将无法复盘。每次验证器变更均应执行回归测试。</p>
+<p><strong>第八，训练集与评估集泄漏。</strong>
+推理数据常取材于公开题库、社区合成集与模型蒸馏输出，评测集亦常来自相近来源。若训练前不做相似度去重，模型分数容易虚高。泄漏不仅表现为完全同题，还包括题干改写、同构数值或代码题变体。应对策略是对题干、答案与核心约束实施多层去重，并坚守隔离评估集。</p>
+<p><strong>第九，盲信教师模型输出。</strong>
+利用强模型生成 Long-CoT 时，团队容易默认其输出天然可靠。实际上，教师模型同样会产生推导错误、过度冗长、答案泄漏与幻觉引用。凡由教师模型生成的数据均须经过验证器或人工抽检，不能因教师模型能力较强而跳过质量闸门。</p>
+<p>闭源模型或系统卡披露的推理模型有助于理解能力边界，但不应视作可直接复制的数据来源。以 OpenAI o1 系统卡为例，其主要参考价值在于安全边界、评测维度与系统行为说明，而非提供可复用的训练轨迹（Jaech et al. 2024）。</p>
+<p><strong>第十，忽视负样本的组织。</strong>
+不少团队只留存正样本，致使后续既无法训练过程奖励模型，也无从剖析模型失败边界。负样本无需进入 SFT，但应按错误类型分类归档。结构化负样本库有助于定位题型短板、验证器漏洞与采样参数问题。</p>
+<p><strong>第十一，采样成本失控。</strong>
+多路采样会迅速放大 token 消耗。若每题采样 32 条、每条输出数千 token，即便题库规模不大也会产生高昂开销。控制手段包括按难度分级设定候选数、对简单题缩减采样路数、对持续失败题提前止损、截断超长轨迹，并定期清理低价值任务。</p>
+<p><strong>第十二，奖励目标与产品目标脱节。</strong>
+模型在数学基准测试上得分更高，并不代表在真实产品中更好用。若业务要求回答简洁、可引用、可执行，而训练奖励只考察最终数值对错，模型往往会学出冗长输出。各类奖励均应映射到具体产品目标：正确性、可执行性、可读性、安全性与推理成本。</p>
+<p>上述十二类问题共同说明，推理数据工程绝非将 RL 算法接到模型之后即告完成，而须持续维护任务池、验证器、采样配置与训练数据之间的契约关系。任一环节的定义调整，下游数据均须重新解释与核验。</p>
+<hr />
+<h2 id="467">46.7 成本、风险与适用边界<a class="headerlink" href="#467" title="Permanent link">&para;</a></h2>
+<p>RL 推理数据飞轮的成本主要源于三部分：多路采样、验证器运行与二轮训练。采样成本随候选数线性攀升，代码验证需持续消耗沙箱资源，二轮 SFT 则涉及数据重组与模型训练开销。</p>
+<p>对于小团队，不建议起步即投入完整规模的在线 RL 训练。更务实的演进路径为：</p>
+<ul>
+<li>先用开源 Long-CoT 数据完成冷启动 SFT；</li>
+<li>再构建小规模验证器池；</li>
+<li>随后开展拒绝采样，生成 1 万至 3 万条高质量轨迹；</li>
+<li>最后通过低秩适配（Low-Rank Adaptation，LoRA）或短步数 SFT 验证收益。</li>
+</ul>
+<p>该路径的重点在于先验证数据生产与筛选链路的有效性，再循序扩大模型参数量与任务规模。</p>
+<p>表46-8 总结了推理数据飞轮各阶段的主要成本来源与小团队降级方案。</p>
+<p><em>表46-8：推理数据飞轮各阶段成本来源与小团队降级方案</em></p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>成本来源</th>
+<th>小团队降级方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>冷启动 SFT</td>
+<td>数据清洗、训练</td>
+<td>使用开源 Long-CoT 子集</td>
+</tr>
+<tr>
+<td>多路采样</td>
+<td>vLLM 推理 token</td>
+<td>每题候选数从 16 条降至 4 条</td>
+</tr>
+<tr>
+<td>验证器</td>
+<td>沙箱、符号计算</td>
+<td>先做数学校验，再扩展代码沙箱</td>
+</tr>
+<tr>
+<td>拒绝采样</td>
+<td>过滤与打包</td>
+<td>仅保留 <code>pass_good_trace</code></td>
+</tr>
+<tr>
+<td>二轮 SFT</td>
+<td>训练 GPU</td>
+<td>LoRA 或短步数冒烟测试（smoke test）</td>
+</tr>
+</tbody>
+</table>
+<p>适用边界同样须明确界定。R1 风格飞轮适用于数学、代码、结构化输出、工具调用及部分长上下文任务，并不适用于所有开放式对话场景。在安全、医疗、金融与法律等高风险领域，规则验证仅能覆盖部分事实与格式约束，无法替代领域专家审查。</p>
+<p>工具调用任务还可借鉴 Gorilla 等 API 连接型模型的实践经验：当任务目标涵盖选择工具、填写参数与解释返回结果时，除自然语言回答外，数据还须完整记录 API 文档版本、调用参数、执行结果与错误恢复路径（Patil et al. 2024）。</p>
+<p>估算成本时，切忌只核算训练 GPU 时长。推理数据飞轮的大部分开销常出现在训练前后：构造任务池、多路采样生成候选、运行验证器、归档轨迹、人工审计与多轮评估。尤其在多路采样阶段，token 费用会随候选条数、最大长度与题库规模迅速膨胀。若缺少预算闸门，团队很可能在首轮采样耗尽预算后才发现验证器质量不足、产物难以入训。</p>
+<p>因此，小团队宜采用分阶段预算控制：第一阶段仅覆盖 100 至 500 道任务，目标是检验数据结构与验证器可用性；第二阶段扩展至 3000 至 10000 道任务，目标是产出可训练的拒绝采样数据；第三阶段再评估更大规模 RL 或二轮 SFT。每一阶段均应预设停止条件，例如格式通过率低于阈值时先修复提示词，验证器报错率偏高时先修补规则，避免在底层失真时盲目扩样。</p>
+<p>风险边界主要涵盖四类：第一类为安全风险，模型可能在代码生成、工具调用或专业建议中输出有害内容；第二类为版权与许可证风险，开源推理数据并非全部允许商用或再分发；第三类为隐私风险，自有业务日志进入任务池前必须完成脱敏，模型生成的推理轨迹亦须纳入脱敏与访问控制；第四类为评估风险，训练集污染会造成评测分数虚高，但上线后无法复现收益。</p>
+<p>在任务适用边界上，R1 风格飞轮最适合“可验证、可迭代、错误可分析”的场景：SQL 生成可执行查询并比对结果表，代码修复可运行单元测试，表格推理可校验数值，工具调用可检查参数与返回状态。此类任务一旦配齐可靠验证器，即可持续迭代产出有效训练信号。相反，价值判断、策略咨询与专业建议类任务依赖更复杂的评价体系，通常宜先作为评估或人工审计对象，不宜直接作为 RL 主训练任务。</p>
+<p>从项目管理视角，一个最小可行的推理数据飞轮可按以下步骤实施：先选定单一窄任务域（如数学短题、SQL 生成或结构化抽取）；准备数百条冷启动样本；实现对应验证器；使用当前模型执行 4 路采样；留存轨迹与验证日志；筛选首版 SFT 数据；训练小规模模型或 LoRA 适配器；最后在隔离评估集上对比收益。唯有该最小循环通过验证，后续扩大规模才具备工程依据。</p>
+<hr />
+<h2 id="_4">本章小结<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>本章从数据工程视角拆解了以 DeepSeek-R1、QwQ-32B 与 Kimi k1.5 为代表的推理模型范式。与传统 SFT 不同，推理数据飞轮的核心在于将任务池、采样轨迹、验证器、奖励信号、拒绝采样与二轮 SFT 组织为可持续运转的迭代循环，而非单纯堆砌更长的思维链。</p>
+<p>本章可归纳为三点结论。</p>
+<p>第一，冷启动 SFT 解决可读性与格式稳定问题，大规模 RL 解决轨迹探索问题，拒绝采样解决高质量轨迹沉淀问题，二轮 SFT 解决推理行为固化问题。</p>
+<p>第二，规则奖励是推理数据工程的优先入口。只要任务能够程序化校验，推理能力训练便可由“人工评判写得好不好”推进至“系统验证答得对不对”。</p>
+<p>第三，开源社区的 OpenThoughts 与 Sky-T1 表明，小团队同样能够依托高质量 Long-CoT 数据、轻量级验证器与拒绝采样，搭建可运行的推理数据飞轮原型。</p>
+<p>落实到项目实施时，本章方法对应的最小交付物是一套可持续维护的数据资产——包括任务池、验证器池、采样轨迹库、拒绝采样训练集、失败样本库与评估报告，而非单个静态的“推理模型”。模型只是这套资产的一次训练消费结果；只要资产持续更新，团队便可在不同基座模型、训练算法与部署预算之间灵活切换。</p>
+<p>下一章将转向多模态理解模型的数据工程。与纯文本推理不同，多模态模型还须处理图像、文档页面、视频帧、光学字符识别（Optical Character Recognition，OCR）、空间位置与多图关系。第47章将系统讨论这些视觉输入如何进入预训练、多任务对齐与多模态 SFT 数据配方。</p>
+<h2 id="_5">参考文献<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<p>Guo D, Yang D, Zhang H, Song J, Wang P, Zhu Q, Xu R, Zhang R, Ma S, Bi X, others (2025) DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning. arXiv preprint arXiv:2501.12948.</p>
+<p>Team Kimi, Du A, Gao B, Xing B, Jiang C, Chen C, Li C, Xiao C, Du C, Liao C, others (2025) Kimi k1.5: Scaling Reinforcement Learning with LLMs. arXiv preprint arXiv:2501.12599.</p>
+<p>Qwen Team (2025) QwQ-32B Model Card. Available at: https://huggingface.co/Qwen/QwQ-32B.</p>
+<p>NovaSky Team (2025) Sky-T1: Train your own O1 preview model within $450. Available at: https://novasky-ai.github.io/posts/sky-t1.</p>
+<p>Touvron H, Martin L, Stone K, Albert P, Almahairi A, Babaei Y, Bashlykov N, Batra S, Bhargava P, Bhosale S, others (2023) Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv preprint arXiv:2307.09288.</p>
+<p>Cobbe K, Kosaraju V, Bavarian M, Chen M, Jun H, Kaiser L, Plappert M, Tworek J, Hilton J, Nakano R, others (2021) Training Verifiers to Solve Math Word Problems. arXiv preprint arXiv:2110.14168.</p>
+<p>Chen M, Tworek J, Jun H, Yuan Q, Pinto H P O, Kaplan J, Edwards H, Burda Y, Joseph N, Brockman G, others (2021) Evaluating Large Language Models Trained on Code. arXiv preprint arXiv:2107.03374.</p>
+<p>Hendrycks D, Burns C, Kadavath S, Arora A, Basart S, Tang E, Song D, Steinhardt J (2021) Measuring Mathematical Problem Solving With the MATH Dataset. arXiv preprint arXiv:2103.03874.</p>
+<p>Meurer A, Smith C P, Paprocki M, Čertík O, Kirpichev S B, Rocklin M, Kumar A, Ivanov S, Moore J K, Singh S, Rathnayake T, Vig S, Granger B E, Muller R P, Bonazzi F, Gupta H, Vats S, Johansson F, Pedregosa F, Curry M J, Terrel A R, Roučka Š, Saboo A, Fernando I, Kulal S, Cimrman R, Scopatz A (2017) SymPy: symbolic computing in Python. PeerJ Computer Science 3:e103. https://doi.org/10.7717/peerj-cs.103.</p>
+<p>Guha E, Marten R, Keh S, Raoof N, Smyrnis G, Bansal H, Nezhurina M, Mercat J, Vu T, Sprague Z, others (2025) OpenThoughts: Data Recipes for Reasoning Models. arXiv preprint arXiv:2506.04178.</p>
+<p>Zhou C, Liu P, Xu P, Iyer S, Sun J, Mao Y, Ma X, Efrat A, Yu P, Yu L, Zhang S, Ghosh G, Lewis M, Zettlemoyer L, Levy O (2023) LIMA: Less Is More for Alignment. Advances in Neural Information Processing Systems, 36, 55006-55021. arXiv:2305.11206.</p>
+<p>Zelikman E, Wu Y, Mu J, Goodman N (2022) STaR: Bootstrapping Reasoning with Reasoning. Advances in Neural Information Processing Systems, 35, 15476-15488. arXiv:2203.14465.</p>
+<p>Madaan A, Tandon N, Gupta P, Hallinan S, Gao L, Wiegreffe S, Alon U, Dziri N, Prabhumoye S, Yang Y, Gupta S, Majumder B P, Hermann K, Welleck S, Yazdanbakhsh A, Clark P (2023) Self-Refine: Iterative Refinement with Self-Feedback. Advances in Neural Information Processing Systems, 36, 46534-46594. arXiv:2303.17651.</p>
+<p>Lightman H, Kosaraju V, Burda Y, Edwards H, Baker B, Lee T, Leike J, Schulman J, Sutskever I, Cobbe K (2024) Let's Verify Step by Step. International Conference on Learning Representations. arXiv:2305.20050.</p>
+<p>Zheng L, Chiang W-L, Sheng Y, Zhuang S, Wu Z, Zhuang Y, Lin Z, Li Z, Li D, Xing E, Zhang H, Gonzalez J, Stoica I (2023) Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. Advances in Neural Information Processing Systems, 36, 46595-46623. arXiv:2306.05685.</p>
+<p>Gao L, Schulman J, Hilton J (2023) Scaling Laws for Reward Model Overoptimization. Proceedings of the 40th International Conference on Machine Learning, pp 10835-10866. arXiv:2210.10760.</p>
+<p>Hosseini A, Yuan X, Malkin N, Courville A, Sordoni A, Agarwal R (2024) V-STaR: Training Verifiers for Self-Taught Reasoners. arXiv preprint arXiv:2402.06457.</p>
+<p>Shi F, Suzgun M, Freitag M, Wang X, Srivats S, Vosoughi S, Chung H W, Tay Y, Ruder S, Zhou D, others (2022) Language Models Are Multilingual Chain-of-Thought Reasoners. arXiv preprint arXiv:2210.03057.</p>
+<p>Jaech A, Kalai A, Lerer A, Richardson A, El-Kishky A, Low A, Helyar A, Madry A, Beutel A, Carney A, others (2024) OpenAI o1 System Card. arXiv preprint arXiv:2412.16720.</p>
+<p>Ott S, Hebenstreit K, Liévin V, others (2023) ThoughtSource: A Central Hub for Large Language Model Reasoning Data. Scientific Data, 10(1), 528. https://doi.org/10.1038/s41597-023-02433-3.</p>
+<p>Hsieh C-Y, Li C-L, Yeh C-K, Nakhost H, Fujii Y, Ratner A, Krishna R, Lee C-Y, Pfister T (2023) Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data and Smaller Model Sizes. Findings of the Association for Computational Linguistics: ACL 2023, pp 8003-8017. https://doi.org/10.18653/v1/2023.findings-acl.507.</p>
+<p>Patil S G, Zhang T, Wang X, Gonzalez J E (2024) Gorilla: Large Language Model Connected with Massive APIs. Advances in Neural Information Processing Systems, 37. arXiv:2305.15334.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  ページトップへ戻る
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "navigation.footer", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+        <script src="../../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>

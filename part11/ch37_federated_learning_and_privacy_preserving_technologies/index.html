@@ -1,0 +1,4834 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="大模型数据工程：架构、算法及项目实战">
+      
+      
+        <meta name="author" content="ustc">
+      
+      
+        <link rel="canonical" href="https://datascale-ai.github.io/data_engineering_book/part11/ch37_federated_learning_and_privacy_preserving_technologies/">
+      
+      
+        <link rel="prev" href="../ch36_compliance_framework_and_governance/">
+      
+      
+        <link rel="next" href="../../part12/">
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>第37章：联邦学习与隐私保护技术 - 大模型数据工程：架构、算法及项目实战</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: white; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#37" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="大模型数据工程：架构、算法及项目实战" class="md-header__button md-logo" aria-label="大模型数据工程：架构、算法及项目实战" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            大模型数据工程：架构、算法及项目实战
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第37章：联邦学习与隐私保护技术
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red"  aria-label="切换至夜间模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换至夜间模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="red"  aria-label="切换至日间模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换至日间模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="选择当前语言">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../en/part11/ch37_federated_learning_and_privacy_preserving_technologies/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../ja/part11/ch37_federated_learning_and_privacy_preserving_technologies/" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="大模型数据工程：架构、算法及项目实战" class="md-nav__button md-logo" aria-label="大模型数据工程：架构、算法及项目实战" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    大模型数据工程：架构、算法及项目实战
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    大模型数据工程
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../preface/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    前言
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../abbreviations/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    缩写表
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributors/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    作者信息
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part1/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第一篇：总论与基础设施
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            第一篇：总论与基础设施
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part1/ch01_data_change/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第1章：大语言模型时代的数据革命
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part1/ch02_quality_framework/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第2章：LLM 数据生命周期与质量评估框架
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part1/ch03_data_stack/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第3章：AI 原生数据栈与成本治理
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part2/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第二篇：文本预训练数据工程
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            第二篇：文本预训练数据工程
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part2/ch04_data_sources/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第4章：数据源、采集与版权
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part2/ch05_cleaning_dedup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第5章：清洗、去重与去污染
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part2/ch06_tokenization_loading/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第6章：分词、序列化与高效加载
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part2/ch07_data_operations/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第7章：数据评估、质量闭环与运营迭代
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part3/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第三篇：多模态数据工程
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            第三篇：多模态数据工程
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part3/ch08_multimodal_image/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第8章：图文对数据工程
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part3/ch09_recaptioning_ocr/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第9章：重标注与文档理解
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part3/ch10_video_audio/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第10章：视频与音频数据工程
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part3/ch11_cross_modal_alignment/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第11章：跨模态对齐与融合
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part4/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第四篇：指令微调与偏好数据
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            第四篇：指令微调与偏好数据
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part4/ch12_sft/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第12章：监督微调数据设计与指令体系
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part4/ch13_preference/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第13章：偏好数据与奖励信号
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part4/ch14_qa/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第14章：标注平台与质量保障
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part5/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第五篇：合成数据工程
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            第五篇：合成数据工程
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part5/ch15_data_synthesis/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第15章：合成数据工厂：从种子到验证
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part5/ch16_distillation/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第16章：知识蒸馏与模型协作
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part5/ch17_quality/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第17章：合成数据质量控制与模型坍缩
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part6/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第六篇：推理与 Agent 数据工程
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            第六篇：推理与 Agent 数据工程
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part6/ch18_cot/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第18章：思维链与推理数据工程
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part6/ch19_tool/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第19章：Tool-Use 与函数调用数据
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part6/ch20_agent/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第20章：Agent 记忆与多轮交互数据
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_11" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part7/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第七篇：应用级数据工程
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            第七篇：应用级数据工程
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part7/ch21_rag_pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第21章：RAG 数据流水线
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part7/ch22_multimodal_rag_visual_retrieval/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第22章：多模态 RAG 与视觉检索
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part7/ch23_online_feedback_knowledge_update/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第23章：在线反馈闭环与知识更新
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_12" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part8/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第八篇：数据运营与平台建设
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            第八篇：数据运营与平台建设
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part8/ch24_dataops_flywheel_team/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第24章：DataOps 飞轮与团队组织
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part8/ch25_data_versioning_experiment_tracking/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第25章：数据版本管理与实验追踪
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part8/ch26_data_platform_observability/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第26章：数据平台可观测性
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_13" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part9/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第九篇：数据资产、数据产品与数据契约
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_13" id="__nav_13_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_13">
+            <span class="md-nav__icon md-icon"></span>
+            第九篇：数据资产、数据产品与数据契约
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part9/ch27_data_catalog_and_metadata_governance/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第27章：数据资产目录与元数据治理
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part9/ch28_data_productization_and_data_contracts/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第28章：数据产品化与数据契约
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part9/ch29_data_valuation_and_reuse/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第29章：数据资产价值评估与复用机制
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part9/ch30_internal_data_market_and_sharing_governance/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第30章：企业内部数据市场与共享治理
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_14" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part10/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第十篇：智能化数据工程与 Data Engineering Agent
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14" id="__nav_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14">
+            <span class="md-nav__icon md-icon"></span>
+            第十篇：智能化数据工程与 Data Engineering Agent
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part10/ch31_agent_architecture/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第31章：数据工程 Agent 的架构与任务边界
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part10/ch32_auto_collection_parsing_cleaning/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第32章：自动化采集、解析与清洗 Agent
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part10/ch33_labeling_synthesis_evaluation/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第33章：标注、合成与评测 Agent
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part10/ch34_dataops_agent/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第34章：DataOps Agent 与平台自治
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part10/ch35_security_permission_collaboration/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第35章：Agent 安全与人机协同
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_15" checked>
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第十一篇：隐私合规与数据安全
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_15" id="__nav_15_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_15_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_15">
+            <span class="md-nav__icon md-icon"></span>
+            第十一篇：隐私合规与数据安全
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch36_compliance_framework_and_governance/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第36章：数据合规框架与治理
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    第37章：联邦学习与隐私保护技术
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    第37章：联邦学习与隐私保护技术
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      摘要
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      关键词
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章内容
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      问题背景
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#371" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1 为什么隐私保护要前置进入架构设计
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.1 为什么隐私保护要前置进入架构设计">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3711" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.1 事后加密和事后脱敏为何往往不够
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3712" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.2 数据可用性与隐私保护的结构性矛盾
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3713" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.3 工程系统中的“隐私预算”概念
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3714" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.4 从“数据安全”到“训练安全”的范式转移
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#372" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2 技术路线全景
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2 技术路线全景">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3721" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.1 核心技术解析与对比
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3722" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.2 技术组合路线与场景选型原则
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3723-fl" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.3 联邦学习（FL）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.3 联邦学习（FL）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）基本训练循环
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2fedavg" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）FedAvg 与本地更新机制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-iid" class="md-nav__link">
+    <span class="md-ellipsis">
+      （3）非 IID 数据问题
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      （4）联邦学习的隐私边界
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3724-dp" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.4 差分隐私（DP）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.4 差分隐私（DP）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1dp" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）DP 的保护对象
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）本地差分隐私与中心差分隐私
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-dp-sgd" class="md-nav__link">
+    <span class="md-ellipsis">
+      （3）训练中的 DP-SGD 机制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4dp" class="md-nav__link">
+    <span class="md-ellipsis">
+      （4）DP 参数调优的工程难点
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3725-mpc" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.5 安全多方计算（MPC）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.5 安全多方计算（MPC）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）秘密分享的基本原理
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2mpc" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）MPC 的适用场景与局限
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3726-he" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.6 同态加密（HE）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.6 同态加密（HE）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1he" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）HE 的保护优势与适用条件
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2he" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）HE 的计算开销与工程限制
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3727-tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.7 可信执行环境（TEE）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.7 可信执行环境（TEE）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）TEE 的工程价值
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）TEE 的安全风险与工程限制
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#373" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3 选型与系统代价评估
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.3 选型与系统代价评估">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3731" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.1 精度损失、时延增加与通信开销
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3732" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.2 制度治理与技术治理的适用边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3733" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.3 通信优化策略
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3734" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.4 精度优化策略
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3735" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.5 系统复杂度与运维代价
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#374" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4 实施模式、验证与上线治理
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.4 实施模式、验证与上线治理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3741-horizontal-fl" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.1 横向联邦（Horizontal FL）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3742-vertical-fl" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.2 纵向联邦（Vertical FL）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3743-federated-fine-tuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.3 联邦微调（Federated Fine-Tuning）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3744-secure-aggregation" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.4 安全聚合（Secure Aggregation）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3745" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.5 上线治理与灰度策略
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#375" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5 联邦学习中的攻击与防御
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.5 联邦学习中的攻击与防御">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3751-membership-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.1 成员推断攻击（Membership Inference）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3752-gradient-inversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.2 梯度反演攻击（Gradient Inversion）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3753" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.3 模型投毒与后门攻击
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3754" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.4 防御机制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3755" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.5 攻防验证为何必须纳入上线标准
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#376" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6 联邦系统架构设计
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.6 联邦系统架构设计">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3761" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.1 联邦系统的核心组件
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3762" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.2 数据流与控制流
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3763" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.3 模型版本、预算版本与审计版本
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3764" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.4 故障、重试与参与方退出
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#377" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7 隐私保护流水线与联邦学习的协同治理
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.7 隐私保护流水线与联邦学习的协同治理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3771" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.1 训练前数据治理的目标与边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3772" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.2 跨主体联合训练的隐私保护目标
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3773" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.3 数据治理与联合训练的协同回路
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3774" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.4 协同治理对全链路隐私保护的价值
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#378" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.8 行业案例解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.8 行业案例解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3781" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.8.1 医疗场景：跨院多模态罕见病模型
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3782" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.8.2 金融场景：联合反欺诈与黑名单匹配
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#379" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.9 从训练到推理：隐私保护的全链路视角
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3710" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.10 实践指南：隐私增强技术的引入与克制原则
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章小结
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_16" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part12/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第十二篇：专项数据集与多模态数据工程实践
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_16" id="__nav_16_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_16_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_16">
+            <span class="md-nav__icon md-icon"></span>
+            第十二篇：专项数据集与多模态数据工程实践
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part12/ch38_text_corpora_transparent_ledger/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第38章：文本语料工程：Web 与溯源账本
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part12/ch39_image_text_candidate_pool_data_engineering/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第39章：图文工程：过滤与 DataComp
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part12/ch40_visual_document_table_data_engineering/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第40章：文档表格工程：稀疏表格
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part12/ch41_visual_reasoning_tool_data_engineering/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第41章：视觉推理工程：图表与工具
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part12/ch42_speech_audio_interaction_data_engineering/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第42章：语音数据工程：控制与安全
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part12/ch43_reasoning_trace_compression_data_engineering/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第43章：推理轨迹工程：压缩与掩码
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_17" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part13/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第十三篇：开源大模型数据工程配方与范式
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_17" id="__nav_17_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
+            <span class="md-nav__icon md-icon"></span>
+            第十三篇：开源大模型数据工程配方与范式
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part13/ch44_pretrain_recipes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第44章：LLM 预训练配方：DeepSeek 与 Qwen
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part13/ch45_posttrain_recipes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第45章：LLM 后训练配方：SFT 与偏好
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part13/ch46_rl_reasoning_data/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第46章：推理数据飞轮：R1 与 QwQ
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part13/ch47_vlm_data_recipes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第47章：视觉语言配方：Qwen-VL 与 InternVL
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part13/ch48_t2i_t2v/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    第48章：生成式数据管线：FLUX 与 Wan
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_18" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part14/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    第十四篇：项目实战
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_18" id="__nav_18_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_18">
+            <span class="md-nav__icon md-icon"></span>
+            第十四篇：项目实战
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p01_mini_c4/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目一：基于 Ray 构建分布式 Mini-C4 数据流水线
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p02_legal_sft/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目二：垂直领域专家监督微调（法律）
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p03_llava_instruct/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目三：LLaVA 多模态指令数据工厂
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p04_synthetic_textbook/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目四：合成数学与代码数据工厂
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p05_mm_rag/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目五：多模态 RAG 企业财报助手
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p06_prm/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目六：思维链推理数据集构建与过程奖励模型训练
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p07_agent_tooluse/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目七：Agent Tool-Use 数据工厂
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p08_dataops/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目八：企业级 DataOps 平台
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p09_privacy_pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目九：隐私保护数据流水线
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p10_flywheel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目十：端到端 LLM 数据飞轮
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p11_mini_deepseek/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目十一：Mini-DeepSeek 预训练复现
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p12_r1_reasoning_flywheel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目十二：教学化 R1 推理数据飞轮
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p13_multimodal_instruction_factory/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目十三：Qwen-VL 多模态指令工厂
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p14_video_generation/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目十四：视频生成数据流水线
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part14/p15_dataagent_semantic_nl2sql_agent/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    项目十五：DataAgent 企业级语义问数助手
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_19" >
+        
+          
+          <label class="md-nav__link" for="__nav_19" id="__nav_19_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    附录
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_19">
+            <span class="md-nav__icon md-icon"></span>
+            附录
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_a_tools_and_frameworks_quick_reference/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录A：工具与框架速查表
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_b_compliance_and_release_checklist/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录B：合规与发布检查清单
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_c_cost_estimation_and_resource_templates/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录C：成本估算与资源模板
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_d_paper_to_implementation_guide/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录D：研究成果复现与工程交付指南
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_e_common_bug_debugging_manual/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录E：数据工程故障诊断与排查手册
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_f_terminology_and_chinese_english_mapping/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录F：术语表与正文索引
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_g_datagallery_note/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录G：DataGallery 开源生态与复现说明
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix_h_mindspore_note/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    附录H：MindSpore 技术附录与致谢
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../afterword/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    卷末：后记
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      摘要
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      关键词
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章内容
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      问题背景
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#371" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1 为什么隐私保护要前置进入架构设计
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.1 为什么隐私保护要前置进入架构设计">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3711" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.1 事后加密和事后脱敏为何往往不够
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3712" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.2 数据可用性与隐私保护的结构性矛盾
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3713" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.3 工程系统中的“隐私预算”概念
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3714" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.1.4 从“数据安全”到“训练安全”的范式转移
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#372" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2 技术路线全景
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2 技术路线全景">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3721" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.1 核心技术解析与对比
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3722" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.2 技术组合路线与场景选型原则
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3723-fl" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.3 联邦学习（FL）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.3 联邦学习（FL）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）基本训练循环
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2fedavg" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）FedAvg 与本地更新机制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-iid" class="md-nav__link">
+    <span class="md-ellipsis">
+      （3）非 IID 数据问题
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      （4）联邦学习的隐私边界
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3724-dp" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.4 差分隐私（DP）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.4 差分隐私（DP）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1dp" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）DP 的保护对象
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）本地差分隐私与中心差分隐私
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-dp-sgd" class="md-nav__link">
+    <span class="md-ellipsis">
+      （3）训练中的 DP-SGD 机制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4dp" class="md-nav__link">
+    <span class="md-ellipsis">
+      （4）DP 参数调优的工程难点
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3725-mpc" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.5 安全多方计算（MPC）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.5 安全多方计算（MPC）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）秘密分享的基本原理
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2mpc" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）MPC 的适用场景与局限
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3726-he" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.6 同态加密（HE）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.6 同态加密（HE）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1he" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）HE 的保护优势与适用条件
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2he" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）HE 的计算开销与工程限制
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3727-tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.2.7 可信执行环境（TEE）机制解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.2.7 可信执行环境（TEE）机制解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      （1）TEE 的工程价值
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      （2）TEE 的安全风险与工程限制
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#373" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3 选型与系统代价评估
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.3 选型与系统代价评估">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3731" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.1 精度损失、时延增加与通信开销
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3732" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.2 制度治理与技术治理的适用边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3733" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.3 通信优化策略
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3734" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.4 精度优化策略
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3735" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.3.5 系统复杂度与运维代价
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#374" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4 实施模式、验证与上线治理
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.4 实施模式、验证与上线治理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3741-horizontal-fl" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.1 横向联邦（Horizontal FL）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3742-vertical-fl" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.2 纵向联邦（Vertical FL）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3743-federated-fine-tuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.3 联邦微调（Federated Fine-Tuning）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3744-secure-aggregation" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.4 安全聚合（Secure Aggregation）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3745" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.4.5 上线治理与灰度策略
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#375" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5 联邦学习中的攻击与防御
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.5 联邦学习中的攻击与防御">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3751-membership-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.1 成员推断攻击（Membership Inference）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3752-gradient-inversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.2 梯度反演攻击（Gradient Inversion）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3753" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.3 模型投毒与后门攻击
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3754" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.4 防御机制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3755" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.5.5 攻防验证为何必须纳入上线标准
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#376" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6 联邦系统架构设计
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.6 联邦系统架构设计">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3761" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.1 联邦系统的核心组件
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3762" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.2 数据流与控制流
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3763" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.3 模型版本、预算版本与审计版本
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3764" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.6.4 故障、重试与参与方退出
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#377" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7 隐私保护流水线与联邦学习的协同治理
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.7 隐私保护流水线与联邦学习的协同治理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3771" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.1 训练前数据治理的目标与边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3772" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.2 跨主体联合训练的隐私保护目标
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3773" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.3 数据治理与联合训练的协同回路
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3774" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.7.4 协同治理对全链路隐私保护的价值
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#378" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.8 行业案例解析
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="37.8 行业案例解析">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3781" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.8.1 医疗场景：跨院多模态罕见病模型
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3782" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.8.2 金融场景：联合反欺诈与黑名单匹配
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#379" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.9 从训练到推理：隐私保护的全链路视角
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3710" class="md-nav__link">
+    <span class="md-ellipsis">
+      37.10 实践指南：隐私增强技术的引入与克制原则
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章小结
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="37">第37章：联邦学习与隐私保护技术<a class="headerlink" href="#37" title="Permanent link">&para;</a></h1>
+<div class="chapter-authors">汪志立；徐鑫；於俊</div>
+
+<h2 id="_1">摘要<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>第36章讨论了数据合规框架与治理体系，确立了“合规左移”和隐私保护设计（Privacy by Design）的工程原则，并基于处理活动记录（Record of Processing Activities，RoPA）、数据保护影响评估（Data Protection Impact Assessment，DPIA）与数据分类分级建立了制度基线。然而，面对高敏感数据（C3 级）或跨机构数据孤岛，仅靠制度层面的合规声明、传统访问控制与字段脱敏，难以从技术边界上阻断数据泄露风险。随着机器学习系统特别是大模型逐步进入业务核心流程，数据暴露已不再局限于数据库导出、报表展示或人工查询等传统环节，还会发生在特征构建、参数训练、联合建模与推理调用等阶段。</p>
+<p>本章将视角从“制度与流程治理”推进至“训练、协作与推理阶段的技术治理”，系统介绍联邦学习（Federated Learning，FL）与隐私增强技术（Privacy-Enhancing Technologies，PETs）。全章围绕一个现实的工程问题展开：当原始数据因法规、机构政策或商业边界无法自由流动时，组织应如何重新设计跨主体协作训练系统，并将隐私保护前置到架构选型、组合部署、攻防验证与持续治理之中。</p>
+<p>本章首先分析事后加密与字段脱敏在机器学习尤其是大模型场景中的局限，阐明数据可用性与隐私保护之间的结构性张力，并引入可量化的隐私预算与治理范式转移。随后，构建覆盖联邦学习、差分隐私（Differential Privacy，DP）、安全多方计算（Secure Multi-Party Computation，MPC）、同态加密（Homomorphic Encryption，HE）与可信执行环境（Trusted Execution Environment，TEE）的技术全景，横向对比五类技术的核心原理、保护对象、适用阶段、系统代价与组合边界。在此基础上，深入探讨工程实践中的关键议题：精度损失、时延增加与通信开销的评估与优化，横向联邦、纵向联邦、联邦微调与安全聚合的实施前提，联邦系统组件与控制流架构设计，以及面向成员推断、梯度反演、模型投毒与后门攻击的防御与上线前验证机制。</p>
+<p>最后，本章结合医疗与金融两个跨主体协作案例，串联第36章合规治理框架、项目九（P09）隐私保护数据流水线与第22章多模态视觉检索能力，展示人工智能（Artificial Intelligence，AI）系统如何将治理、训练、验证与审计衔接为完整链路。P09 侧重于数据进入模型系统前的前置治理，包括分类分级、访问权限、脱敏、隔离、审计、预检与事故复盘；本章则承接其后，阐述在跨机构联合建模阶段如何持续维持训练过程与模型输出的隐私边界。</p>
+<h2 id="_2">关键词<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>联邦学习；隐私增强技术；差分隐私；安全多方计算；同态加密；可信执行环境；隐私验证</p>
+<hr />
+<h2 id="_3">本章内容<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ul>
+<li>隐私保护前置进入机器学习系统与模型训练架构的必要性。</li>
+<li>联邦学习、差分隐私、安全多方计算、同态加密与可信执行环境的核心原理、保护对象、适用阶段、信任假设和主要代价。</li>
+<li>横向联邦、纵向联邦与联邦微调的数据切分方式、协作关系和适用前提。</li>
+<li>成员推断、梯度反演、模型投毒与后门攻击等主要攻击面及防御边界。</li>
+<li>模型精度、响应时延、通信带宽、运维复杂度与合规约束之间的技术选型权衡。</li>
+<li>隐私增强系统的上线验证方法，以及技术部署、风险验证与法律合规审查之间的边界。</li>
+<li>本章技术体系与第36章合规治理框架、项目九隐私保护数据流水线及第22章多模态检索架构的衔接关系。</li>
+</ul>
+<hr />
+<h2 id="_4">问题背景<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>两家三甲医院（A 院与 B 院）计划联合一家人工智能研究机构（C 机构），共同训练一个面向罕见病的多模态辅助诊断大模型。A 院拥有大量结构化与非结构化临床文本病历，B 院掌握配套的医学影像与基因测序数据。三方均认为该项目具备突出的临床与科研价值：单一医院积累的罕见病病例数量有限，样本天然稀缺，只有跨机构拓展有效样本空间，才有望改善模型在长尾病种上的泛化表现。</p>
+<p>然而，项目在立项初期的 DPIA 阶段即被法务与安全部门联合叫停，原因十分清晰。第一，在本案例所设定的合规边界下，上述病历、影像与基因数据均属于医疗健康类 C3 高敏感数据，未经专门审批与法定合规机制不得离开医院内网（具体合规路径须依据适用法域的法律法规与机构内部政策逐项确认）。第二，即便 A 院和 B 院在本地移除了患者姓名、身份证号等直接标识符，研究机构 C 在跨模态联合编码过程中，仍可能因医学影像特征、基因片段与临床文本实体的关联对齐，面临成员推断或特征反演风险，进而间接识别患者身份。第三，在跨机构协作中，各参与方均难以独自承担“集中汇聚原始敏感数据”所衍生的法律责任与安全暴露面。</p>
+<p>在数据孤岛与强合规监管的双重约束下，传统“将多方数据汇入集中式数据湖后再统一训练”的工程范式难以适用。研发团队必须重新设计协作机制，在不直接共享原始数据的前提下完成联合建模与模型优化。这正是联邦学习与隐私增强技术进入系统架构的现实动因：当原始数据无法自由迁移时，跨主体协作必须依托协议、算法与明确的系统边界加以组织。图37-1刻画了上述跨机构医疗数据协作中隐私与合规冲突的核心矛盾。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig01-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-1：跨机构医疗数据协作中的隐私与合规冲突示意图" src="../../images/part11/Wang-Chap37-Fig01-EN.svg" /></a>
+<em>图37-1：跨机构医疗数据协作中的隐私与合规冲突示意图</em></p>
+<hr />
+<h2 id="371">37.1 为什么隐私保护要前置进入架构设计<a class="headerlink" href="#371" title="Permanent link">&para;</a></h2>
+<p>正如第36章所强调的，数据合规的整改成本会随项目生命周期推进而急剧攀升，因此必须坚持“合规左移”。在底层系统实现层面，隐私保护同样遵循这一工程规律。对于 AI 系统而言，隐私约束引入得越晚，越容易在数据接入、特征工程、训练流水线与推理接口中遗留难以逆转的结构性缺陷。不少团队在项目初期仅关注模型指标与训练吞吐，将隐私保护视为“模型跑通后再补充”的后置事项，结果往往在验收、上线或合规评审阶段发现系统架构本身与监管要求冲突，不得不大面积返工。</p>
+<p>在传统信息系统中，后置发现的风险有时可通过补充字段权限、加强日志审计、增设审批流程或前端脱敏加以缓解；而在机器学习系统中，风险一旦渗入训练过程，往往难以依靠外围补丁彻底消除。这是因为模型会将训练数据中的统计规律、长尾特征乃至罕见异常样本的信息编码进参数空间。数据泄露的边界由此发生了质变：系统需要防范的已不止是“某张数据表被违规导出”，还包括“模型参数是否已记忆并可能间接还原敏感训练样本”(Shokri et al. 2017; Zhu et al. 2019; Geiping et al. 2020)。</p>
+<h3 id="3711">37.1.1 事后加密和事后脱敏为何往往不够<a class="headerlink" href="#3711" title="Permanent link">&para;</a></h3>
+<p>传统信息安全实践侧重于数据库静态加密、网络传输加密与前端展示脱敏。这些基础防护在 AI 系统中依然不可或缺，但面对机器学习尤其是大模型训练与推理场景时，仅靠上述手段远远不够。</p>
+<p>首先是<strong>模型的记忆效应</strong>。参数规模较大的深度神经网络容易对训练集中的低频长尾样本产生过拟合与记忆。若部分训练样本高度敏感、出现频次极低且具有独特表达模式，模型参数中就可能留存足够多的关联信号，使攻击者能够借助提示词（Prompt）诱导、应用程序编程接口（Application Programming Interface，API）探测或有针对性的输出采样，间接提取敏感片段。</p>
+<p>其次是<strong>高维表征与梯度的可逆性</strong>。许多团队误以为移除姓名、手机号、身份证号等直接标识符即可满足隐私要求，实则这仅清除了表层标识。对于图像嵌入向量（Embedding）、文本表示向量、多模态对齐特征、训练梯度或网络中间层激活值，攻击者仍可能利用反演算法或准标识符关联重建部分原始内容。因此，字段级脱敏不能等同于模型层的隐私安全(Zhu et al. 2019; Geiping et al. 2020)。</p>
+<p>第三是<strong>训练链路的暴露面往往高于前端展示层</strong>。许多组织的安全审计仍集中于前端页面是否打码或导出报表是否掩码，却忽视了训练阶段的数据加载、特征缓存、跨表拼接、调试日志打印、中间检查点落盘与跨节点参数同步等高危环节。在模型尚未对外提供服务之前，敏感信息就可能已在训练与调试链路中发生泄露。</p>
+<p>由此可见，隐私保护不能作为数据入库后的表层遮挡，而必须内嵌于数据流转、协作协议与模型训练机制之中。</p>
+<h3 id="3712">37.1.2 数据可用性与隐私保护的结构性矛盾<a class="headerlink" href="#3712" title="Permanent link">&para;</a></h3>
+<p>隐私保护与数据可用性并非简单的非此即彼，而是一种长期并存的结构性张力。若系统片面追求高强度隐私保护，采取完全切断数据连接、极度限制查询频次或向训练过程注入过大噪声的做法，模型的识别精度、回归效果与业务可用性会迅速恶化；反之，若片面追求数据可用性，放任跨主体明文共享与无约束联合建模，虽然短期内可能提升模型指标，但合规风险、安全暴露面与责任成本也会同步放大。</p>
+<p>架构设计的目标在于针对具体业务约束寻找<strong>最小可用暴露面（Minimum Necessary Exposure Surface）</strong>，即在满足既定业务目标的前提下，将可见数据范围、跨域交换的信息种类、持久化保存的中间结果以及对外暴露的模型能力压缩至最低限度。对于医疗、金融等强监管跨机构协作场景而言，隐私增强技术并非可有可无的附加项，而是使合规协作具备可行性的基础条件。图37-2刻画了数据可用性与隐私保护之间的这种结构性矛盾。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig02-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-2：数据可用性与隐私保护的结构性矛盾示意图" src="../../images/part11/Wang-Chap37-Fig02-EN.svg" /></a>
+<em>图37-2：数据可用性与隐私保护的结构性矛盾示意图</em></p>
+<h3 id="3713">37.1.3 工程系统中的“隐私预算”概念<a class="headerlink" href="#3713" title="Permanent link">&para;</a></h3>
+<p>差分隐私为上述权衡提供了可量化的数学与工程度量，即<strong>隐私预算（Privacy Budget）</strong>。在纯差分隐私定义中，预算由参数 <span class="arithmatex">\(\varepsilon\)</span> 表示；而在深度学习等工程实践中，通常采用近似差分隐私，以 <span class="arithmatex">\((\varepsilon, \delta)\)</span> 共同刻画保护边界。其中，<span class="arithmatex">\(\varepsilon\)</span> 约束单个样本（或单个用户）存在与否所引起的输出分布最大偏差上界，越小意味着概率意义上的隐私保护越强，但通常伴随更高的模型效用损失；<span class="arithmatex">\(\delta\)</span> 表示 <span class="arithmatex">\(\varepsilon\)</span> 约束允许以极小概率被突破的松弛项，工程上一般要求满足 <span class="arithmatex">\(\delta \ll 1/N\)</span>（<span class="arithmatex">\(N\)</span> 为样本数或参与用户总数），以避免单个个体信息被直接泄露。反之，若 <span class="arithmatex">\(\varepsilon\)</span> 设置过大，虽然噪声干扰减轻、模型精度更高，但隐私保护力度随之弱化(Dwork 2011; Abadi et al. 2016)。</p>
+<p>在工程系统中，隐私预算属于必须纳入持续管控的治理变量，而非停留在论文中的静态常数。训练轮次、超参数搜索次数、验证查询频次以及模型对外发布配额都会持续消耗累计预算。若研发团队仅在方案文档中标注目标 <span class="arithmatex">\(\varepsilon\)</span> 值，却缺乏机制在每次训练、评估和发布中自动记录并扣减预算，就无法在生产环境中落实差分隐私承诺。因此，预算记账、配额告警与耗尽熔断能力本身即是隐私系统的核心组成部分(Erlingsson et al. 2014; McMahan et al. 2018)。</p>
+<h3 id="3714">37.1.4 从“数据安全”到“训练安全”的范式转移<a class="headerlink" href="#3714" title="Permanent link">&para;</a></h3>
+<p>传统数据治理的安全关注点主要围绕静态存储与访问边界展开，例如谁访问了数据库、哪些字段被导出、哪些报表被分发。进入 AI 时代后，系统风险的重心随之迁移：组织不仅需要管控原始数据是否被直接读取，还必须审视数据如何编码为特征、梯度与参数如何跨域传输与聚合、调试日志是否留存敏感痕迹、模型输出是否存在过拟合泄露，以及外部查询者能否借助多次交互推断个体信息。</p>
+<p>这一变化意味着安全防护目标正从“守住数据库”延伸至“守住训练过程、协作边界与模型行为”。本章后续讨论的 FL、DP、MPC、HE 与 TEE 等技术路线，均服务于这一范式转移：当原始数据无法自由汇聚时，系统必须依托训练协议、安全聚合、可信执行边界与输出管控重建端到端的安全防线(Kairouz et al. 2021; Bagdasaryan et al. 2020)。图37-3展示了治理重心从数据安全向训练安全迁移的过程。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig03-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-3：从数据安全到训练安全的治理重心迁移图" src="../../images/part11/Wang-Chap37-Fig03-EN.svg" /></a>
+<em>图37-3：从数据安全到训练安全的治理重心迁移图</em></p>
+<hr />
+<h2 id="372">37.2 技术路线全景<a class="headerlink" href="#372" title="Permanent link">&para;</a></h2>
+<p>面向隐私保护计算与跨主体协作建模，学术界与工业界已逐步演化出五大主流技术路线。这些路线彼此并非排斥关系，而是在保护对象、安全假设、计算与通信开销以及适用阶段上各有侧重。工程选型的关键在于厘清每类技术具体保护什么、依赖何种信任前提、引入哪些系统代价，以及应当部署在架构的哪一环节(Yang et al. 2019; Kairouz et al. 2021)。图37-4以全景矩阵的形式给出了五类技术在保护对象与适用阶段上的整体分布。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig04-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-4：隐私增强技术全景矩阵图" src="../../images/part11/Wang-Chap37-Fig04-EN.svg" /></a>
+<em>图37-4：隐私增强技术全景矩阵图</em></p>
+<h3 id="3721">37.2.1 核心技术解析与对比<a class="headerlink" href="#3721" title="Permanent link">&para;</a></h3>
+<p>表37-1从核心原理、保护对象、适用阶段以及实现代价与主要瓶颈四个维度，对五类主流隐私增强技术进行了横向对比。</p>
+<p><em>表37-1：五类主流隐私增强技术对比</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">技术流派</th>
+<th style="text-align: left;">核心原理</th>
+<th style="text-align: left;">保护对象</th>
+<th style="text-align: left;">适用阶段</th>
+<th style="text-align: left;">实现代价与主要瓶颈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>联邦学习（FL）</strong></td>
+<td style="text-align: left;">数据保留在本地，各节点本地训练并仅交互梯度或参数更新。</td>
+<td style="text-align: left;">原始训练数据不直接出域。</td>
+<td style="text-align: left;">跨主体模型训练、微调</td>
+<td style="text-align: left;">通信开销大；存在梯度泄露与投毒风险；受非 IID 与节点异构影响。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>差分隐私（DP）</strong></td>
+<td style="text-align: left;">对数据、梯度或输出按敏感度边界注入校准噪声，掩盖个体贡献。</td>
+<td style="text-align: left;">个体是否参与训练或统计查询的不可区分性。</td>
+<td style="text-align: left;">训练、统计发布、联邦聚合</td>
+<td style="text-align: left;">精度受损；<span class="arithmatex">\((\varepsilon,\delta)\)</span> 预算会计复杂；超参数调优困难。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>安全多方计算（MPC）</strong></td>
+<td style="text-align: left;">通过秘密分享等密码协议，使多方在不暴露各自输入的前提下完成联合计算。</td>
+<td style="text-align: left;">参与方原始输入与计算中间结果。</td>
+<td style="text-align: left;">联合求交、联合统计、联合风控</td>
+<td style="text-align: left;">通信轮次多、时延高；依赖不共谋等安全假设；难以支撑大规模深度训练。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>同态加密（HE）</strong></td>
+<td style="text-align: left;">支持在密文上直接运算，解密后获得与明文计算一致（或可控误差内近似）的结果。</td>
+<td style="text-align: left;">计算与传输过程中的数据内容。</td>
+<td style="text-align: left;">安全聚合、密文统计、特定安全推理</td>
+<td style="text-align: left;">密文膨胀与算力开销极高；非线性算子需近似处理，支持算子受限。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>可信执行环境（TEE）</strong></td>
+<td style="text-align: left;">依托硬件隔离飞地与远程证明机制，在受保护内存中执行代码与处理数据。</td>
+<td style="text-align: left;">运行时内存中的敏感数据与关键计算逻辑。</td>
+<td style="text-align: left;">安全聚合、敏感推理、密钥管理</td>
+<td style="text-align: left;">依赖特定硬件与厂商信任根；存在侧信道风险；飞地内存与调试受限。</td>
+</tr>
+</tbody>
+</table>
+<p>从防护思路看，这五类技术可大致分为两类：FL、MPC 与 HE 侧重于“数据不出域或计算过程不见明文”；DP 与 TEE 则侧重于“即便存在外部观察或集中处理，也通过概率不可区分性或硬件隔离限制个体识别与运行时可见性”。两类思路的保护焦点不同，因此在工程实践中通常以组合方式协同使用。</p>
+<h3 id="3722">37.2.2 技术组合路线与场景选型原则<a class="headerlink" href="#3722" title="Permanent link">&para;</a></h3>
+<p>在复杂生产环境中，单一技术往往难以覆盖全部威胁模型，常见架构多采用组合路线。</p>
+<p>第一类典型组合是 <strong>FL + DP</strong>。联邦学习将原始数据限定在各参与方本地域内，差分隐私进一步约束上传参数更新或最终模型输出对单个样本（或单个参与方）的敏感度，适用于跨机构联合训练且需严格抑制成员推断风险的场景。第二类是 <strong>FL + HE</strong>（或基于秘密分享的安全聚合）。客户端在本地完成训练后，对模型更新进行加法同态加密再上传，中心聚合器可在密文态完成加权平均，从而降低中心侧直接窥探单个客户端明文梯度的风险。第三类是 <strong>TEE + FL</strong>，将中心聚合逻辑、密钥管理或异常检测置于具备远程证明能力的可信执行环境中，降低宿主操作系统或云平台运维人员接触训练中间态的可能性。第四类常见于金融联合风控与黑名单比对场景，即 <strong>MPC + 隐私集合求交（Private Set Intersection，PSI）</strong>，其目标在于安全完成跨机构集合求交、交集统计与规则评分，而非训练超大参数量模型(Bonawitz et al. 2017; Kairouz et al. 2021)。</p>
+<p>开展隐私技术选型时，建议按顺序明确三个前提问题。第一，<strong>保护对象是什么</strong>：原始数据位置、个体成员身份、运行时内存状态，还是联合计算结果本身。第二，<strong>对手与信任假设是什么</strong>：中心协调平台是否半诚实（Honest-but-Curious），合作机构之间是否存在恶意操纵或共谋风险，外部对手是否具备黑盒模型查询权限。第三，<strong>系统不可承受的代价是什么</strong>：模型精度下降幅度、在线推理时延上限、广域网带宽消耗，还是跨团队运维复杂度。只有先厘清上述边界，后续技术组合才具备工程依据。</p>
+<hr />
+<h3 id="3723-fl">37.2.3 联邦学习（FL）机制解析<a class="headerlink" href="#3723-fl" title="Permanent link">&para;</a></h3>
+<p>联邦学习的核心在于重新组织训练控制权与数据边界，而不仅仅是“将数据留在本地”。传统集中式训练将全部样本汇聚至统一计算集群，由单一训练方掌握完整数据与调度权；联邦训练则默认参与方的数据域彼此隔离，各节点的网络带宽、算力资源与信任等级各不相同。模型只能通过跨域同步参数更新或梯度来实现协同优化，同时将原始样本保留在各机构内部(McMahan et al. 2017; Yang et al. 2019)。</p>
+<h4 id="1">（1）基本训练循环<a class="headerlink" href="#1" title="Permanent link">&para;</a></h4>
+<p>典型的联邦学习采用按轮次迭代的（Round-Based）协作流程：首先，中心协调器将初始模型或当前轮次的全局模型参数下发给被选中的参与节点；随后，各节点利用本地私有数据执行若干步训练，计算本地参数更新或梯度；接着，节点将更新上传至聚合器；最后，聚合器通过加权平均或稳健聚合策略融合各方更新，生成新一轮全局模型并下发，进入下一轮迭代。</p>
+<p>这一迭代形式在表面上与数据中心内部的分布式训练相似，但二者的工程前提截然不同。分布式训练通常假设所有计算节点隶属同一组织、网络环境稳定高速，且数据可视为全局语料的均匀切分；联邦学习则面对相互独立的参与主体、有限的信任关系以及差异显著的本地数据分布。因此，联邦训练是一套受组织边界、通信瓶颈与合规政策共同约束的协作范式。图37-5展示了联邦学习从全局模型下发、本地训练到聚合更新的基本训练循环。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig05-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-5：联邦学习基本训练循环" src="../../images/part11/Wang-Chap37-Fig05-EN.svg" /></a>
+<em>图37-5：联邦学习基本训练循环</em></p>
+<h4 id="2fedavg">（2）FedAvg 与本地更新机制<a class="headerlink" href="#2fedavg" title="Permanent link">&para;</a></h4>
+<p>联邦学习中最具代表性的基础算法是联邦平均（Federated Averaging，FedAvg）。在每一轮通信中，各参与客户端在本地执行多步随机梯度下降，再将更新后的参数（或参数增量）上传至中心端；中心端通常按各参与方的本地样本量占比进行加权平均，生成新的全局模型。FedAvg 实现简洁、通信轮次相对较少，在数据分布差异可控的中等复杂度任务中通常表现出良好的收敛性(McMahan et al. 2017)。</p>
+<p>与此同时，FedAvg 也凸显了联邦优化中的核心权衡：若每轮本地训练步数过少，全局通信轮次会急剧增加，带宽与同步等待开销居高不下；若本地训练轮数（Epoch）过多，各客户端模型会向各自局部数据分布过度偏移，导致聚合后全局模型性能下降，即<strong>客户端漂移（Client Drift）</strong>。工程实践中需要综合调节本地训练步数、每轮客户端参与比例、学习率衰减策略以及正则化或校正项（如近端约束），以平衡通信效率与收敛稳定性。</p>
+<h4 id="3-iid">（3）非 IID 数据问题<a class="headerlink" href="#3-iid" title="Permanent link">&para;</a></h4>
+<p>在真实联邦环境中，各参与方的数据通常呈非独立同分布（Non-Independent and Identically Distributed，非 IID）特征。不同机构在服务人群结构、采集设备型号、地域分布、标注口径与样本规模上存在天然差异，具体表现为标签分布偏移、特征分布偏移以及数据量严重不均衡。这类异构性会导致全局模型收敛变慢、样本量大的头部节点主导优化方向、中小机构收益有限，甚至出现全局平均指标尚可但关键参与方本地效果欠佳的现象(Zhao et al. 2018; Li et al. 2020)。</p>
+<p>非 IID 异构性表明，联邦学习面临的难题根植于跨机构的业务现实，往往比单纯的优化算法更为棘手。在医疗、金融与政务场景中，如何兼顾全局泛化能力与各参与方的本地适配效果（例如引入个性化联邦学习或分层微调），常常直接决定协作能否持续推进。</p>
+<h4 id="4">（4）联邦学习的隐私边界<a class="headerlink" href="#4" title="Permanent link">&para;</a></h4>
+<p>联邦学习提供的基本保障是“原始训练数据原则上不出本地域”，但这并不意味着绝对的隐私安全。在训练过程中上传的梯度、参数更新、评估指标或运行日志仍可能携带本地样本的统计乃至个体特征，攻击者可据此实施梯度反演或成员推断。因此，联邦学习更适合作为跨主体协作的架构基座，而非独立的完整隐私方案。只要系统仍需跨域交换可分析信号，就必须根据威胁模型进一步配套安全聚合、差分隐私、鲁棒聚合与全链路审计机制(Bonawitz et al. 2017; Geiping et al. 2020)。</p>
+<hr />
+<h3 id="3724-dp">37.2.4 差分隐私（DP）机制解析<a class="headerlink" href="#3724-dp" title="Permanent link">&para;</a></h3>
+<p>差分隐私的理论出发点，在于限制单个样本（或单个用户）的加入或移除对算法输出分布的影响，而非简单地遮蔽或加密字段。在满足 <span class="arithmatex">\((\varepsilon, \delta)\)</span>-差分隐私约束的前提下，即便攻击者拥有广泛的外部背景知识，也难以仅凭模型参数、统计结果或查询输出高置信度地判断特定个体是否参与了训练(Dwork 2011)。</p>
+<h4 id="1dp">（1）DP 的保护对象<a class="headerlink" href="#1dp" title="Permanent link">&para;</a></h4>
+<p>差分隐私保护的核心属性是<strong>个体贡献的不可区分性</strong>。它并不承诺掩盖数据集的宏观统计规律，也不意味着系统泄露风险降为零，而是给出严格的概率上界：对于仅相差一条记录（样本级 DP）或相差一个用户全部数据（用户级 DP）的两个相邻数据集，算法产生同一输出结果的概率比值受 <span class="arithmatex">\(\varepsilon\)</span> 与 <span class="arithmatex">\(\delta\)</span> 约束。这种机制对成员推断风险具有针对性的抑制作用。需要特别区分的是，在跨机构或跨设备联邦学习中，若同一用户拥有多条记录，仅做样本级 DP 难以覆盖用户整体参与痕迹，往往需要采用以单个客户端更新为单位的用户级差分隐私(McMahan et al. 2018)。</p>
+<h4 id="2">（2）本地差分隐私与中心差分隐私<a class="headerlink" href="#2" title="Permanent link">&para;</a></h4>
+<p>按噪声注入位置划分，差分隐私主要包括本地差分隐私（Local Differential Privacy，Local DP）与中心差分隐私（Central Differential Privacy，Central DP）。Local DP 要求每个用户或客户端在数据或更新离开本地前自行加噪，无需信任中心服务器，信任假设最弱；但由于各端独立加噪，累计噪声方差较大，对模型精度或统计准确性的影响通常更明显。Central DP 则由受信任的中心聚合方在汇总多方数据后再统一加噪，在相同隐私预算下往往能够保留更高的模型效用，但其前提是参与方信任中心侧能严格执行预算记账与噪声注入，或配合安全聚合与可信执行环境进一步压缩中心侧可见面(Erlingsson et al. 2014; Abadi et al. 2016)。</p>
+<p>在联邦系统中，两种模式各有适用空间：若参与方对中心聚合平台缺乏信任，且样本规模足够庞大以吸收噪声，可优先评估 Local DP 或洗牌模型（Shuffle DP）；若中心侧具备完备的治理审计机制、安全聚合或 TEE 硬件保护，Central DP 往往能提供更具实用价值的精度—隐私折中。</p>
+<h4 id="3-dp-sgd">（3）训练中的 DP-SGD 机制<a class="headerlink" href="#3-dp-sgd" title="Permanent link">&para;</a></h4>
+<p>在深度学习训练中，差分隐私最经典的工程实现是差分隐私随机梯度下降（Differentially Private Stochastic Gradient Descent，DP-SGD）。如图37-6所示，其核心流程包含三个紧密衔接的步骤：第一，计算批内单样本梯度（或在用户级联邦 DP 中计算单客户端参数增量），并按预先设定的 <span class="arithmatex">\(\ell_2\)</span> 范数阈值 <span class="arithmatex">\(C\)</span> 进行梯度裁剪，将单个样本或客户端对本轮更新的最大敏感度限定在可控上界内；第二，对裁剪后的聚合梯度注入按噪声乘数 <span class="arithmatex">\(\sigma\)</span> 与裁剪阈值 <span class="arithmatex">\(C\)</span> 标定的高斯噪声 <span class="arithmatex">\(\mathcal{N}(0, \sigma^2 C^2 I)\)</span>，以随机扰动掩盖个体贡献；第三，利用矩会计（Moments Accountant）或 Rényi 差分隐私会计机制，结合子采样率与迭代轮次持续追踪累计消耗的 <span class="arithmatex">\((\varepsilon, \delta)\)</span> 隐私预算。</p>
+<p>这一流程揭示了 DP-SGD 的工程要义：先通过裁剪确立个体影响的严格上界，再在确定敏感度基础上施加校准噪声，从而使隐私风险具备可计算、可审计的数学解释，而非盲目向梯度中叠加随机扰动(Abadi et al. 2016; McMahan et al. 2018)。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig06-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-6：DP-SGD 训练流程示意图" src="../../images/part11/Wang-Chap37-Fig06-EN.svg" /></a>
+<em>图37-6：DP-SGD 训练流程示意图</em></p>
+<h4 id="4dp">（4）DP 参数调优的工程难点<a class="headerlink" href="#4dp" title="Permanent link">&para;</a></h4>
+<p>工程实践中使用差分隐私的主要困难，在于同时兼顾模型效用、隐私预算与训练稳定性。裁剪阈值 <span class="arithmatex">\(C\)</span> 过小会引入严重偏差，过大又会迫使噪声尺度同比放大；批大小、噪声乘数 <span class="arithmatex">\(\sigma\)</span>、学习率与训练轮次之间高度耦合。许多在理论上满足严格 <span class="arithmatex">\((\varepsilon, \delta)\)</span> 上界的参数配置，在实际业务数据上会导致模型性能大幅退化；相反，若为了保住业务指标而将 <span class="arithmatex">\(\varepsilon\)</span> 放宽至过高水平，虽在形式上启用了 DP，实际防护意义却可能大打折扣。此外，反复调参本身也会消耗额外隐私预算。因此，DP 项目在工程推进中常见瓶颈往往并非算法不可实现，而是业务侧难以接受强隐私预算下的精度折损。</p>
+<hr />
+<h3 id="3725-mpc">37.2.5 安全多方计算（MPC）机制解析<a class="headerlink" href="#3725-mpc" title="Permanent link">&para;</a></h3>
+<p>安全多方计算面向输入明确、计算逻辑清晰、参与方数量相对有限的跨主体协作任务，典型应用包括隐私集合求交、跨机构联合统计与联合风控评分。其核心目标在于：多个互不完全信任的参与方在不向他方泄露自身原始输入的前提下，通过交互式密码协议协同计算出约定函数的输出，且各方除自身输入与允许可见的计算结果外，无法推断其余输入信息(Mohassel and Zhang 2017; Yang et al. 2019)。</p>
+<h4 id="1_1">（1）秘密分享的基本原理<a class="headerlink" href="#1_1" title="Permanent link">&para;</a></h4>
+<p>以秘密分享（Secret Sharing，如加法秘密分享或 Shamir 门限秘密分享）为例，MPC 的基本思想是将参与方的原始数值拆分为若干随机分片并分发至不同节点。任何少于门限数量的单一分片在信息论意义上均不泄露原始数值，各方仅对本地持有的分片执行协议约定的加、乘等基本运算并交换必要的中间掩码信息，最终在结果重构阶段还原目标输出。需要明确的是，MPC 的安全保证高度依赖预设的<strong>对手模型与不共谋假设</strong>（例如区分仅按协议执行但试图窥探信息的半诚实模型，与可能篡改消息的恶意模型；以及多数诚实或不共谋前提）——若参与计算的所有方合谋汇总分片，输入隐私仍将被破坏。</p>
+<h4 id="2mpc">（2）MPC 的适用场景与局限<a class="headerlink" href="#2mpc" title="Permanent link">&para;</a></h4>
+<p>MPC 尤为契合隐私集合求交（PSI）、黑名单比对、跨机构聚合统计以及线性模型、逻辑回归或规则树等结构规整的联合建模任务。在这些任务中，计算图规模有限，参与方更重视输入保密性与结果精确性。相比之下，MPC 难以直接胜任超大参数量深度神经网络的端到端训练，也不适用于高并发、毫秒级低时延或节点规模庞大的在线服务场景。制约因素主要来自工程代价：复杂非线性运算（如比较、除法与激活函数）往往需要多轮广域网通信交互与大量密码学辅助开销，通信轮次与带宽消耗会迅速拉低系统吞吐。</p>
+<hr />
+<h3 id="3726-he">37.2.6 同态加密（HE）机制解析<a class="headerlink" href="#3726-he" title="Permanent link">&para;</a></h3>
+<p>同态加密的核心特性在于支持“密文态直接计算”：数据经加密后交由计算方处理，计算方无需解密即可在密文空间执行特定代数运算，最终由持有私钥的一方解密，得到与明文计算一致（或在如 CKKS 等近似同态方案中处于可控数值误差范围内）的结果。由于计算节点全程不接触明文，HE 在数据外包计算与不信任中心端的场景下具备清晰的密码学保障(Gilad-Bachrach et al. 2016)。</p>
+<h4 id="1he">（1）HE 的保护优势与适用条件<a class="headerlink" href="#1he" title="Permanent link">&para;</a></h4>
+<p>按支持的运算能力与电路深度划分，工程中的同态加密通常分为三层：<strong>部分同态加密（Partially Homomorphic Encryption，PHE）</strong>（如仅支持加法同态的 Paillier 方案）、<strong>分层/有限次同态加密（Leveled / Somewhat Homomorphic Encryption）</strong>（如支持有限深度加法与乘法的 BGV、BFV、CKKS 等方案）以及<strong>全同态加密（Fully Homomorphic Encryption，FHE）</strong>。当敏感数据必须交由不完全可信的第三方云平台或中心聚合节点处理、且业务严禁暴露明文时，HE 能够将“依赖计算方自律”转化为“计算方无法读取明文”。例如，联邦学习中的密文加权聚合常可借助较轻量的加法同态加密实现，而跨云敏感特征推理或密文统计查询则可结合分层同态方案。</p>
+<h4 id="2he">（2）HE 的计算开销与工程限制<a class="headerlink" href="#2he" title="Permanent link">&para;</a></h4>
+<p>HE 走向大规模应用的瓶颈集中在三类代价：一是密文体积相较明文存在数倍乃至数个数量级的膨胀，明显增加跨网络传输带宽占用；二是密文乘法耗费大量算力且会引起密文噪声持续累积，一旦超出乘法深度上限，必须执行代价高昂的自举（Bootstrapping）刷新噪声；三是深度神经网络中广泛使用的 ReLU、Softmax、比较与分支控制流等非线性操作无法直接在标准代数同态中执行，往往需要通过低阶多项式近似替代，从而额外引入精度损失与实现复杂度。因此，工程实践中通常将 HE 限定于安全聚合、密文线性层计算或小规模敏感推理等关键环节，而非用于替代整条大型深度模型训练流水线。</p>
+<hr />
+<h3 id="3727-tee">37.2.7 可信执行环境（TEE）机制解析<a class="headerlink" href="#3727-tee" title="Permanent link">&para;</a></h3>
+<p>可信执行环境采用基于硬件隔离的防护路径：通过处理器或专用安全芯片提供的受保护执行空间（通常称为可信飞地，Enclave）及硬件级内存加密机制，使敏感代码与明文数据在受隔离的运行时环境中执行。即使宿主机操作系统、虚拟化管理层或云平台管理员具备高系统权限，也无法直接读取飞地内部的明文内存状态。同时，借助<strong>远程证明（Remote Attestation）</strong>机制，参与协作的外部机构可以在上传密钥或敏感模型更新前，以密码学方式验证目标飞地确系运行在合法硬件平台之上且加载了预期哈希度量的代码镜像(Tramèr and Boneh 2019)。</p>
+<h4 id="1tee">（1）TEE 的工程价值<a class="headerlink" href="#1tee" title="Permanent link">&para;</a></h4>
+<p>TEE 特别适合保护分布式隐私架构中的关键集中节点，例如联邦训练的中心聚合服务、跨机构密钥管理服务、隐私预算记账服务以及对时延要求较高的高敏感在线推理服务。相较纯密码学方案（MPC 或 FHE），TEE 在飞地内部直接执行明文算子，计算吞吐与延迟更接近常规明文执行，能够为“不得不集中执行且性能敏感”的关键逻辑提供实用的硬件隔离层。</p>
+<h4 id="2tee">（2）TEE 的安全风险与工程限制<a class="headerlink" href="#2tee" title="Permanent link">&para;</a></h4>
+<p>TEE 并非万能的安全方案，其工程边界与潜在风险同样突出。首先，TEE 依赖硬件厂商构建的信任根，硬件本身可能存在供应链信任争议、微架构实现缺陷或缓存、时序、功耗等侧信道攻击风险，需要持续跟进微码更新与抗侧信道编程规范。其次，飞地往往受限于受保护内存容量、跨界上下文切换开销以及对异构加速器（如 GPU 机密计算）的平台兼容性要求，且密文态运行时缺乏常规可观测性，会提高排障与运维成本。因此，工程上通常将 TEE 用于核心聚合节点或密钥模块的定向硬化，配合远程证明与最小化可信计算基（Trusted Computing Base，TCB）设计，而非将整套复杂业务系统整体迁入可信飞地。</p>
+<hr />
+<h2 id="373">37.3 选型与系统代价评估<a class="headerlink" href="#373" title="Permanent link">&para;</a></h2>
+<p>引入隐私增强技术，是以额外的计算开销、通信带宽、工程复杂度与跨团队协作成本，换取更小的敏感信息暴露面与更高的合规审查可通过性。架构师必须在立项评审阶段将上述代价显式量化，避免将隐私方案包装为“零成本安全升级”。在许多实际项目中，隐私计算方案受阻往往并非理论错误，而是前期未向业务与平台团队充分披露所需的算力投入、响应时延增量、网络带宽需求以及后续运维成本(Kairouz et al. 2021)。</p>
+<h3 id="3731">37.3.1 精度损失、时延增加与通信开销<a class="headerlink" href="#3731" title="Permanent link">&para;</a></h3>
+<p>首先是<strong>精度损失</strong>。模型指标下降可能源于差分隐私噪声注入、MPC/HE 对非线性算子的多项式近似、联邦场景下的非 IID 数据偏移，以及受通信预算制约导致的训练轮次不足。对业务决策者而言，最核心的关切通常是“关键业务指标会下降多少”而非抽象的隐私参数。因此，隐私工程评估必须建立隐私参数与业务指标之间的映射曲线，以业务可理解的方式说明模型效用（Utility）的变化范围。</p>
+<p>其次是<strong>时延增加</strong>。MPC 的多轮交互通信与 HE 的密文计算会大幅拉长单次执行时间；联邦学习则常受跨机构网络抖动、同步等待、慢节点拖尾（Straggler）与掉线重试机制拖累。对于要求毫秒级响应的在线推理服务，重型密码学方案往往不具备直接上线条件，需要通过离线预计算、混合明密文切分或硬件加速重新设计路径。</p>
+<p>第三是<strong>通信开销</strong>。在参数规模达到数亿乃至数百亿的大模型场景下，每轮全量梯度或参数同步的数据量极为庞大；若叠加同态加密密文膨胀或安全聚合协议交互，跨机构广域网带宽常会最先成为系统瓶颈。许多联邦项目在初期误以为收敛慢源于算法本身，排查后往往发现主要瓶颈在于网络传输与同步阻塞。</p>
+<h3 id="3732">37.3.2 制度治理与技术治理的适用边界<a class="headerlink" href="#3732" title="Permanent link">&para;</a></h3>
+<p>并非所有数据项目都需要部署重型隐私计算技术，架构选型应当与第36章建立的数据分类分级框架保持一致。对于 <strong>L1（C1）低敏感数据</strong>，通常优先采用制度与基础访问控制治理，依托基于角色的访问控制（Role-Based Access Control，RBAC）、常规脱敏、审计日志与审批流程即可满足大部分管理要求；对于 <strong>L2（C2）中敏感数据</strong>，可在隔离计算环境中叠加字段白名单、用途约束与轻量级联邦统计分析；当业务触及 <strong>L3（C3）高敏感数据</strong>、跨主体联合建模、跨境数据协作或外部机构联合训练时，仅靠口头承诺或制度条款难以约束物理暴露面，此时需结合适用法域的法规与机构法务评估，将“原始数据不出域”上升为系统级技术边界，并按需引入 FL、DP、MPC、HE 或 TEE。</p>
+<p>这一分级决策逻辑与 P09 隐私保护数据流水线的定位高度一致。P09 负责通过分类分级、权限管控、脱敏处理、高危记录隔离、审计留痕与事故复盘建立训练前的数据治理防线，在数据进入建模链路之前先消除明显违规风险；本章讨论的联邦学习与隐私增强技术并非替代 P09，而是在前置治理完成后，继续向跨主体训练、聚合与模型推理阶段延伸防护边界。</p>
+<h3 id="3733">37.3.3 通信优化策略<a class="headerlink" href="#3733" title="Permanent link">&para;</a></h3>
+<p>通信效率直接决定联邦学习系统能否在真实广域网环境中稳定运行。若每轮迭代均需在多个机构间同步海量全精度参数，并强制等待所有节点完成同步，系统往往会因传输耗时与掉线率失去工程可行性。</p>
+<p>第一类常用策略是<strong>梯度压缩</strong>，包括仅上传绝对值最大的 Top-k 重要梯度、采用低比特量化或对参数增量执行稀疏化与低秩分解。此类策略的目标是在可接受的精度折损范围内大幅缩减单轮传输字节数。第二类策略是<strong>降低同步频率</strong>，即增加各参与方的本地训练步数，以更多本地算力换取更少的跨机构全局同步轮次；但如前所述，本地步数增加会加剧客户端漂移，需配合近端正则化或方差缩减等稳健聚合策略。第三类策略是<strong>异步或半同步联邦</strong>，允许不同算力与网络条件的节点按各自节奏提交更新，有效缓解慢节点拖尾问题，但其代价是过时梯度（Stale Gradient）会使全局收敛分析与隐私预算记账更为复杂。图37-7对联邦训练中的通信成本进行了分解，直观呈现了上述优化策略的着力点。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig07-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-7：联邦训练中的通信成本分解图" src="../../images/part11/Wang-Chap37-Fig07-EN.svg" /></a>
+<em>图37-7：联邦训练中的通信成本分解图</em></p>
+<h3 id="3734">37.3.4 精度优化策略<a class="headerlink" href="#3734" title="Permanent link">&para;</a></h3>
+<p>在引入差分隐私或其他隐私约束后，工程团队通常需要配套精度补偿措施。实践中最直接有效的手段之一，是依托公开合规语料训练的更强预训练基础模型，在隐私约束下仅对下游任务执行轻量级微调。基础模型表征能力越强，往往越能在有限的 <span class="arithmatex">\((\varepsilon, \delta)\)</span> 隐私预算与稀缺标注样本下维持可接受的下游性能。</p>
+<p>另一类重要策略是精细化处理参与方之间的非 IID 差异，例如按机构类型、人群分布或任务子域实施分层聚类训练与个性化适配，而非强制所有异构节点共享完全一致的单一输出头。对于 DP-SGD 场景，还需围绕裁剪阈值 <span class="arithmatex">\(C\)</span>、批大小、噪声乘数 <span class="arithmatex">\(\sigma\)</span>、训练轮次与自适应优化器开展系统调优。与常规模型训练相比，隐私约束下的调参更为复杂，研发团队需要同步监控训练损失、验证集指标、累计预算消耗曲线以及隐私攻击验证结果（同时注意将超参数选择过程纳入整体预算考量）。</p>
+<h3 id="3735">37.3.5 系统复杂度与运维代价<a class="headerlink" href="#3735" title="Permanent link">&para;</a></h3>
+<p>隐私增强技术引入的不仅是算力与网络开销，还包括跨机构密钥轮换与托管难度、节点故障恢复复杂度、密文与飞地环境下的调试不可见性、审计日志合规要求，以及法务、安全、算法与基础设施团队之间的持续协同成本。许多隐私计算系统在上线后难以持续维护，根源在于运维与排障链路断裂：当聚合器运行在 TEE 内部时，开发人员无法像常规服务那样直接观测中间变量；当计算过程采用 HE 时，数值溢出或精度漂移的定位极为困难；当启用 DP 后模型效果下降时，团队也难以迅速区分根因是预算过紧、裁剪阈值设置不当，还是某参与方本地样本发生分布漂移。</p>
+<p>因此，隐私架构评审不能只核算 CPU、GPU 与带宽资源，还必须将组织可维护性与排障能力纳入评估维度。具备长期生产可行性的方案，往往并非算法上最复杂的方案，而是在隐私边界、模型效用、硬件成本与团队运维能力之间取得平衡的方案。</p>
+<hr />
+<h2 id="374">37.4 实施模式、验证与上线治理<a class="headerlink" href="#374" title="Permanent link">&para;</a></h2>
+<h3 id="3741-horizontal-fl">37.4.1 横向联邦（Horizontal FL）<a class="headerlink" href="#3741-horizontal-fl" title="Permanent link">&para;</a></h3>
+<p>横向联邦适用于各参与方特征空间基本一致、但覆盖用户群体互不重叠（或重叠极少）的协作场景。例如，不同地区的两家商业银行拥有结构相似的客户金融属性字段，却服务于各自区域的客户群体；分布在不同城市的医院采集相似结构的电子病历字段，但接诊患者互不重合。从数据矩阵视角看，各方的“列”（特征）高度一致而“行”（样本）互补，联合训练的主要目标在于扩充有效样本规模、缓解单一机构样本不足与长尾覆盖不够的问题(Yang et al. 2019)。</p>
+<p>横向联邦架构清晰、工程部署相对直接，但并不自动保证全局模型优于各机构本地模型。若参与方之间的用户结构、正负样本比例或标注标准存在显著偏差，仍需结合数据校验、加权策略与个性化微调加以调节。</p>
+<h3 id="3742-vertical-fl">37.4.2 纵向联邦（Vertical FL）<a class="headerlink" href="#3742-vertical-fl" title="Permanent link">&para;</a></h3>
+<p>纵向联邦适用于各参与方拥有较大比例的共同用户群体、但各自掌握不同维度特征的场景。例如，商业银行持有用户的信贷与资产特征，合作电商平台持有用户的消费频次与品类偏好特征，双方希望在不直接交换原始特征字段的前提下联合训练信用风险评估模型。此时协作的核心在于不同参与方之间的特征互补，而非单纯增加样本行数(Yang et al. 2019)。</p>
+<p>纵向联邦的工程实现难度通常高于横向联邦：训练启动前需先借助隐私集合求交（PSI）完成跨机构样本对齐与加密标识匹配，避免暴露未交集用户；训练与推理阶段则涉及分布式前向中间表示（如切分网络嵌入）与反向梯度的跨机构联动。若再叠加差分隐私或密文保护以防范中间表示泄露，系统通信量与工程复杂度将进一步上升。图37-8对横向联邦与纵向联邦在数据切分方式上的差异进行了对比。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig08-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-8：横向联邦与纵向联邦对比示意图" src="../../images/part11/Wang-Chap37-Fig08-EN.svg" /></a>
+<em>图37-8：横向联邦与纵向联邦对比示意图</em></p>
+<h3 id="3743-federated-fine-tuning">37.4.3 联邦微调（Federated Fine-Tuning）<a class="headerlink" href="#3743-federated-fine-tuning" title="Permanent link">&para;</a></h3>
+<p>在大模型时代，跨机构协作越来越多地采用联邦微调，而非从零开始的全参数联邦训练。其工程动因十分明确：全参数联邦训练的通信带宽消耗巨大、本地显存与算力门槛极高，且庞大的更新参数维度也扩大了潜在隐私暴露面。联邦微调通常结合参数高效微调（Parameter-Efficient Fine-Tuning，PEFT）技术，例如低秩适配（Low-Rank Adaptation，LoRA）、适配器（Adapter）或前缀微调（Prefix Tuning），在冻结预训练基础模型权重的前提下，仅在各机构间同步体量极小的适配层参数更新(Hu et al. 2022; Kuang et al. 2024)。</p>
+<p>这一模式带来了两方面直接收益：第一，单轮通信负载明显缩减，使多机构广域网协作具备现实可行性；第二，各机构只需共享少量适配参数更新，在保留基础模型与私有语料控制权的同时降低了同步成本。需要提醒的是，参数量缩小并不意味着适配层梯度天然免疫反演或成员推断攻击，在高敏感场景下仍需结合差分隐私与安全聚合加以防护。尽管如此，联邦微调仍有望成为跨机构大模型协作的主流工程形态之一。</p>
+<h3 id="3744-secure-aggregation">37.4.4 安全聚合（Secure Aggregation）<a class="headerlink" href="#3744-secure-aggregation" title="Permanent link">&para;</a></h3>
+<p>构建联邦训练系统时必须正面回答一个关键问题：中心聚合器能否直接查看单个客户端上传的参数更新？若聚合器能够明文读取每个参与方的单轮更新，联邦学习虽阻止了原始数据出域，却仍向中心端暴露了梯度反演与属性推断攻击面。<strong>安全聚合（Secure Aggregation，SecAgg）</strong>的目标，正是通过密码学协议确保中心聚合器只能获取多方更新求和（或加权平均）后的汇总结果，而无法获知任何单一客户端的原始更新(Bonawitz et al. 2017)。</p>
+<p>在经典安全聚合协议（如 Bonawitz 等人提出的双掩码方案）中，参与客户端两两协商随机掩码并结合门限秘密分享，使各客户端的掩码在服务端求和时相互抵消；即便部分客户端在训练中途掉线，只要在线节点数满足预设门限，协议仍可恢复汇总结果而不泄露单个更新。实践中常有人将联邦学习与安全聚合混为一谈，实际上联邦学习仅规定了分布式协作范式，安全聚合属于需显式集成的密码学安全模块。同时必须注意安全聚合的适用边界：它主要防御半诚实中心端对单个客户端更新的窥探，但<strong>不能阻止从聚合后的全局模型发起成员推断，也无法单独拦截恶意客户端在加密更新中夹带的模型投毒</strong>。</p>
+<h3 id="3745">37.4.5 上线治理与灰度策略<a class="headerlink" href="#3745" title="Permanent link">&para;</a></h3>
+<p>隐私增强系统同样必须纳入严格的灰度发布、回滚与异常熔断机制。隐私组件并非静默运行的后台开关，而是会直接影响模型收敛效果、在线响应时延与跨机构协作稳定性。在联邦或隐私增强系统上线前，工程团队应预先设定小范围机构灰度范围、累计隐私预算熔断阈值、参数更新频率与幅度上限、数据域变更审批门禁、异常训练自动中止条件以及合作机构临时退出或解约机制。</p>
+<p>这类变更管理流程看似繁琐，实则将隐私风险转化为可执行、可追踪的系统运行约束。对医疗、金融等强监管行业而言，系统上线后的高危隐患往往来自治理缺位——不清楚何时应触发停机、哪些角色有权修改隐私参数，以及发生异常后如何还原操作轨迹。</p>
+<hr />
+<h2 id="375">37.5 联邦学习中的攻击与防御<a class="headerlink" href="#375" title="Permanent link">&para;</a></h2>
+<p>讨论隐私保护技术时必须同步剖析攻击面，否则容易形成“原始数据未出域即等同于安全”的误判。与集中式训练相比，联邦学习并未消除安全威胁，而是改变了攻击路径。攻击者无需直接攻破参与方数据库，即可通过截获或观察梯度、伪装合法客户端参与训练、上传恶意构造的更新，或对已发布模型进行黑盒查询来实施攻击(Shokri et al. 2017; Bagdasaryan et al. 2020; Geiping et al. 2020)。</p>
+<h3 id="3751-membership-inference">37.5.1 成员推断攻击（Membership Inference）<a class="headerlink" href="#3751-membership-inference" title="Permanent link">&para;</a></h3>
+<p>成员推断攻击旨在判断某条特定样本（或某个个体）是否曾出现在模型的训练集中。在医疗诊断、个人征信等敏感领域，仅确认“某患者曾进入某罕见病或精神疾病训练集”这一事实本身，即便未获取完整病历内容，也已构成严重的隐私泄露与合规风险。</p>
+<p>联邦学习机制本身无法自动消除成员推断风险。由于模型往往对训练集样本表现出更低的损失值、更高的预测置信度或特定的输出分布特征，具备黑盒查询能力或参与多轮训练观察的攻击者，仍可利用这些统计差异推断目标样本是否参与过训练(Shokri et al. 2017)。</p>
+<h3 id="3752-gradient-inversion">37.5.2 梯度反演攻击（Gradient Inversion）<a class="headerlink" href="#3752-gradient-inversion" title="Permanent link">&para;</a></h3>
+<p>梯度反演攻击揭示了联邦学习中的另一类关键隐患：即便原始样本始终留在本地，参与方上传的梯度或参数增量仍可能保留足以重构原始训练样本的结构信息。攻击者通过初始化虚拟输入并反复优化，使虚拟输入产生的梯度逼近截获的真实梯度，在图像任务中可能还原出清晰的目标轮廓与细节，在文本任务中则可能恢复出关键词、句式乃至部分敏感短语(Zhu et al. 2019; Geiping et al. 2020)。</p>
+<p>需要指出的是，梯度反演的成功率受训练配置影响较大：当本地批大小极小、每轮仅执行单步梯度更新或模型浅层直接暴露输入特征时，重构风险尤为突出；增大本地批大小、执行多步本地更新、施加梯度裁剪并叠加安全聚合与差分隐私，可大幅提高反演难度，但仍不能假定明文梯度完全不存在信息泄露。这一攻击面清晰地说明：“原始数据未上传”并不等同于“敏感信息未外泄”。图37-9展示了梯度反演攻击如何利用上传梯度迭代重构原始训练样本。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig09-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-9：梯度反演攻击示意图" src="../../images/part11/Wang-Chap37-Fig09-EN.svg" /></a>
+<em>图37-9：梯度反演攻击示意图</em></p>
+<h3 id="3753">37.5.3 模型投毒与后门攻击<a class="headerlink" href="#3753" title="Permanent link">&para;</a></h3>
+<p>在跨主体联邦训练中，恶意对手的目标可能转向破坏模型完整性，而非窃取隐私数据。被攻陷或怀有恶意的参与方可通过上传精心伪造的模型更新污染全局模型：若攻击意图是拉低全局模型的整体预测精度或阻碍收敛，称为<strong>非定向模型投毒（Untargeted Model Poisoning）</strong>；若攻击意图是保持模型在常规样本上的正常表现，仅在输入包含特定隐蔽触发器时诱导模型输出预设错误结论，则称为<strong>后门攻击（Backdoor Attack）</strong>(Bagdasaryan et al. 2020)。</p>
+<p>由于联邦架构天然面向多方开放协作，中心平台难以直接审计各参与方的本地原始样本与训练过程，恶意更新的隐蔽性往往更高。在医疗辅助诊断、金融反欺诈审批与公共服务决策系统中，即便未发生原始数据泄露，模型决策逻辑遭到系统性篡改同样属于重大安全事故。</p>
+<h3 id="3754">37.5.4 防御机制<a class="headerlink" href="#3754" title="Permanent link">&para;</a></h3>
+<p>针对联邦环境中的复合威胁，防御体系需从三个层面协同构建。第一层是<strong>隐私防御</strong>，通过梯度裁剪、差分隐私与安全聚合削弱单个样本与单个客户端更新的可分析性；第二层是<strong>拜占庭鲁棒聚合（Byzantine-Robust Aggregation）</strong>，采用坐标中位数（Coordinate-wise Median）、截断均值（Trimmed Mean）或 Krum 等稳健聚合算法，在恶意客户端比例受控的前提下抑制极端异常更新对全局模型的扭曲；第三层是<strong>运行期异常检测</strong>，对客户端更新范数、方向余弦相似度、验证损失突变及跨轮分布偏移进行持续监控与拦截(Abadi et al. 2016; Bonawitz et al. 2017; Blanchard et al. 2017)。</p>
+<p>在架构设计中需要特别注意两项现实约束。其一，上述三类防御并非替代关系，差分隐私侧重防推断与重构，鲁棒聚合侧重抗投毒，异常检测侧重运行期审计与拦截，通常需要组合配置。其二，隐私防御与鲁棒聚合之间存在一定的工程张力：一方面，安全聚合会向中心端隐藏单个客户端更新，导致常规依赖单客户端明文梯度的异常检测或 Krum 等鲁棒聚合无法直接在服务端运行，工程上往往需要结合客户端范数零知识证明、TEE 受保护聚合或安全多方鲁棒聚合协议加以协调；另一方面，在高度非 IID 的跨机构场景中，鲁棒聚合可能将样本特征独特的合法少数派机构误判为恶意节点，因而必须结合验证集评测与机构信誉治理审慎校准阈值。</p>
+<h3 id="3755">37.5.5 攻防验证为何必须纳入上线标准<a class="headerlink" href="#3755" title="Permanent link">&para;</a></h3>
+<p>若一套隐私增强系统在上线前从未执行成员推断评估、梯度反演测试与投毒鲁棒性测试，那么仅凭“架构中引入了联邦学习或差分隐私”这一声明，不足以证明隐私与安全风险已得到有效控制。工程意义上的隐私合规检验，重点在于实证评估系统在既定数据分布、模型结构与攻击者假设下，真实可攻击面是否降至可接受区间，而非停留在设计文档中罗列技术名词。</p>
+<p>许多组织在隐私工程实践中容易出现重方案宣称、轻攻防实测的倾向：架构文档详述了所选协议与算法，却缺乏针对目标业务场景的红蓝对抗验证报告。因此，本章强调的上线治理要求将自动化攻防评测前置为发布门禁，将实测攻击指标纳入审批放行依据，避免待风险暴露后再被动补救。</p>
+<hr />
+<h2 id="376">37.6 联邦系统架构设计<a class="headerlink" href="#376" title="Permanent link">&para;</a></h2>
+<p>明确技术原理与攻防边界后，讨论需进一步落脚于系统工程设计。联邦隐私方案能否在生产环境中稳定运行，取决于模块边界是否清晰、数据流与控制流是否分离、版本与预算记录是否完备，以及故障与合作方变更是否具备明确的处置机制。从工程视角看，联邦学习是一套跨组织的分布式协作系统，而非孤立的训练脚本(Kairouz et al. 2021; Kuang et al. 2024)。</p>
+<h3 id="3761">37.6.1 联邦系统的核心组件<a class="headerlink" href="#3761" title="Permanent link">&para;</a></h3>
+<p>一个完整的生产级联邦训练系统通常划分为五类职责清晰的组件：</p>
+<ul>
+<li><strong>协调与编排器（Coordinator / Orchestrator）</strong>：负责训练轮次调度、参与机构注册与状态管理、任务编排、超时重试与模型版本分发。</li>
+<li><strong>客户端运行时（Client Runtime）</strong>：部署于各参与机构内部网络，负责本地数据加载、本地训练执行、策略校验、本地裁剪加噪及本地操作日志留存。</li>
+<li><strong>聚合器（Aggregator）</strong>：负责接收各方上传的参数或密文更新，执行加权平均、安全聚合或鲁棒聚合策略，并产出新一轮全局模型。</li>
+<li><strong>隐私引擎（Privacy Engine）</strong>：负责统一管理梯度裁剪阈值、噪声分布参数、<span class="arithmatex">\((\varepsilon, \delta)\)</span> 累计预算会计、安全聚合掩码协调及密钥生命周期管理。</li>
+<li><strong>审计与治理层（Audit &amp; Governance Layer）</strong>：负责权限与策略审批、不可篡改审计追踪、异常更新告警以及合规检查报告归档。</li>
+</ul>
+<p>成熟的联邦平台通常将训练编排、隐私控制与审计治理拆分为独立服务边界，而非耦合在单一进程内。原因在于模型迭代策略与隐私合规策略往往由不同团队负责维护；若组件边界模糊，后期极易出现“模型代码已更新但隐私参数未同步”或“累计隐私预算已达上限但训练任务仍在继续运行”等高危治理事故。图37-10给出了联邦系统的整体架构，展示了上述五类核心组件之间的协作与信任边界。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig10-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-10：联邦系统整体架构图" src="../../images/part11/Wang-Chap37-Fig10-EN.svg" /></a>
+<em>图37-10：联邦系统整体架构图</em></p>
+<h3 id="3762">37.6.2 数据流与控制流<a class="headerlink" href="#3762" title="Permanent link">&para;</a></h3>
+<p>联邦系统架构设计中一项容易被忽视却至关重要的原则，是严格区分<strong>数据流</strong>与<strong>控制流</strong>。数据流刻画原始样本、本地中间特征、梯度、参数更新与全局权重的存储与传输路径；控制流则界定训练任务下发权限、轮次参与资格审批、隐私参数变更审批、隐私预算扣减记账以及紧急停机权限。</p>
+<p>许多安全隐患并非源于加密算法缺陷，而是因为数据流与控制流权限混杂导致责任边界失控。例如，即便中心协调服务全程无法接触原始明文数据，但若该服务可以单方面强制下发任意训练任务、擅自调大 <span class="arithmatex">\(\varepsilon\)</span> 预算阈值或绕过审计日志，其在控制流上依然掌握过度集中的权力（甚至可能通过构造恶意全局模型权重反向诱导客户端泄露特定样本）。在强监管跨机构协作中，控制流同样必须执行多方确认、最小权限与操作留痕。</p>
+<h3 id="3763">37.6.3 模型版本、预算版本与审计版本<a class="headerlink" href="#3763" title="Permanent link">&para;</a></h3>
+<p>传统机器学习平台往往只追踪模型版本号、训练代码提交号与发布时间；对于联邦与隐私增强系统，这远远不够。系统需要建立关联一致的多维版本谱系，显式记录：每个模型版本累计消耗的 <span class="arithmatex">\((\varepsilon, \delta)\)</span> 隐私预算及会计方法版本；每一训练轮次实际参与的机构清单与样本规模区间；每次聚合采用的裁剪阈值、噪声策略、安全聚合或鲁棒聚合配置版本；以及训练期间触发的全部告警、审批记录与攻防验证报告编号。</p>
+<p>由此，联邦系统的版本管理不再局限于归档权重文件，而是完整固化从数据授权到模型放行的治理证据链。当模型线上表现异常、合作机构提出隐私质疑或监管审计部门要求回溯时，组织能够准确说明该模型在何种边界内训练生成、消耗了多少隐私预算、通过了哪些验证门禁，以及由谁批准上线。</p>
+<h3 id="3764">37.6.4 故障、重试与参与方退出<a class="headerlink" href="#3764" title="Permanent link">&para;</a></h3>
+<p>跨机构联邦系统常常面对参与方网络波动、算力性能悬殊、定时维护中断以及训练中途退出等现实状况。系统架构需预先定义客户端掉线容错策略、满足最低参与门限后是否继续聚合的判定规则、异常轮次回滚机制，以及合作机构临时暂停或永久退出时的密钥撤销、权限回收与历史版本界定规则。</p>
+<p>这一现象在跨机构协作中颇为常见。集中式集群默认全部节点归属同一运维团队，节点离线多属硬件或网络故障；而联邦环境中的客户端分布在不同法人机构、隔离网络与独立安全策略之下，某个节点停止响应可能源于内部审批暂停、业务合规策略调整或风控系统自动拦截。因此，联邦系统的容错设计兼具分布式系统工程与跨组织协作治理的双重属性。</p>
+<hr />
+<h2 id="377">37.7 隐私保护流水线与联邦学习的协同治理<a class="headerlink" href="#377" title="Permanent link">&para;</a></h2>
+<p>从全书体系来看，P09 的定位并非联邦训练平台，而是面向训练前阶段的隐私保护数据流水线，依托数据分类分级、访问控制、敏感字段脱敏、高危样本隔离、审计留痕、运维预检与事故复盘，在数据进入建模或分析链路前建立清晰可追溯的责任边界。</p>
+<h3 id="3771">37.7.1 训练前数据治理的目标与边界<a class="headerlink" href="#3771" title="Permanent link">&para;</a></h3>
+<p>在 P09 架构中，系统首先生成合规范围清单、数据分类策略、访问控制策略与隐私技术选型配置，继而对原始记录执行自动分级、去标识化脱敏、高风险样本隔离、异常告警与审计记录写入，并依托预检（Preflight）与事故复盘（Postmortem）机制形成治理回路。P09 优先回答五个前置问题：哪些数据获准进入后续系统、哪些高危记录必须隔离、哪些敏感字段必须移除或掩码、哪些数据访问必须留痕审计，以及哪些异常事件需要触发复盘与整改。</p>
+<p>尽管上述流程属于单机构内部的数据治理，但它是开展联邦学习前不可或缺的基础环节。若各参与方本地的数据分类错误、直接标识符清理不彻底或越权样本混入训练集，后续无论部署何种联邦协议或密码学算法，整个协作训练都将在错误的数据边界上运行。</p>
+<h3 id="3772">37.7.2 跨主体联合训练的隐私保护目标<a class="headerlink" href="#3772" title="Permanent link">&para;</a></h3>
+<p>即使各机构已借助 P09 完成了高质量的前置清洗与访问控制，也并不意味着敏感数据即可直接汇聚至中心数据湖。联邦学习与隐私增强技术面向的是下一阶段的工程命题：在原始数据因合规或商业边界无法集中共享的前提下，如何安全地推进跨主体联合建模。简言之，P09 保障数据进入模型链路前的本地治理质量，而本章阐述的隐私增强技术保障数据留在各自本地域后，跨主体训练、聚合与推理全过程的隐私边界。</p>
+<h3 id="3773">37.7.3 数据治理与联合训练的协同回路<a class="headerlink" href="#3773" title="Permanent link">&para;</a></h3>
+<p>结合全书各章内容，可以清晰勾勒出一条贯通数据、模型与应用的治理主线：第36章确立制度层面的合规框架、数据分类分级标准与权责体系；P09 承接数据进入模型系统前的分类、脱敏、权限、隔离、审计与预检控制；本章（第37章）提供跨主体训练、聚合与推理阶段的联邦学习与隐私增强技术保障；第22章则承接多模态检索与下游业务应用能力。由此，隐私与合规治理不再分散于孤立模块，而是串联为从“数据治理”延伸至“模型治理”再走向“应用治理”的完整协同回路。</p>
+<p>图37-11展示了合规治理框架、隐私保护数据流水线、联邦训练系统与下游应用能力之间的端到端协同流程。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig11-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-11：合规治理、隐私流水线、联邦训练与应用能力协同回路图" src="../../images/part11/Wang-Chap37-Fig11-EN.svg" /></a>
+<em>图37-11：合规治理、隐私流水线、联邦训练与应用能力协同回路图</em></p>
+<h3 id="3774">37.7.4 协同治理对全链路隐私保护的价值<a class="headerlink" href="#3774" title="Permanent link">&para;</a></h3>
+<p>工程实践中常见的一类系统性失配在于：前置数据治理与模型训练系统分属不同团队建设，双方缺乏共享策略与统一口径。结果上游投入大量精力完成了字段分类与敏感样本隔离，下游训练流水线却因特征缓存未设过期策略、调试日志明文打印、参数同步缺乏审计或推理接口未加访问限流而重新引入泄露风险。因此，P09 流水线与联邦训练平台应当共享统一的数据敏感度分级标准、审计追踪标识、风险熔断阈值与事件响应机制，使隐私保护在整个数据与模型生命周期中维持一致边界，而非仅在某一局部环节呈现安全表象。</p>
+<hr />
+<h2 id="378">37.8 行业案例解析<a class="headerlink" href="#378" title="Permanent link">&para;</a></h2>
+<h3 id="3781">37.8.1 医疗场景：跨院多模态罕见病模型<a class="headerlink" href="#3781" title="Permanent link">&para;</a></h3>
+<p>回到本章问题背景中的跨医院罕见病辅助诊断案例。该场景集中体现了单一隐私技术的局限性：其一，临床病历、医学影像与基因测序数据均属医疗健康类 C3 高敏感数据，在本案例设定的治理边界下不得直接离开医院内网（具体项目须按所在法域医疗数据与人类遗传资源相关法规及伦理审查要求确认合规边界）；其二，文本、影像与基因构成跨模态高关联组合，对单一模态实施去标识化难以消除跨模态对齐后的重识别风险；其三，三方隶属独立机构且存在责任边界，任何一方均不愿承担集中汇聚原始病历的制度与安全风险。既有医疗联邦学习实践已经表明，在多中心医学影像与临床任务中，不共享患者原始数据的跨机构协同训练具备工程可行性与泛化增益(Sheller et al. 2020)。</p>
+<p>针对此类高敏感跨院协作，相比“集中汇聚加后置脱敏”，更具可行性的是分层组合方案：在前置治理阶段，各医院本地部署 P09 链路，执行数据分级、最小字段筛选、访问控制与直接个人可识别信息（Personally Identifiable Information，PII）清理；在训练阶段，基于预训练多模态基础模型采用联邦微调（如同步 LoRA 适配层参数），将原始病历、影像与基因数据留在各院内网；在参数交换阶段，叠加用户级或机构级差分隐私以抑制成员推断风险，并在中心聚合节点引入安全聚合或经远程证明的 TEE 硬件飞地，限制聚合方窥探单个医院的明文更新；在上线前门禁阶段，对全局模型执行成员推断、特征反演与鲁棒性验证，并将隐私预算与参与记录写入审计档案。</p>
+<p>该案例的关键启示在于：跨院协作面临的首要约束是合规与信任边界，而非存储或算力集中能力。隐私增强技术的工程意义既在于收窄安全暴露面，也在于使原本因合规壁垒无法启动的多机构协作建模成为可能。</p>
+<h3 id="3782">37.8.2 金融场景：联合反欺诈与黑名单匹配<a class="headerlink" href="#3782" title="Permanent link">&para;</a></h3>
+<p>与医疗多模态生成或复杂表征学习不同，金融跨机构协作的常见目标聚焦于联合反欺诈、可疑账户黑名单求交、异常交易识别与风控规则增强。两家金融机构可能各自掌握一定规模的风险账户与欺诈样本，但受客户隐私法规、商业机密保护与监管责任约束，双方均无法直接交换完整客户名单。</p>
+<p>此类任务的技术选型需紧贴计算结构与风控诉求：若核心需求是跨机构黑名单求交或交集风险统计，通常优先采用基于 MPC 的隐私集合求交（PSI）方案，确保双方仅获知交集标识或约定统计量，而不泄露非交集客户信息；若需利用互补特征联合训练信用评分或反欺诈模型，则可评估纵向联邦学习（特征互补）或横向联邦学习（样本扩充），并结合样本对齐隐私保护；若担心高频查询结果仍可能被用于反向推断客户状态，则应叠加查询频次限制、输出差分隐私扰动与严格的结果审计。相较医疗科研场景，金融风控更加重视规则确定性、低误报率、决策可解释性与监管可追溯性，因此技术路线往往倾向于“安全多方计算 / 可控联邦 + 强审计溯源”，而非一味追求高复杂度黑盒模型。图37-12对医疗与金融两类场景的隐私技术路线选择进行了对比。</p>
+<p><a class="glightbox" href="../../images/part11/Wang-Chap37-Fig12-EN.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图37-12：医疗与金融场景的隐私技术路线对比图" src="../../images/part11/Wang-Chap37-Fig12-EN.svg" /></a>
+<em>图37-12：医疗与金融场景的隐私技术路线对比图</em></p>
+<hr />
+<h2 id="379">37.9 从训练到推理：隐私保护的全链路视角<a class="headerlink" href="#379" title="Permanent link">&para;</a></h2>
+<p>工程团队常容易将隐私保护窄化为“训练阶段的算法改造”，但在真实 AI 系统中，数据准备、模型训练、线上部署、推理查询与事后追责的每一环都可能形成泄露面。训练阶段的主要风险涵盖违规数据接入、未受保护的明文梯度上传、恶意更新注入、检查点权重明文留存以及调试日志泄露；推理阶段的风险则包括提示词诱导提取记忆片段、过拟合输出暴露长尾样本、恶意用户通过高频累积查询实施成员或属性推断，以及 API 响应元数据泄漏内部训练痕迹；而在审计与追责阶段，组织还必须能够回答模型是在何种授权与数据边界内训练、累计消耗了多少 <span class="arithmatex">\((\varepsilon, \delta)\)</span> 隐私预算，以及哪一次参数更新引入了异常行为。</p>
+<p>因此，隐私保护应当作为贯穿数据准备、联合训练、模型部署、推理服务与审计归档的全生命周期系统属性加以设计，而非仅在训练环节临时叠加单点补丁。只有将隐私边界纳入全链路架构规范，组织才能构建出稳定、可复用、经得起监管审查与安全验证的生产级系统。</p>
+<hr />
+<h2 id="3710">37.10 实践指南：隐私增强技术的引入与克制原则<a class="headerlink" href="#3710" title="Permanent link">&para;</a></h2>
+<p>在工程选型中，过度设计与风险低估同样危险，实践层面可遵循三条基本原则。第一，<strong>避免为低敏感、单主体、低风险场景过度设计</strong>。若数据本身属于低敏感级别，且全流程运行于单一组织受控的内部合规环境中，盲目引入联邦学习、MPC 或同态加密往往只会大幅推高计算成本、网络延迟与运维负担，难以带来对等的安全收益。第二，<strong>切忌将联邦学习等同于“默认安全”或“自动合规”</strong>。联邦学习主要解决原始数据不出域的数据位置约束，无法自动消除梯度反演、成员推断、模型投毒与后门风险，更不能替代法务层面的合规审查、数据授权与法域评估。第三，<strong>先厘清协作边界与威胁模型，再选择具体技术栈</strong>。立项阶段应优先确认六个核心问题：原始数据是否允许出域、中心聚合方是否可信、参与机构之间是否存在互信或共谋顾虑、业务对在线推理时延的上限要求、是否需要抵御成员推断与梯度反演，以及监管或内部审计是否要求可解释性与全链路追溯。</p>
+<p>一个简洁的工程经验判据是：当项目既不涉及高敏感数据，也不存在跨主体信任边界，架构方案却堆砌了复杂的隐私计算技术栈时，往往已经陷入过度设计；反之，当项目涉及医疗健康、金融征信、政务协同或跨境数据合作，团队却仍寄希望于“字段脱敏加普通访问控制”通过审查时，则意味着架构设计严重低估了现实安全与合规风险。</p>
+<hr />
+<h2 id="_5">本章小结<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<p>本章将隐私保护的工程视角从制度与流程治理推进至训练、协作与推理阶段的技术治理。本章首先阐明了事后加密与字段脱敏在机器学习特别是大模型场景下的局限，揭示了数据可用性与隐私保护之间的结构性张力，并引入了 <span class="arithmatex">\((\varepsilon, \delta)\)</span> 隐私预算及“从数据安全向训练安全迁移”的治理范式。随后，本章系统解析并对比了联邦学习、差分隐私、安全多方计算、同态加密与可信执行环境五类隐私增强技术的核心原理、信任前提、保护对象与系统代价：联邦学习在数据不出域的前提下重构训练控制权；差分隐私提供可量化的个体贡献不可区分性度量；安全多方计算适用于结构清晰的联合求交与多方统计；同态加密在理论上支持密文态直接运算但算力与算子代价高昂；可信执行环境借助硬件飞地与远程证明为关键集中节点提供运行时隔离。在此基础上，本章提出了 FL+DP、FL+HE、TEE+FL 与 MPC+PSI 等组合选型原则。</p>
+<p>围绕系统工程实现，本章量化分析了精度损失、时延增加、通信带宽与运维排障等现实代价，区分了横向联邦、纵向联邦与联邦微调的适用前提，阐述了安全聚合的作用与局限，并强调了灰度发布、预算会计与变更审批的必要性。针对成员推断、梯度反演、模型投毒与后门攻击，本章指出隐私防御、拜占庭鲁棒聚合与运行期异常检测需协同部署并处理好彼此间的工程张力，同时必须将攻防实测前置为上线放行门槛。</p>
+<p>结合第36章合规框架、P09 前置隐私保护数据流水线、第22章多模态检索能力以及医疗与金融跨机构案例，成熟的 AI 隐私治理体系依赖制度治理、数据治理、训练治理、验证治理与审计治理的协同整合，而非单一技术突破。一套能够在生产环境中稳健运行并通过合规审查的系统，必须同时清晰回答四个问题：数据如何合规接入、模型如何在受控边界内协同训练、隐私与安全风险如何通过实证验证，以及全链路责任与预算消耗如何准确追溯。</p>
+<h2 id="_6">参考文献<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<p>Shokri R, Stronati M, Song C, Shmatikov V (2017) Membership Inference Attacks against Machine Learning Models. In 2017 IEEE Symposium on Security and Privacy (SP), pp 3-18.</p>
+<p>Zhu L, Liu Z, Han S (2019) Deep Leakage from Gradients. Advances in Neural Information Processing Systems, 32. arXiv:1906.08935.</p>
+<p>Geiping J, Bauermeister H, Dröge H, Moeller M (2020) Inverting Gradients: How Easy Is It to Break Privacy in Federated Learning? Advances in Neural Information Processing Systems, 33, 16937-16947.</p>
+<p>Dwork C (2011) Differential Privacy. In Encyclopedia of Cryptography and Security, Springer US, pp 338-340.</p>
+<p>Abadi M, Chu A, Goodfellow I, McMahan H B, Mironov I, Talwar K, Zhang L (2016) Deep Learning with Differential Privacy. In Proceedings of the 2016 ACM SIGSAC Conference on Computer and Communications Security, pp 308-318.</p>
+<p>Erlingsson Ú, Pihur V, Korolova A (2014) RAPPOR: Randomized Aggregatable Privacy-Preserving Ordinal Response. In Proceedings of the 2014 ACM SIGSAC Conference on Computer and Communications Security, pp 1054-1067. arXiv:1407.6981.</p>
+<p>McMahan H B, Ramage D, Talwar K, Zhang L (2018) Learning Differentially Private Recurrent Language Models. International Conference on Learning Representations. arXiv:1710.06963.</p>
+<p>Kairouz P, McMahan H B, et al. (2021) Advances and Open Problems in Federated Learning. Foundations and Trends in Machine Learning, 14(1-2), 1-210. https://doi.org/10.1561/2200000083.</p>
+<p>Bagdasaryan E, Veit A, Hua Y, Estrin D, Shmatikov V (2020) How To Backdoor Federated Learning. In Proceedings of the Twenty Third International Conference on Artificial Intelligence and Statistics, pp 2938-2948.</p>
+<p>Yang Q, Liu Y, Chen T, Tong Y (2019) Federated Machine Learning: Concept and Applications. ACM Transactions on Intelligent Systems and Technology, 10(2), 1-19.</p>
+<p>Bonawitz K, Ivanov V, Kreuter B, Marcedone A, McMahan H B, Patel S, Ramage D, Segal A, Seth K (2017) Practical Secure Aggregation for Privacy-Preserving Machine Learning. In Proceedings of the 2017 ACM SIGSAC Conference on Computer and Communications Security, pp 1175-1191. https://doi.org/10.1145/3133956.3133982.</p>
+<p>McMahan B, Moore E, Ramage D, Hampson S, y Arcas B A (2017) Communication-Efficient Learning of Deep Networks from Decentralized Data. In Artificial Intelligence and Statistics, pp 1273-1282.</p>
+<p>Zhao Y, Li M, Lai L, Suda N, Civin D, Chandra V (2018) Federated Learning with Non-IID Data. arXiv preprint arXiv:1806.00582.</p>
+<p>Li T, Sahu A K, Zaheer M, Sanjabi M, Talwalkar A, Smith V (2020) Federated Optimization in Heterogeneous Networks. Proceedings of Machine Learning and Systems, 2, 429-450.</p>
+<p>Mohassel P, Zhang Y (2017) SecureML: A System for Scalable Privacy-Preserving Machine Learning. In 2017 IEEE Symposium on Security and Privacy (SP), pp 19-38. https://doi.org/10.1109/sp.2017.12.</p>
+<p>Gilad-Bachrach R, Dowlin N, Laine K, Lauter K, Naehrig M, Wernsing J (2016) CryptoNets: Applying Neural Networks to Encrypted Data with High Throughput and Accuracy. In International Conference on Machine Learning, pp 201-210.</p>
+<p>Tramèr F, Boneh D (2019) Slalom: Fast, Verifiable and Private Execution of Neural Networks in Trusted Hardware. International Conference on Learning Representations.</p>
+<p>Hu E J, Shen Y, Wallis P, Allen-Zhu Z, Li Y, Wang S, Wang L, Chen W (2022) LoRA: Low-Rank Adaptation of Large Language Models. International Conference on Learning Representations. arXiv:2106.09685.</p>
+<p>Kuang W, Qian B, Li Z, Chen D, Gao D, Pan X, Xie Y, Li Y, Ding B, Zhou J (2024) FederatedScope-LLM: A Comprehensive Package for Fine-Tuning Large Language Models in Federated Learning. In Proceedings of the 30th ACM SIGKDD Conference on Knowledge Discovery and Data Mining, pp 5260-5271. https://doi.org/10.1145/3637528.3671573.</p>
+<p>Blanchard P, El Mhamdi E M, Guerraoui R, Stainer J (2017) Machine Learning with Adversaries: Byzantine Tolerant Gradient Descent. Advances in Neural Information Processing Systems, 30.</p>
+<p>Sheller M J, Edwards B, Reina G A, et al. (2020) Federated Learning in Medicine: Facilitating Multi-Institutional Collaborations without Sharing Patient Data. Scientific Reports, 10(1), 12598. https://doi.org/10.1038/s41598-020-69250-1.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../ch36_compliance_framework_and_governance/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 第36章：数据合规框架与治理">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                第36章：数据合规框架与治理
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../part12/" class="md-footer__link md-footer__link--next" aria-label="下一页: 本篇目录">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                本篇目录
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "navigation.footer", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>

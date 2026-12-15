@@ -1,0 +1,2443 @@
+
+<!doctype html>
+<html lang="ja" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="大模型数据工程：架构、算法及项目实战">
+      
+      
+        <meta name="author" content="ustc">
+      
+      
+        <link rel="canonical" href="https://datascale-ai.github.io/data_engineering_book/ja/part14/p10_flywheel/">
+      
+      
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>项目十：端到端 LLM 数据飞轮 - 大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: white; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../../../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#llm" class="md-skip">
+          コンテンツにスキップ
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="ヘッダー">
+    <a href="../../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-header__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              项目十：端到端 LLM 数据飞轮
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red"  aria-label="ダークモードに切り替え"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="ダークモードに切り替え" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="red"  aria-label="ライトモードに切り替え"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="ライトモードに切り替え" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="言語切り替え">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../part14/p10_flywheel/" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../en/part14/p10_flywheel/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="検索" placeholder="検索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="検索">
+        
+        <button type="reset" class="md-search__icon md-icon" title="クリア" aria-label="クリア" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            検索を初期化
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="ナビゲーション" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" class="md-nav__button md-logo" aria-label="大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    大規模モデルデータエンジニアリング: アーキテクチャ・アルゴリズム・実践プロジェクト
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/datascale-ai/data_engineering_book/tree/main" title="リポジトリへ" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    目次
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../preface/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    序文
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目次">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目次
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      摘要
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      关键词
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      项目目标与交付物
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      场景约束与数据边界
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      架构决策
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      样本 schema / 数据流
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      核心实现片段
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      验收指标
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      成本、风险与合规边界
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      常见失败模式
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      可复现资源说明
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. 项目背景：端到端 LLM 数据飞轮的必要性
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. 项目目标与边界
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 项目目标与边界">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 项目目标
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 项目边界
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2.2 项目边界">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      1）集成范围边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      2）时效性边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      3）评估边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      4）组织边界
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 边界说明的作用
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-p10" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 项目定位：P10 在能力体系中的总装层角色
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 整体架构：从上游项目资产到组织级飞轮总装
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 整体架构：从上游项目资产到组织级飞轮总装">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-data-source-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 第一层：数据来源层（data source layer）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-processing-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 第二层：处理层（processing layer）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-modeling-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 第三层：建模层（modeling layer）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-application-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 第四层：应用层（application layer）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-governance-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 第五层：治理层（governance layer）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.6 五层结构的工程作用
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-registry" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. 上游项目汇总：以注册表（registry）作为系统入口
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. 上游项目汇总：以注册表（registry）作为系统入口">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 注册表不应停留在项目名称
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 注册表作为系统起点
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. 代码展开一：汇总上游项目资产
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. 代码展开一：汇总上游项目资产">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 注册表的结构化汇总方式
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    <span class="md-ellipsis">
+      7. 阶段规划：五阶段推进结构
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. 阶段规划：五阶段推进结构">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71" class="md-nav__link">
+    <span class="md-ellipsis">
+      7.1 阶段化与流水线化的区别
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72" class="md-nav__link">
+    <span class="md-ellipsis">
+      7.2 阶段规划在总装层中的作用
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8" class="md-nav__link">
+    <span class="md-ellipsis">
+      8. 代码展开二：构建飞轮架构与阶段规划
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. 代码展开二：构建飞轮架构与阶段规划">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81" class="md-nav__link">
+    <span class="md-ellipsis">
+      8.1 架构需要结构化表达
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82" class="md-nav__link">
+    <span class="md-ellipsis">
+      8.2 从代码角度理解飞轮结构
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9" class="md-nav__link">
+    <span class="md-ellipsis">
+      9. 系统边界与控制点
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. 系统边界与控制点">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91" class="md-nav__link">
+    <span class="md-ellipsis">
+      9.1 什么是控制点
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92" class="md-nav__link">
+    <span class="md-ellipsis">
+      9.2 治理边界需要显式建模
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#93" class="md-nav__link">
+    <span class="md-ellipsis">
+      9.3 控制点的工程作用
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10" class="md-nav__link">
+    <span class="md-ellipsis">
+      10. 运行记录与里程碑
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. 运行记录与里程碑">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.1 运行记录的作用
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102" class="md-nav__link">
+    <span class="md-ellipsis">
+      10.2 里程碑作为组织层接口
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      11. 指标解读：系统级信号的含义
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. 指标解读：系统级信号的含义">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111" class="md-nav__link">
+    <span class="md-ellipsis">
+      11.1 系统指标与单项模型指标的区别
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      12. 瓶颈分析：飞轮连通后的关键约束
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. 瓶颈分析：飞轮连通后的关键约束">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#121" class="md-nav__link">
+    <span class="md-ellipsis">
+      12.1 基础语料规模约束
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#122-prm" class="md-nav__link">
+    <span class="md-ellipsis">
+      12.2 PRM 验证缺口
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#123" class="md-nav__link">
+    <span class="md-ellipsis">
+      12.3 平台回归对飞轮的影响
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#124" class="md-nav__link">
+    <span class="md-ellipsis">
+      12.4 把瓶颈纳入主体的必要性
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      13. 成本与共享收益
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. 成本与共享收益">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#131" class="md-nav__link">
+    <span class="md-ellipsis">
+      13.1 总装层的集成成本
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#132" class="md-nav__link">
+    <span class="md-ellipsis">
+      13.2 共享平台收益体现在哪里
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      14. 代码展开三：在评估脚本中生成系统级指标
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="14. 代码展开三：在评估脚本中生成系统级指标">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#141" class="md-nav__link">
+    <span class="md-ellipsis">
+      14.1 系统级指标的计算基础
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      15. 一致性验证：跨产物检查机制
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="15. 一致性验证：跨产物检查机制">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#151" class="md-nav__link">
+    <span class="md-ellipsis">
+      15.1 系统项目的检查脚本
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#152-pass" class="md-nav__link">
+    <span class="md-ellipsis">
+      15.2 PASS 的工程含义
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16" class="md-nav__link">
+    <span class="md-ellipsis">
+      16. 代码展开四：将检查机制写成工程契约
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="16. 代码展开四：将检查机制写成工程契约">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#161" class="md-nav__link">
+    <span class="md-ellipsis">
+      16.1 工程契约在总装层中的位置
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17" class="md-nav__link">
+    <span class="md-ellipsis">
+      17. 主要交付物：系统交付清单
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="17. 主要交付物：系统交付清单">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#171" class="md-nav__link">
+    <span class="md-ellipsis">
+      17.1 交付物清单的作用
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#172" class="md-nav__link">
+    <span class="md-ellipsis">
+      17.2 与普通项目清单的区别
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#18" class="md-nav__link">
+    <span class="md-ellipsis">
+      18. 组织与协同：总装层的职责接口
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="18. 组织与协同：总装层的职责接口">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#181" class="md-nav__link">
+    <span class="md-ellipsis">
+      18.1 总装层涉及的关键职责面
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#182" class="md-nav__link">
+    <span class="md-ellipsis">
+      18.2 协同结构的必要性
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#19-executive-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      19. 管理视图：执行看板（executive dashboard）
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="19. 管理视图：执行看板（executive dashboard）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#191" class="md-nav__link">
+    <span class="md-ellipsis">
+      19.1 看板在飞轮中解决什么问题
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#192" class="md-nav__link">
+    <span class="md-ellipsis">
+      19.2 看板的系统角色
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#20" class="md-nav__link">
+    <span class="md-ellipsis">
+      20. 局限与风险
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="20. 局限与风险">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#201" class="md-nav__link">
+    <span class="md-ellipsis">
+      20.1 局限说明的作用
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#21_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      21. 向在线飞轮扩展：下一阶段的重点
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="21. 向在线飞轮扩展：下一阶段的重点">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#211" class="md-nav__link">
+    <span class="md-ellipsis">
+      21.1 在线反馈回流
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#212-ab" class="md-nav__link">
+    <span class="md-ellipsis">
+      21.2 A/B 实验与预算控制的预留
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#22_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      22. 本章在全书中的收束作用
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#23_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      23. 主要交付物清单与代码索引
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="23. 主要交付物清单与代码索引">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#231" class="md-nav__link">
+    <span class="md-ellipsis">
+      23.1 主要文档与报告
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#232" class="md-nav__link">
+    <span class="md-ellipsis">
+      23.2 主要处理中间产物
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#233" class="md-nav__link">
+    <span class="md-ellipsis">
+      23.3 主要控制台产物
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#234" class="md-nav__link">
+    <span class="md-ellipsis">
+      23.4 主要源码索引
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#235" class="md-nav__link">
+    <span class="md-ellipsis">
+      23.5 交付物与代码索引的用途
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      24. 结语：持续性比速度更重要
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      专题：飞轮中的反馈回流设计
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="专题：飞轮中的反馈回流设计">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、反馈不只是用户点赞或差评
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#schema_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、反馈事件需要统一 schema
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_13" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、回流的关键在于“可分流”而非全自动
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_14" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、反馈回流如何进入下一轮版本
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_15" class="md-nav__link">
+    <span class="md-ellipsis">
+      专题：预算、优先级与投资回报
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="专题：预算、优先级与投资回报">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_16" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、优先级判断不应只看单点效果
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_17" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、系统项目更适合看“杠杆率”
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_18" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、预算分配应同时覆盖增长项与防守项
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_19" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、投资回报要看“系统记忆”是否积累
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      专题：总装层年度推进路线
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="专题：总装层年度推进路线">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、第一阶段：统一资产与契约
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、第二阶段：补齐质量门禁与治理控制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、第三阶段：引入在线反馈与实验机制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、第四阶段：形成跨团队稳定运营
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      专题：飞轮总装的风险台账与季度复盘
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="专题：飞轮总装的风险台账与季度复盘">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、总装层最需要记录的是跨项目风险
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、季度复盘应聚焦系统问题而非单项目汇报
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、风险台账的价值在于形成组织记忆
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      专题：飞轮与业务价值的映射关系
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="专题：飞轮与业务价值的映射关系">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、飞轮的第一层业务价值是减少重复建设
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、飞轮的第二层业务价值是缩短问题定位时间
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_32" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、飞轮的第三层业务价值是让扩展更可预测
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      专题：总装层责任人（owner）的职责边界
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="专题：总装层责任人（owner）的职责边界">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_33" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、总装层责任人重在维护系统主链而非替代单项目
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_34" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、总装层责任人需推动组织建立统一的“系统语言”
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_35" class="md-nav__link">
+    <span class="md-ellipsis">
+      本章小结
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_36" class="md-nav__link">
+    <span class="md-ellipsis">
+      参考文献
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="llm">项目十：端到端 LLM 数据飞轮<a class="headerlink" href="#llm" title="Permanent link">&para;</a></h1>
+<div class="chapter-authors">王柯；徐鑫；穆冠霖</div>
+
+<h2 id="_1">摘要<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>P10 聚焦把数据、监督、训练、应用、平台治理和反馈回流组织成持续运转的端到端大语言模型（Large Language Model，LLM）数据飞轮。本章重点在于把第十四篇各项目的资产、接口、阶段和控制点整合为统一系统，而非新增单点功能。随着本篇扩展至 P01-P15，P10 的出版口径从早期的“前九个项目总装”更新为“第十四篇项目总装层”，既覆盖 P01-P09 的基础数据工程最小可运行基线，也预留 P11-P15 的开源预训练配方、推理飞轮、多模态指令、视频生成和企业级语义问数能力。</p>
+<p>本章按四条主线展开：</p>
+<ul>
+<li>资产汇总与阶段规划：把 P01-P15 的产物纳入统一注册表（registry）与阶段体系；</li>
+<li>训练、应用与反馈接口：明确数据进入训练、模型进入应用、应用反馈回流上游的连接契约；</li>
+<li>控制点与治理边界：把版本控制、回滚、人工审核、隐私隔离和事故响应写入系统结构；</li>
+<li>检查验收与组织复用：通过脚本、结构化产物和自动化检查验证飞轮各环节的一致性。</li>
+</ul>
+<p>按工程执行顺序，本章对应一条完整链路：</p>
+<p><strong>资产汇总 → 阶段规划 → 训练封装 → 应用执行 → 反馈回流 → 版本治理 → 隐私与回滚控制 → 系统检查</strong></p>
+<p>这一结构旨在把离散项目沉淀为可复盘、可检查、可扩展的 LLM 工程飞轮体系。</p>
+<hr />
+<h2 id="_2">关键词<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>数据飞轮；反馈回流；资产汇总；版本治理；系统验收</p>
+<h2 id="_3">项目目标与交付物<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p>本项目以“端到端 LLM 数据飞轮”为核心案例，目标是将上游数据项目、反馈信号、评测结果与发布治理整合为持续演进的数据工程体系。主要交付包括总装层关键数据对象、跨项目工程链路、可核验的验收指标，以及注册表、阶段规划和一致性检查方法。</p>
+<h2 id="_4">场景约束与数据边界<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>本项目聚焦组织级流程与资产整合，不替代单个模型训练框架或完整的机器学习运维（Machine Learning Operations，MLOps）平台。配套源码以 P01-P09 离线产物为最小可运行基线，出版叙述按 P01-P15 给出扩展映射。上述边界使案例保持可复现、可审计；当数据规模、来源类型、授权范围或部署环境发生变化时，团队需重新评估采样策略、质量阈值、运行成本、许可条款与合规要求。</p>
+<h2 id="_5">架构决策<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<p>本项目采用“上游资产注册、阶段规划、反馈回写、评测归因、发布控制与里程碑治理”的架构路径。该设计优先保障输入输出契约清晰、版本可追踪、异常可定位及结果可复核，避免将多项目整合逻辑压缩为不可维护的一次性脚本。</p>
+<h2 id="schema">样本 schema / 数据流<a class="headerlink" href="#schema" title="Permanent link">&para;</a></h2>
+<p>核心数据流如代码清单 P10-1 所示，串联了资产登记、阶段规划、反馈回写与发布决策等关键环节。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>项目资产 -&gt; registry -&gt; 阶段计划 -&gt; 训练/评测反馈 -&gt; 数据修订 -&gt; 发布决策 -&gt; 飞轮报告
+</code></pre></div>
+<p><em>代码清单 P10-1：端到端 LLM 数据飞轮核心数据流路径</em></p>
+<p>在具体实现中，数据流中的每个节点均对应结构化 JSON/JSONL 产物，便于自动校验与版本追溯。样本数据结构（schema）至少应保留 <code>id</code>、<code>source</code>、<code>content_or_payload</code>、<code>metadata</code>、<code>quality_signals</code>、<code>split_or_stage</code> 与 <code>audit_trace</code> 等字段；涉及跨项目共享或外部语料时，还建议在 <code>metadata</code> 中显式补充许可协议（<code>license</code>）、允许用途（<code>usage_scope</code>）与留存期限（<code>retention_policy</code>），并根据具体任务与验收方式细化字段约束。</p>
+<h2 id="_6">核心实现片段<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<p>正文仅保留能够说明接口契约、层级映射、指标汇总与一致性检查取舍的关键实现片段。完整源码、环境锁定文件与源码展开 Notebook 维护在配套仓库 <code>code/zh/project_10_llm_flywheel/</code> 与 <code>code/zh/ipynb/p10_project_10_llm_flywheel_full_pipeline.ipynb</code> 中；正文代码展示重点聚焦输入输出契约、质量阈值、异常处理与验收接口。</p>
+<h2 id="_7">验收指标<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<p>验收指标包括上游资产覆盖率、反馈回流处置率、版本迭代周期、评测回归定位时效、发布通过率与里程碑完成度。若项目用于生产、课程实验或公开复现，还需同步记录代码与数据版本号、依赖环境快照、随机种子（涉及采样时）、人工抽检结果及失败样本复盘记录。</p>
+<p>表 P10-1 汇总了 LLM 数据飞轮总装层的三个验收维度、核心指标证据与出版复核口径。</p>
+<p><em>表 P10-1：LLM 数据飞轮出版验收表</em></p>
+<table>
+<thead>
+<tr>
+<th>验收维度</th>
+<th>指标/证据</th>
+<th>出版复核口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资产整合</td>
+<td>上游项目覆盖率、注册表（registry）完整性和接口映射记录</td>
+<td>每个上游资产应能说明来源、责任人、版本、许可范围和复用方式</td>
+</tr>
+<tr>
+<td>反馈回流</td>
+<td>反馈回流率、评测回归定位和版本迭代周期</td>
+<td>飞轮指标应明确触发动作，不能停留在看板展示</td>
+</tr>
+<tr>
+<td>组织决策</td>
+<td>发布通过率、里程碑完成度和风险台账关闭率</td>
+<td>跨项目风险必须明确责任人（owner）、处置期限和复盘结果</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_8">成本、风险与合规边界<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>总装层成本主要来自跨项目接口对齐、反馈归集、评测复跑与人工抽检；主要风险集中在跨层归因不清、上游统计口径漂移以及组织责任断点。在数据安全、隐私与许可合规方面，应落实以下边界：第一，上游语料、领域问答、多模态及视频资产的许可协议与授权范围须在注册表中逐项登记，防止跨项目汇聚后触发未授权再分发或商业使用越界；第二，涉及个人身份识别信息（Personally Identifiable Information, PII）或受限业务数据时，总装层 <code>data/processed/</code> 产物与 <code>data/console/</code> 管理看板仅保留脱敏统计、版本索引与审查状态，不得写入原始敏感样本、未脱敏日志或明文密钥；第三，调用外部模型或第三方服务时须完整保留来源说明、权限状态、脱敏策略、调用日志与人工复核记录。需明确的是，工程控制点、脱敏处理与审计留痕用于降低技术和流程风险，不能替代所在法域下的正式法律合规审查与授权确认。</p>
+<h2 id="_9">常见失败模式<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>总装层常见失败分为数据契约层与脚本执行层两类。数据契约层主要包括输入分布偏离、schema 字段缺失、质量阈值过松或过紧、评测样本覆盖不足、外部模型调用不稳定及结果无法回溯；脚本执行层主要包括上游报告文件缺失引发的 <code>FileNotFoundError</code>、中间文件损坏引发的 <code>JSONDecodeError</code>、上游指标键名变更引发的 <code>KeyError</code>，以及检查脚本中子进程超时或非零退出码。排查时应先核验上游 <code>data/reports/</code> 产物完整性与中间 JSON 契约，再检查脚本逻辑与运行环境；进入准生产环境时，建议为总装脚本补充输入 schema 预检、原子化写入（先写临时文件再替换，避免局部失败破坏既有快照）以及 <code>subprocess.run</code> 超时与异常捕获机制。</p>
+<h2 id="_10">可复现资源说明<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<p>本项目配套代码位于仓库 <code>code/zh/project_10_llm_flywheel/</code> 目录，包含 <code>src/</code> 下 5 个核心 Python 脚本、<code>README.md</code>、<code>environment.yml</code> 与完整依赖锁定文件 <code>environment.lock.yml</code>；配套交互式代码 Notebook 位于 <code>code/zh/ipynb/p10_project_10_llm_flywheel_full_pipeline.ipynb</code>。按 <code>environment.yml</code> 配置的 <code>p10-flywheel</code> 环境采用 <code>Python 3.12</code>，P10 自身脚本仅依赖 Python 标准库（<code>json</code>、<code>pathlib</code>、<code>collections</code>、<code>subprocess</code>），无需 GPU 或外部模型 API 即可运行。需注意，仓库精简发布版移除了上游原始数据与中间产物，完整运行前需先在同级目录 <code>project_1_mini_c4</code> 至 <code>project_9_privacy_pipeline</code> 中备齐各自的 <code>data/reports/p*_metrics.json</code> 与 <code>p*_test_results.json</code>，再进入 <code>code/zh/project_10_llm_flywheel/</code> 依次执行 <code>python src/collect_upstream_projects.py</code>、<code>python src/build_flywheel.py</code>、<code>python src/evaluate_flywheel.py</code> 与 <code>python src/run_p10_checks.py</code>，生成 <code>data/processed/</code>、<code>data/console/</code> 与 <code>data/reports/</code> 产物并得到 <code>13/13</code> 项检查 <code>PASS</code>。若仅需在无上游数据时做代码可用性验证，可在仓库根目录执行 <code>python scripts/run_all_project_smoke_tests.py --project P10</code>（默认执行 <code>py_compile src/*.py</code>，预期输出 <code>P10: PASS</code>；补齐上游产物后可附加 <code>--full</code> 执行产物级检查）。在工程抽象上，总装层需统一记录数据集元信息、并行处理任务、实验追踪与质量校验规则，可参考 Hugging Face Datasets (Hugging Face 2026)、Ray Data (Ray Project 2026)、MLflow (MLflow Authors 2026) 与 Great Expectations (Great Expectations Contributors 2026) 的对象设计；基础语料进入飞轮前，也应保留类似 C4/T5 数据处理中的来源与过滤说明 (Raffel et al. 2020)。</p>
+<h2 id="1-llm">1. 项目背景：端到端 LLM 数据飞轮的必要性<a class="headerlink" href="#1-llm" title="Permanent link">&para;</a></h2>
+<p>当前大模型工程实践在单点能力上已积累大量成熟方法：团队熟悉预训练语料清洗、监督微调（Supervised Fine-Tuning, SFT）样本构造、偏好对构建、过程奖励模型（Process Reward Model, PRM）、检索增强生成（Retrieval-Augmented Generation, RAG）、智能体（Agent）工具调用、数据运维（Data Operations, DataOps）平台化与隐私治理。然而进入真实组织环境后，瓶颈往往不在单个组件本身，而在于<strong>各组件之间缺少一条可持续运转的系统链路</strong>。</p>
+<p>最常见的断裂有三类。</p>
+<p>第一类是<strong>资产断裂</strong>。上游项目产出的语料、模板与评测结果无法被下游直接消费，导致每个新项目都需要重复建设基础数据设施。</p>
+<p>第二类是<strong>接口断裂</strong>。上游虽已产出语料、标注结果或评测记录，但下游并不清楚应读取哪些文件、信任哪些字段、继承哪些版本与许可信息，结果流程只能临时跑通一次，难以稳定复跑。</p>
+<p>第三类是<strong>治理断裂</strong>。许多团队聚焦模型效果与产品演示，却未将版本控制、回滚机制、隐私边界、组织分工与事故响应写入系统设计，导致系统规模扩大后难以维持可控运行。</p>
+<p>因此，P10 构建了一个<strong>端到端 LLM 数据飞轮总装层</strong>，把第十四篇 P01-P15 的产物、阶段、接口、控制点与治理机制收束为统一系统结构。配套仓库中的早期代码原型覆盖 P01-P09，可作为最小总装基线理解；本章出版叙述则按 P01-P15 的完整项目集合展开说明。</p>
+<p>这一结构面向持续迭代的组织级工程场景。随着语料扩展、新任务接入、模型替换、应用上线与反馈回流，能够跨周期复用的核心资产是一套涵盖“资产汇总—阶段规划—系统边界—治理控制—一致性验证”的系统方法，而非某个孤立脚本。</p>
+<hr />
+<h2 id="2">2. 项目目标与边界<a class="headerlink" href="#2" title="Permanent link">&para;</a></h2>
+<h3 id="21">2.1 项目目标<a class="headerlink" href="#21" title="Permanent link">&para;</a></h3>
+<p>本项目聚焦以下四个目标。</p>
+<p><strong>目标一：汇总第十四篇上游项目资产。</strong>
+把分散在不同目录、不同报告和不同任务形态中的项目产物，统一纳入可追踪的注册表与阶段体系，形成系统级资产视图。</p>
+<p><strong>目标二：建立从数据到应用再到治理的五层飞轮结构。</strong>
+超越孤立看待“数据清洗”或“模型训练”的局部视角，显式划分数据来源层、处理层、建模层、应用层与治理层，使端到端系统的主干职责清晰可见。</p>
+<p><strong>目标三：显式化接口、控制点与瓶颈。</strong>
+飞轮的工程价值体现在清晰标定控制点、系统边界、当前瓶颈与跨团队协同节点，而非仅绘制静态流程图。</p>
+<p><strong>目标四：形成可检查、可复现、可交付的总装产物。</strong>
+最终交付物涵盖架构定义、阶段规划、管理看板，以及自动化检查脚本、测试结果与汇总报告，确保代码、产物与统计口径彼此一致。</p>
+<h3 id="22">2.2 项目边界<a class="headerlink" href="#22" title="Permanent link">&para;</a></h3>
+<p>为保障案例的可复现性与审计清晰度，本项目显式设定四项边界。</p>
+<h4 id="1">1）集成范围边界<a class="headerlink" href="#1" title="Permanent link">&para;</a></h4>
+<p>当前飞轮聚焦已有项目产物的离线整合，不重新触发各上游项目的完整训练流程。配套源码以 P01-P09 为最小集成基线，第十四篇出版口径扩展至 P01-P15，将 P11-P15 标记为开源配方、推理飞轮、多模态指令、视频生成与企业级语义问数能力。该定位使其适合作为<strong>系统总装视图与工程复盘层</strong>，而非在线实时生产系统本身。</p>
+<h4 id="2_1">2）时效性边界<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h4>
+<p>本项目强调离线整合流程、结构设计与交付一致性，未实现实时事件驱动的在线调度回路。因此，本章展示的是飞轮工程框架与治理方法，而非工业级实时编排平台。</p>
+<h4 id="3">3）评估边界<a class="headerlink" href="#3" title="Permanent link">&para;</a></h4>
+<p>P10 关注跨项目集成度、阶段完成率、控制点覆盖、系统瓶颈与治理完备性，不以单一模型在某项评测基准（benchmark）上的单项高分为主要目标。</p>
+<h4 id="4">4）组织边界<a class="headerlink" href="#4" title="Permanent link">&para;</a></h4>
+<p>本项目已显式纳入组织分工、共享平台收益与治理边界，但仍属于教学型最小参考实现，不应夸大为完整企业级生产平台方案。</p>
+<h3 id="23">2.3 边界说明的作用<a class="headerlink" href="#23" title="Permanent link">&para;</a></h3>
+<p>边界说明用于明确系统当前已打通的范围、所依赖的离线假设、现阶段可支撑的结论以及后续扩展方向：</p>
+<ul>
+<li>明确已经打通的跨项目链路；</li>
+<li>明确仍依赖离线快照的假设前提；</li>
+<li>明确现有统计结果能够支撑的工程结论；</li>
+<li>明确向生产环境演进时必须补齐的扩展模块。</li>
+</ul>
+<p>对于总装层项目，清晰的边界界定决定了本章能否沉淀为可复用的方法资产，而不会停留在概念概述层面。</p>
+<hr />
+<h2 id="3-p10">3. 项目定位：P10 在能力体系中的总装层角色<a class="headerlink" href="#3-p10" title="Permanent link">&para;</a></h2>
+<p>若将整条 LLM 数据工程能力链视为完整系统，P10 位于总装层与收束层。它不以新增某项局部算法为目标，而是把预训练语料、SFT、多模态指令、偏好对齐、RAG、PRM、Agent、DataOps 平台与隐私治理组织为协同运转的系统整体。</p>
+<p>本章重点回答以下系统级问题：</p>
+<ul>
+<li>单点项目如何沉淀为可复用的系统能力；</li>
+<li>资产复用如何替代重复的项目堆叠；</li>
+<li>阶段规划、接口约束与治理控制如何组成可运行的工程框架；</li>
+<li>总装层如何通过代码、检查脚本与报告维持跨产物一致性；</li>
+<li>跨项目实践结果如何收束为可复盘、可扩展的方法体系。</li>
+</ul>
+<hr />
+<h2 id="4_1">4. 整体架构：从上游项目资产到组织级飞轮总装<a class="headerlink" href="#4_1" title="Permanent link">&para;</a></h2>
+<p>图 P10-1 展示了端到端 LLM 数据飞轮的五层整体架构及各层之间的数据与治理流向。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig01.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-1：端到端 LLM 数据飞轮总览图" src="../../../images/part14/p10/Wang-Project10-Fig01.svg" /></a>
+<em>图 P10-1：端到端 LLM 数据飞轮总览图</em></p>
+<p>从工程视角看，本项目拆分为五层结构，以替代简化的“数据输入—模型输出”线性视图。</p>
+<h3 id="41-data-source-layer">4.1 第一层：数据来源层（data source layer）<a class="headerlink" href="#41-data-source-layer" title="Permanent link">&para;</a></h3>
+<p>该层解决“系统原料从哪里来”的问题。其覆盖网页语料、原始文档、敏感业务输入与知识库材料，作为整个飞轮的数据入口与来源登记起点，涵盖多源异构输入而非单一数据集。</p>
+<h3 id="42-processing-layer">4.2 第二层：处理层（processing layer）<a class="headerlink" href="#42-processing-layer" title="Permanent link">&para;</a></h3>
+<p>该层解决“原料如何转化为可训练、可消费、可治理的中间资产”的问题。清洗、去重、脱敏、指令合成与课程组织均位于此层，决定数据在进入模型层前是否达到工程化质量与合规要求。</p>
+<h3 id="43-modeling-layer">4.3 第三层：建模层（modeling layer）<a class="headerlink" href="#43-modeling-layer" title="Permanent link">&para;</a></h3>
+<p>该层解决“监督信号如何转化为模型能力”的问题。SFT、PRM、Agent 工具调用训练（Agent Tool-Use Training）及多模态训练均归属此层，重点在于统筹不同形态的监督信号如何进入模型参数与行为模板，而不局限于单次模型训练任务。</p>
+<h3 id="44-application-layer">4.4 第四层：应用层（application layer）<a class="headerlink" href="#44-application-layer" title="Permanent link">&para;</a></h3>
+<p>该层解决“模型能力如何进入真实任务执行”的问题。RAG 服务、Agent 执行与运行反馈回收均位于此层。缺乏应用层时，系统只能停留在训练侧内部循环，无法获取真实业务场景中的失效信号。</p>
+<h3 id="45-governance-layer">4.5 第五层：治理层（governance layer）<a class="headerlink" href="#45-governance-layer" title="Permanent link">&para;</a></h3>
+<p>该层解决“系统如何长期保持可控”的问题。版本管理、数据谱系（Lineage）追踪、回滚机制、隐私控制、审计留痕与事故响应均归属此层。与常见将治理置于附录的做法不同，在飞轮体系中，治理层是保障持续运转的主干结构之一。</p>
+<h3 id="46">4.6 五层结构的工程作用<a class="headerlink" href="#46" title="Permanent link">&para;</a></h3>
+<p>五层划分将“数据飞轮”从抽象概念转化为可核查、可拆解的工程对象。借助这一分层，团队可以明确：</p>
+<ul>
+<li>哪一层承接哪类上游项目；</li>
+<li>哪些接口需要跨层传递；</li>
+<li>哪些边界必须设置独立控制点；</li>
+<li>哪些系统性问题无法在单层内部解决。</li>
+</ul>
+<hr />
+<h2 id="5-registry">5. 上游项目汇总：以注册表（registry）作为系统入口<a class="headerlink" href="#5-registry" title="Permanent link">&para;</a></h2>
+<p>飞轮的复用能力首先建立在注册表之上。注册表负责明确上游项目清单、阶段归属、输出资产、许可范围与下游接口，把分散的项目产物转化为可追踪、可组合的系统资产。</p>
+<p>P10 的注册表应按第十四篇 P01-P15 的完整目录持续维护。配套仓库的早期基线实现已将 P01-P09 共 <code>9</code> 个项目纳入统一汇总体系，生成项目注册表与阶段清单（phase inventory）；当前出版口径进一步将 P10-P15 纳入目标总装范围，包括：</p>
+<ul>
+<li>出版口径目标纳入项目 <code>15</code> 个（配套源码最小基线已内置 P01-P09 共 <code>9</code> 个项目）；</li>
+<li>已规划推进阶段 <code>5</code> 个；</li>
+<li>汇总接口在基线实现中覆盖 <code>17</code> 个上游输出接口，扩展至 P15 后应覆盖数据、训练、应用、治理、推理、多模态、视频与企业级语义问数等能力面。</li>
+</ul>
+<p>这些统计项表明，系统已具备跨项目资产登记、阶段划分与接口暴露能力，能够为后续复用、阶段规划和治理控制提供统一入口。</p>
+<h3 id="51">5.1 注册表不应停留在项目名称<a class="headerlink" href="#51" title="Permanent link">&para;</a></h3>
+<p>若注册表只记录项目名称，它仍仅是静态目录索引，尚不能承担系统接口层职责。具备工程价值的注册表至少应回答以下问题：</p>
+<ul>
+<li>项目归属哪个阶段；</li>
+<li>产出哪些交付物（deliverables）；</li>
+<li>对下游暴露哪些对外接口（<code>interfaces_out</code>）；</li>
+<li>上游测试与质量检查是否通过；</li>
+<li>数据来源、许可范围是否已登记，是否需要额外人工审核与治理控制。</li>
+</ul>
+<h3 id="52">5.2 注册表作为系统起点<a class="headerlink" href="#52" title="Permanent link">&para;</a></h3>
+<p>数据飞轮不会自动形成，必须先将零散产物定义为可继承、可追踪、可复用的系统对象。注册表在总装层承担四项基础作用：</p>
+<ul>
+<li>将离散项目转化为可组合模块；</li>
+<li>为阶段规划提供结构化输入；</li>
+<li>为后续架构映射和瓶颈识别提供依据；</li>
+<li>为组织层复盘提供统一术语与统计口径。</li>
+</ul>
+<p>图 P10-2 展示了上游项目注册表、接口映射与控制面之间的整体协同视图。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig02.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-2：上游项目注册表与接口映射图" src="../../../images/part14/p10/Wang-Project10-Fig02.svg" /></a>
+<em>图 P10-2：上游项目注册表与接口映射图</em></p>
+<hr />
+<h2 id="6">6. 代码展开一：汇总上游项目资产<a class="headerlink" href="#6" title="Permanent link">&para;</a></h2>
+<p>配套仓库的 <code>code/zh/project_10_llm_flywheel/src/collect_upstream_projects.py</code> 负责读取上游项目的指标与测试报告，并将其整理为统一注册表规格。</p>
+<p>代码清单 P10-2 展示了支撑总装层扩展至 P10-P15 的最小项目规格模型。配套源码中的 <code>src/collect_upstream_projects.py</code> 目前已内置 P01-P09 共 9 个项目的完整目录、指标文件路径与交付物字段；扩展接入 P10-P15 时，只需按同一数据结构追加条目并在 <code>extract_kpis()</code> 中补充对应指标提取逻辑。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">PROJECT_SPECS</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>        <span class="s2">&quot;project_id&quot;</span><span class="p">:</span> <span class="s2">&quot;p1&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>        <span class="s2">&quot;phase&quot;</span><span class="p">:</span> <span class="s2">&quot;acquisition&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="s2">&quot;interfaces_out&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;foundation_corpus&quot;</span><span class="p">,</span> <span class="s2">&quot;training_manifest&quot;</span><span class="p">],</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="p">},</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="p">{</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="s2">&quot;project_id&quot;</span><span class="p">:</span> <span class="s2">&quot;p2&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="s2">&quot;phase&quot;</span><span class="p">:</span> <span class="s2">&quot;alignment&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="s2">&quot;interfaces_out&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;sft_corpus&quot;</span><span class="p">,</span> <span class="s2">&quot;preference_data&quot;</span><span class="p">],</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="p">},</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="p">{</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="s2">&quot;project_id&quot;</span><span class="p">:</span> <span class="s2">&quot;p10&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="s2">&quot;phase&quot;</span><span class="p">:</span> <span class="s2">&quot;governance&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="s2">&quot;interfaces_out&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;project_registry&quot;</span><span class="p">,</span> <span class="s2">&quot;release_gate&quot;</span><span class="p">,</span> <span class="s2">&quot;feedback_routing&quot;</span><span class="p">],</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="s2">&quot;registry_role&quot;</span><span class="p">:</span> <span class="s2">&quot;assembly_layer&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="p">},</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="p">{</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>        <span class="s2">&quot;project_id&quot;</span><span class="p">:</span> <span class="s2">&quot;p11&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>        <span class="s2">&quot;phase&quot;</span><span class="p">:</span> <span class="s2">&quot;foundation_recipe&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>        <span class="s2">&quot;interfaces_out&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;pretraining_recipe&quot;</span><span class="p">,</span> <span class="s2">&quot;tokenizer_artifact&quot;</span><span class="p">,</span> <span class="s2">&quot;packed_training_data&quot;</span><span class="p">],</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="p">},</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>    <span class="c1"># P12-P15 follow the same schema in the accompanying project script.</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="p">]</span>
+</code></pre></div>
+<p><em>代码清单 P10-2：上游项目注册规格定义示例</em></p>
+<p>上述定义将上游资产目录显式化为可自动校验的数据结构，体现了资产汇总的四项基本要求：</p>
+<ul>
+<li>上游项目必须被显式建模；</li>
+<li>项目元信息必须包含阶段归属与对外接口；</li>
+<li>“项目存在”不等同于“项目产物可被下游安全消费”；</li>
+<li>飞轮构建的第一步是将分散目录整理为结构化资产清单。</li>
+</ul>
+<h3 id="61">6.1 注册表的结构化汇总方式<a class="headerlink" href="#61" title="Permanent link">&para;</a></h3>
+<p>采用结构化配置后，项目汇总成为可复制的工程方法。后续新增总装对象或同类多项目平台时，均可沿用同一规格自动纳入统一注册表，减少手工整理带来的遗漏与口径分叉。</p>
+<p>图 P10-3 展示了项目规格配置经字段语义映射后转化为系统级注册表元数据的过程。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig03.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-3：上游项目结构化配置示意图" src="../../../images/part14/p10/Wang-Project10-Fig03.svg" /></a>
+<em>图 P10-3：上游项目结构化配置示意图</em></p>
+<hr />
+<h2 id="7">7. 阶段规划：五阶段推进结构<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
+<p>端到端数据链路常被简化为一条线性流水线：原始数据 → 清洗 → 训练 → 上线 → 反馈。这种表述能够说明先后顺序，却无法回答<strong>各环节归属哪个阶段、由谁承担主责，以及通过何种里程碑准入下一阶段</strong>。</p>
+<p>P10 将飞轮拆分为清晰的五阶段推进体系。在配套源码 <code>src/build_flywheel.py</code> 的 P01-P09 离线教学基线快照中，全链路包含 <code>5</code> 个阶段，基线运行记录标记的阶段完成率为 <code>100.00%</code>，平均阶段评分为 <code>0.924</code>（五个阶段基线评分分别为 <code>0.87</code>、<code>0.95</code>、<code>0.89</code>、<code>0.97</code> 与 <code>0.94</code>）。该结果说明飞轮已形成可度量的阶段主线；进入准生产环境时，各阶段状态与评分应由自动化评测流水线实时回写，替代离线教学基线中的静态配置值。</p>
+<h3 id="71">7.1 阶段化与流水线化的区别<a class="headerlink" href="#71" title="Permanent link">&para;</a></h3>
+<p>流水线侧重步骤顺序，而阶段化管理在此基础上进一步明确四项治理要素：</p>
+<ul>
+<li>当前阶段的明确目标；</li>
+<li>阶段必须交付的产物清单；</li>
+<li>进入下一阶段的质量与合规准入门槛；</li>
+<li>该阶段承担主责的资源与团队。</li>
+</ul>
+<h3 id="72">7.2 阶段规划在总装层中的作用<a class="headerlink" href="#72" title="Permanent link">&para;</a></h3>
+<p>阶段规划将飞轮从静态连通关系扩展为可推进、可复盘、可治理的组织结构。其工程要点在于把可迁移的阶段推进规则显式固化下来，使其可直接指导排期与评审，而不停留在静态示意图层面。</p>
+<p>图 P10-4 展示了五阶段推进主线与阶段里程碑之间的衔接关系。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig04.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-4：五阶段推进与里程碑关系图" src="../../../images/part14/p10/Wang-Project10-Fig04.svg" /></a>
+<em>图 P10-4：五阶段推进与里程碑关系图</em></p>
+<hr />
+<h2 id="8">8. 代码展开二：构建飞轮架构与阶段规划<a class="headerlink" href="#8" title="Permanent link">&para;</a></h2>
+<p>配套仓库的 <code>code/zh/project_10_llm_flywheel/src/build_flywheel.py</code> 负责将上游项目映射到飞轮架构、系统边界、阶段计划与里程碑看板中。早期最小实现覆盖 P01-P09；当前出版口径进一步将 P10-P15 映射至治理、基础配方、推理、多模态指令、视频生成与企业级语义问数等阶段。</p>
+<p>为控制正文篇幅，代码清单 P10-3 节选数据来源层、处理层、应用层与治理层四层骨架，用于演示接入 P10-P15 后的层级映射方式；完整五层定义（包含映射 SFT、PRM、多模态与推理训练的 <code>modeling_layer</code>）、四个控制点配置及 P01-P09 基线实现维护在配套源码 <code>src/build_flywheel.py</code> 中，可随项目清单增减同步更新。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_architecture</span><span class="p">(</span><span class="n">registry</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>        <span class="s2">&quot;layers&quot;</span><span class="p">:</span> <span class="p">[</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>            <span class="p">{</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>                <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;data_source_layer&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>                <span class="s2">&quot;responsibilities&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;web/data ingestion&quot;</span><span class="p">,</span> <span class="s2">&quot;document intake&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>                <span class="s2">&quot;mapped_projects&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;p1&quot;</span><span class="p">,</span> <span class="s2">&quot;p5&quot;</span><span class="p">,</span> <span class="s2">&quot;p9&quot;</span><span class="p">,</span> <span class="s2">&quot;p11&quot;</span><span class="p">,</span> <span class="s2">&quot;p14&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>            <span class="p">},</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>            <span class="p">{</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>                <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;processing_layer&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>                <span class="s2">&quot;responsibilities&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;cleaning&quot;</span><span class="p">,</span> <span class="s2">&quot;dedup&quot;</span><span class="p">,</span> <span class="s2">&quot;instruction synthesis&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>                <span class="s2">&quot;mapped_projects&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;p1&quot;</span><span class="p">,</span> <span class="s2">&quot;p2&quot;</span><span class="p">,</span> <span class="s2">&quot;p3&quot;</span><span class="p">,</span> <span class="s2">&quot;p4&quot;</span><span class="p">,</span> <span class="s2">&quot;p9&quot;</span><span class="p">,</span> <span class="s2">&quot;p11&quot;</span><span class="p">,</span> <span class="s2">&quot;p13&quot;</span><span class="p">,</span> <span class="s2">&quot;p14&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>            <span class="p">},</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>            <span class="p">{</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>                <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;application_layer&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>                <span class="s2">&quot;responsibilities&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;RAG service&quot;</span><span class="p">,</span> <span class="s2">&quot;agent execution&quot;</span><span class="p">,</span> <span class="s2">&quot;semantic BI&quot;</span><span class="p">,</span> <span class="s2">&quot;feedback collection&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>                <span class="s2">&quot;mapped_projects&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;p5&quot;</span><span class="p">,</span> <span class="s2">&quot;p7&quot;</span><span class="p">,</span> <span class="s2">&quot;p10&quot;</span><span class="p">,</span> <span class="s2">&quot;p15&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>            <span class="p">},</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>            <span class="p">{</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>                <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;governance_layer&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>                <span class="s2">&quot;responsibilities&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;release gates&quot;</span><span class="p">,</span> <span class="s2">&quot;privacy controls&quot;</span><span class="p">,</span> <span class="s2">&quot;rollback&quot;</span><span class="p">,</span> <span class="s2">&quot;cross-project registry&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>                <span class="s2">&quot;mapped_projects&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;p8&quot;</span><span class="p">,</span> <span class="s2">&quot;p9&quot;</span><span class="p">,</span> <span class="s2">&quot;p10&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>            <span class="p">},</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>        <span class="p">]</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>    <span class="p">}</span>
+</code></pre></div>
+<p><em>代码清单 P10-3：飞轮层级映射骨架示例</em></p>
+<p>将项目与层级关系写入数据结构后，总装报告、一致性检查、管理看板与治理分析即可共享同一套配置真相源，避免文档与实现各自漂移。</p>
+<h3 id="81">8.1 架构需要结构化表达<a class="headerlink" href="#81" title="Permanent link">&para;</a></h3>
+<p>仅绘制在静态图中的架构既难以自动校验，也难以随项目演进同步更新。一旦新增上游项目、调整阶段划分或修改治理边界，缺乏结构化配置支撑的说明文档很快便会失效。</p>
+<h3 id="82">8.2 从代码角度理解飞轮结构<a class="headerlink" href="#82" title="Permanent link">&para;</a></h3>
+<p>从代码实现视角看，飞轮表现为一组可版本化、可校验的结构化定义，包括：</p>
+<ul>
+<li>层级定义；</li>
+<li>职责说明；</li>
+<li>项目映射；</li>
+<li>阶段交付物；</li>
+<li>运行记录；</li>
+<li>里程碑与控制点。</li>
+</ul>
+<p>借助这种结构化表达，飞轮架构才能具备持续的工程可维护性。</p>
+<p>图 P10-5 示意了代码配置、五层架构与项目映射网络之间的对应关系（图中项目编号用于演示配置驱动的映射机制，具体项目归属以配套源码为准）。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig05.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-5：飞轮五层结构代码映射图" src="../../../images/part14/p10/Wang-Project10-Fig05.svg" /></a>
+<em>图 P10-5：飞轮五层结构代码映射图</em></p>
+<hr />
+<h2 id="9">9. 系统边界与控制点<a class="headerlink" href="#9" title="Permanent link">&para;</a></h2>
+<p>跨项目、跨阶段、跨团队系统的可控性，取决于边界和控制点是否被显式建模。当飞轮进入真实组织环境后，决定系统稳定性的往往正是那些<strong>不可被直接穿透的治理边界</strong>。</p>
+<p>在配套源码 <code>src/build_flywheel.py</code> 中，飞轮架构包含 <code>5</code> 层、<code>4</code> 个控制点（<code>data_quality_gate</code>、<code>reasoning_feedback_gate</code>、<code>release_and_rollback_gate</code>、<code>privacy_and_export_gate</code>）与 <code>4</code> 条风险治理边界。这表明系统设计既定义了数据流转路径，也显式标定了必须执行拦截、审查、记录与回滚的位置。</p>
+<h3 id="91">9.1 什么是控制点<a class="headerlink" href="#91" title="Permanent link">&para;</a></h3>
+<p>控制点可视为飞轮链路中的“阀门”。流经这些节点时，系统不能仅靠自动流转放行，而必须触发明确判断，例如：</p>
+<ul>
+<li>是否满足既定质量门槛；</li>
+<li>是否涉及敏感信息或受限许可数据；</li>
+<li>是否需要触发人工审核；</li>
+<li>是否允许进入下游训练或生产发布。</li>
+</ul>
+<h3 id="92">9.2 治理边界需要显式建模<a class="headerlink" href="#92" title="Permanent link">&para;</a></h3>
+<p>许多工程事故集中在数据接入前、跨阶段交接、发布回滚或日志审计等边界环节，而非仅发生在模型推理阶段。飞轮链路覆盖越完整，跨层传播影响越广，边界治理越不可或缺。</p>
+<h3 id="93">9.3 控制点的工程作用<a class="headerlink" href="#93" title="Permanent link">&para;</a></h3>
+<p>控制点的设置表明，飞轮工程并不追求无差别加速，而是针对不同环节配置差异化的流转速率、审查强度与审计可追踪性。</p>
+<p>图 P10-6 展示了数据接入、敏感数据、训练准入与发布回滚四条系统边界及对应控制点。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig06.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-6：系统边界与控制点示意图" src="../../../images/part14/p10/Wang-Project10-Fig06.svg" /></a>
+<em>图 P10-6：系统边界与控制点示意图</em></p>
+<hr />
+<h2 id="10">10. 运行记录与里程碑<a class="headerlink" href="#10" title="Permanent link">&para;</a></h2>
+<p>若系统项目仅保留最终汇总报告，便缺少演进的时间维度。真实工程通常按阶段推进、按节点交付，并通过里程碑逐步收敛。因此，P10 除汇总报告外，还保留了飞轮运行记录（flywheel runs）与里程碑看板（milestone board）。</p>
+<h3 id="101">10.1 运行记录的作用<a class="headerlink" href="#101" title="Permanent link">&para;</a></h3>
+<p>运行记录为系统引入时间维度，除查看当前终态外，还可用于回溯：</p>
+<ul>
+<li>飞轮已历经哪些推进阶段；</li>
+<li>各阶段的完成状态与评分变化；</li>
+<li>哪些里程碑已达成验收证据；</li>
+<li>哪些节点曾出现阻塞或回归风险。</li>
+</ul>
+<h3 id="102">10.2 里程碑作为组织层接口<a class="headerlink" href="#102" title="Permanent link">&para;</a></h3>
+<p>对一线工程师而言，阶段计划已能指导实施；对项目经理、评审方与跨团队协作方而言，里程碑更便于对齐进度与责任。它将复杂技术链路转化为可执行的组织推进节奏。</p>
+<p>图 P10-7 示意了飞轮运行记录的时间轴与组织级里程碑看板的组织方式。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig07.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-7：运行记录与里程碑板示意图" src="../../../images/part14/p10/Wang-Project10-Fig07.svg" /></a>
+<em>图 P10-7：运行记录与里程碑板示意图</em></p>
+<hr />
+<h2 id="11">11. 指标解读：系统级信号的含义<a class="headerlink" href="#11" title="Permanent link">&para;</a></h2>
+<p>结合出版目标口径与配套仓库 P01-P09 最小可运行基线的实测输出，P10 的关键系统指标如下：</p>
+<ul>
+<li>出版口径目标纳入项目：<code>15</code> 个（P01-P09 基线代码已注册 <code>9</code> 个）；</li>
+<li>已规划推进阶段：<code>5</code> 个；</li>
+<li>基线汇总对外接口：<code>17</code> 个（来自 P01-P09）；</li>
+<li>基线上游检查通过：<code>103/103</code>；</li>
+<li>飞轮架构层级：<code>5</code> 层；</li>
+<li>控制点：<code>4</code> 个；</li>
+<li>风险治理边界：<code>4</code> 条；</li>
+<li>基线阶段完成率：<code>100.00%</code>；</li>
+<li>基线平均阶段评分：<code>0.924</code>；</li>
+<li>当前登记主要瓶颈：<code>3</code> 项。</li>
+</ul>
+<p>上述数据支撑三个系统层面的判断。</p>
+<p>第一，早期 P01-P09 最小集成基线已达到可纳入总装层的状态。<code>103/103</code> 的上游检查通过结果表明基础项目具备集成条件；第十四篇扩展至 P15 后，还需将 P11-P15 的预训练配方、推理轨迹、多模态指令、视频数据与企业级语义问数产物补入同一注册表，并建立同等验收检查口径。</p>
+<p>第二，飞轮结构已经超越零散项目集合，具备明确的分层结构、阶段设计与治理边界，可在系统层面开展复盘与演进讨论。</p>
+<p>第三，P10 显式暴露了当前瓶颈。总装层的核心意义在于为下一轮优化提供清晰的优先级排序，而非宣称系统已无缺陷。</p>
+<h3 id="111">11.1 系统指标与单项模型指标的区别<a class="headerlink" href="#111" title="Permanent link">&para;</a></h3>
+<p>单项模型指标主要回答“单个模型在特定任务上的表现如何”；系统指标则重点回答：</p>
+<ul>
+<li>上游项目之间能否可靠集成；</li>
+<li>各阶段交付与反馈是否完整衔接；</li>
+<li>隐私、版本与发布治理是否到位；</li>
+<li>哪些约束正在限制下一轮规模扩展。</li>
+</ul>
+<p>P10 的评估重点在于衡量整条工程链路是否具备跨阶段贯通与持续迭代能力，而非仅衡量单个组件的局部最优。</p>
+<hr />
+<h2 id="12">12. 瓶颈分析：飞轮连通后的关键约束<a class="headerlink" href="#12" title="Permanent link">&para;</a></h2>
+<p>系统链路连通并不等同于系统已经成熟。P10 明确列出当前主要瓶颈，用于标定系统完成度、约束条件与下一阶段投入重点。</p>
+<p>基于 P01-P09 基线评估，项目识别出三项主要瓶颈：</p>
+<ul>
+<li>基础语料规模约束；</li>
+<li>PRM 验证缺口；</li>
+<li>平台回归处理问题。</li>
+</ul>
+<h3 id="121">12.1 基础语料规模约束<a class="headerlink" href="#121" title="Permanent link">&para;</a></h3>
+<p>飞轮不能仅依赖后端监督或应用反馈自动变强。上游基础语料的规模、多样性与清洗质量，依然决定整个系统的底座稳固程度。若基础语料层过薄，下游各类对齐与推理能力的扩展都会受到制约。</p>
+<h3 id="122-prm">12.2 PRM 验证缺口<a class="headerlink" href="#122-prm" title="Permanent link">&para;</a></h3>
+<p>推理与过程监督是 LLM 系统能力演进的关键组成。若过程验证链条本身的通过率与稳定性不足，即使下游模型在部分测试上表现良好，仍缺乏足够的可解释性与可审计支撑。</p>
+<h3 id="123">12.3 平台回归对飞轮的影响<a class="headerlink" href="#123" title="Permanent link">&para;</a></h3>
+<p>飞轮形成后，多个项目共享同一套平台与治理流程。此时任何平台层回归都不再局限于单个任务，而会波及多条下游链路。因此，平台治理在飞轮体系中承担核心稳定器职能，而非可选配套项。</p>
+<h3 id="124">12.4 把瓶颈纳入主体的必要性<a class="headerlink" href="#124" title="Permanent link">&para;</a></h3>
+<p>在总装层显式呈现瓶颈分析，主要服务于三项决策判断：</p>
+<ul>
+<li>客观界定系统当前所处的完成度；</li>
+<li>明确尚未解决的关键技术与流程短板；</li>
+<li>为下一轮资源投入确定高优先级方向。</li>
+</ul>
+<p>图 P10-8 展示了三类核心瓶颈在五层飞轮架构中的位置及其跨层传导路径。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig08.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-8：飞轮瓶颈定位图" src="../../../images/part14/p10/Wang-Project10-Fig08.svg" /></a>
+<em>图 P10-8：飞轮瓶颈定位图</em></p>
+<hr />
+<h2 id="13">13. 成本与共享收益<a class="headerlink" href="#13" title="Permanent link">&para;</a></h2>
+<p>系统级复用在带来共享收益的同时，也会引入额外的跨项目集成成本。按 P01-P09 基线上游报告汇总估算，跨项目人工复核工时约为 <code>8.06</code> 小时，对应成本约为 <code>850.33</code> 元。这一统计将共享治理成本显式化，避免在规划阶段默认“跨项目整合为零成本”。</p>
+<h3 id="131">13.1 总装层的集成成本<a class="headerlink" href="#131" title="Permanent link">&para;</a></h3>
+<p>数据飞轮不会自动实现复用。要使上游项目达到可集成状态，通常需要投入以下工作：</p>
+<ul>
+<li>统一接口契约与数据格式；</li>
+<li>汇总项目元信息与许可边界；</li>
+<li>对齐质量指标与检查口径；</li>
+<li>生成总装层报告与管理看板；</li>
+<li>在高风险变更节点补充人工复核。</li>
+</ul>
+<h3 id="132">13.2 共享平台收益体现在哪里<a class="headerlink" href="#132" title="Permanent link">&para;</a></h3>
+<p>从配套源码 <code>src/evaluate_flywheel.py</code> 的成本模型可见，P10 不仅汇总人工复核成本，还显式记录了共享平台收益与复用示例，例如 P01 语料与数据清单（manifest）的多项目复用、P06 推理反馈与 P07 工具调用模板的跨团队复用，以及 P08/P09 的集中发布与隐私治理收益。这类结构化记录把“飞轮复用价值”从抽象口号转化为可核对的收益条目。</p>
+<hr />
+<h2 id="14">14. 代码展开三：在评估脚本中生成系统级指标<a class="headerlink" href="#14" title="Permanent link">&para;</a></h2>
+<p>配套仓库的 <code>code/zh/project_10_llm_flywheel/src/evaluate_flywheel.py</code> 负责将分散在多份中间产物中的统计结果收束为系统级指标、成本模型、组织模型与总报告。</p>
+<p>代码清单 P10-4 展示了人工复核成本汇总、阶段完成度计算与核心瓶颈登记的实现片段。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">total_manual_review_hours</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">&quot;estimated_manual_review_hours&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">registry</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">total_manual_review_cost_rmb</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">&quot;estimated_manual_review_cost_rmb&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">registry</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">stage_completion_rate</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;completed&quot;</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">runs</span><span class="p">)),</span> <span class="mi">4</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">avg_stage_score</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">&quot;score&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">runs</span><span class="p">)),</span> <span class="mi">4</span><span class="p">)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">bottlenecks</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;foundation_corpus_scale&quot;</span><span class="p">,</span> <span class="s2">&quot;severity&quot;</span><span class="p">:</span> <span class="s2">&quot;medium&quot;</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;P1 final retention is only 17.37%, limiting base corpus growth.&quot;</span><span class="p">},</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;prm_validation_gap&quot;</span><span class="p">,</span> <span class="s2">&quot;severity&quot;</span><span class="p">:</span> <span class="s2">&quot;medium&quot;</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;P6 validation pass rate is 0.6759, leaving room for stronger trace verification.&quot;</span><span class="p">},</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;platform_regression_handling&quot;</span><span class="p">,</span> <span class="s2">&quot;severity&quot;</span><span class="p">:</span> <span class="s2">&quot;low&quot;</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;P8 still observed one regressed run and one failed run, so release gates should stay strict.&quot;</span><span class="p">},</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">]</span>
+</code></pre></div>
+<p><em>代码清单 P10-4：系统级指标汇总与瓶颈登记片段</em></p>
+<p>这段逻辑将系统级判断转化为结构化指标与结构化结论，使汇总报告依托注册表、运行记录与中间产物生成，而非依赖主观归纳。需说明的是，在 P01-P09 离线教学基线源码中，<code>bottlenecks</code> 列表基于上游评测快照以结构化条目登记；在准生产环境中，建议改为基于阈值规则读取上游 <code>metrics</code> 自动生成瓶颈告警，再由总装层复核确认。</p>
+<h3 id="141">14.1 系统级指标的计算基础<a class="headerlink" href="#141" title="Permanent link">&para;</a></h3>
+<p>总装层评估需要同时满足两个前提：</p>
+<ul>
+<li>正文清晰解释系统级指标对应的工程含义；</li>
+<li>各项结论均有可复跑的结构化计算过程支撑。</li>
+</ul>
+<p>上述评估脚本承担了连接指标计算与结果解读的桥梁作用。</p>
+<p>图 P10-9 展示了注册表、运行记录与瓶颈信息经 <code>evaluate_flywheel.py</code> 汇总为系统级指标的计算逻辑。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig09.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-9：系统级指标生成逻辑图" src="../../../images/part14/p10/Wang-Project10-Fig09.svg" /></a>
+<em>图 P10-9：系统级指标生成逻辑图</em></p>
+<hr />
+<h2 id="15">15. 一致性验证：跨产物检查机制<a class="headerlink" href="#15" title="Permanent link">&para;</a></h2>
+<p>总装层项目是否成熟，不能仅看是否输出汇总报告，还必须建立跨产物的一致性验证机制。否则，说明文档和架构图看似完备，底层数据与统计口径却可能已悄然偏离。</p>
+<p>在配套仓库 P01-P09 基线的完整检查中，<code>src/run_p10_checks.py</code> 输出结果为：</p>
+<ul>
+<li>总检查项：<code>13</code>；</li>
+<li>通过检查项：<code>13</code>；</li>
+<li>总体状态：<code>PASS</code>。</li>
+</ul>
+<p>验证覆盖范围包括：</p>
+<ul>
+<li>命令级检查项 <code>2</code> 个，覆盖 <code>py_compile</code> 与 <code>evaluate_flywheel</code>；</li>
+<li>数据与产物级检查项 <code>11</code> 个，覆盖 <code>required_files_exist</code>、<code>all_upstream_projects_registered</code>、<code>phase_inventory_consistent</code>、<code>architecture_layers_and_control_points_present</code>、<code>stage_plan_covers_end_to_end</code>、<code>flywheel_runs_complete</code>、<code>milestones_complete</code>、<code>boundaries_and_interfaces_present</code>、<code>bottleneck_cost_org_outputs_present</code>、<code>dashboard_matches_metrics</code> 与 <code>upstream_checks_aggregated</code>。</li>
+</ul>
+<p>需特别注意，配套源码中的 <code>all_upstream_projects_registered</code> 当前校验 <code>len(registry) == 9</code>（对应 P01-P09 基线）；当扩展代码纳入 P10-P15 时，须同步更新该数量断言、项目规格表与指标抽取函数。</p>
+<h3 id="151">15.1 系统项目的检查脚本<a class="headerlink" href="#151" title="Permanent link">&para;</a></h3>
+<p>系统级总装项目最容易出现“局部各自正确、整体衔接失配”的问题，例如：</p>
+<ul>
+<li>某个中间 JSON 文件存在，但关键字段已与总报告统计不一致；</li>
+<li>阶段计划已更新，但里程碑看板未同步刷新；</li>
+<li>评估脚本能运行通过，但报告仍引用旧版快照数据；</li>
+<li>架构中新增了治理边界，但自动化检查项尚未覆盖。</li>
+</ul>
+<h3 id="152-pass">15.2 PASS 的工程含义<a class="headerlink" href="#152-pass" title="Permanent link">&para;</a></h3>
+<p>检查状态为 <code>PASS</code> 表明 P10 当前已达成代码、产物、统计与报告相互对齐的最小一致性基线。对于总装层项目，这意味着本章已建立资产重组、自动校验与结果复核的工程链路，而不停留在静态文档整理层面。</p>
+<hr />
+<h2 id="16">16. 代码展开四：将检查机制写成工程契约<a class="headerlink" href="#16" title="Permanent link">&para;</a></h2>
+<p>配套仓库的 <code>code/zh/project_10_llm_flywheel/src/run_p10_checks.py</code> 脚本将总装层的验收规则固化为可执行工程契约。</p>
+<p>代码清单 P10-5 展示了将外部命令执行结果封装为结构化字典的辅助函数。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">run_command</span><span class="p">(</span><span class="n">command</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="s2">&quot;command&quot;</span><span class="p">:</span> <span class="n">command</span><span class="p">,</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="s2">&quot;returncode&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span><span class="p">,</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="s2">&quot;passed&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>        <span class="s2">&quot;stdout&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="s2">&quot;stderr&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="p">}</span>
+</code></pre></div>
+<p><em>代码清单 P10-5：命令级检查结果结构化封装函数</em></p>
+<p>这一封装体现了验收检查的四项基本工程要求：</p>
+<ul>
+<li>命令执行结果须结构化落盘，便于后续程序消费；</li>
+<li>检查不能仅依赖人工目视终端日志；</li>
+<li>通过与失败的详细信息（含返回码、标准输出与标准错误）都应进入测试报告；</li>
+<li>系统验收状态必须可追踪、可复核。</li>
+</ul>
+<p>在失败处理方面，上述精简参考实现直接调用 <code>subprocess.run</code> 并在主函数开头顺序加载多份 JSON 产物。实际部署至持续集成流水线时，建议为 <code>subprocess.run</code> 显式配置 <code>timeout</code> 参数并捕获 <code>subprocess.TimeoutExpired</code> 异常，同时在读取中间文件前执行存在性与格式预检，确保缺失文件或超时子进程能够返回清晰的失败诊断报告，而非中途抛出未捕获异常导致报告缺写。</p>
+<p>进一步看，主函数联动校验了注册表、架构、边界、阶段计划、运行记录、指标与管理看板等多类产物，实现面向总装层全局一致性的交叉检查，而非孤立的单个文件抽查。</p>
+<h3 id="161">16.1 工程契约在总装层中的位置<a class="headerlink" href="#161" title="Permanent link">&para;</a></h3>
+<p>本节表明，P10 不仅汇总上游项目，还将总装层自身纳入工程质量管理。这部分代码承担着将跨项目系统整合与可执行质量契约连接起来的职责。</p>
+<p>图 P10-10 展示了检查脚本通过工程契约联动校验多类总装产物并输出结构化结果的架构。</p>
+<p><a class="glightbox" href="../../../images/part14/p10/Wang-Project10-Fig10.svg" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="图 P10-10：检查脚本与系统契约图" src="../../../images/part14/p10/Wang-Project10-Fig10.svg" /></a>
+<em>图 P10-10：检查脚本与系统契约图</em></p>
+<hr />
+<h2 id="17">17. 主要交付物：系统交付清单<a class="headerlink" href="#17" title="Permanent link">&para;</a></h2>
+<p>对于系统总装项目，交付物清单是判断系统是否完成结构化交付的重要依据。P10 完整运行后在 <code>data/</code> 目录下生成以下 <code>15</code> 份核心交付产物：</p>
+<ul>
+<li><code>data/processed/upstream_project_registry.json</code></li>
+<li><code>data/processed/phase_inventory.json</code></li>
+<li><code>data/processed/flywheel_architecture.json</code></li>
+<li><code>data/processed/system_boundaries.json</code></li>
+<li><code>data/processed/stage_plan.json</code></li>
+<li><code>data/processed/flywheel_runs.jsonl</code></li>
+<li><code>data/processed/bottleneck_analysis.json</code></li>
+<li><code>data/processed/cost_model.json</code></li>
+<li><code>data/processed/org_operating_model.json</code></li>
+<li><code>data/console/milestone_board.json</code></li>
+<li><code>data/console/executive_dashboard.json</code></li>
+<li><code>data/reports/p10_metrics.json</code></li>
+<li><code>data/reports/p10_report.md</code></li>
+<li><code>data/reports/p10_test_results.json</code></li>
+<li><code>data/reports/p10_test_report.md</code></li>
+</ul>
+<h3 id="171">17.1 交付物清单的作用<a class="headerlink" href="#171" title="Permanent link">&para;</a></h3>
+<p>这组交付物表明总装层已沉淀为可复核的具体工程资产，并分别面向不同协同角色：</p>
+<ul>
+<li>研发工程师查看 <code>data/processed/</code> 下的结构化中间产物；</li>
+<li>项目经理查看 <code>data/console/</code> 下的里程碑看板与管理看板；</li>
+<li>评审人员查看 <code>data/reports/</code> 下的总报告与系统指标；</li>
+<li>质量保障（Quality Assurance, QA）或平台运维角色查看测试结果与测试报告。</li>
+</ul>
+<h3 id="172">17.2 与普通项目清单的区别<a class="headerlink" href="#172" title="Permanent link">&para;</a></h3>
+<p>普通单点项目清单往往只笼统列出“代码、报告、图表”。P10 的交付清单更接近系统级接口目录，将不同层面的状态、成本、边界与验收信息拆分组织并对外暴露。</p>
+<hr />
+<h2 id="18">18. 组织与协同：总装层的职责接口<a class="headerlink" href="#18" title="Permanent link">&para;</a></h2>
+<p>前序章节大多聚焦单一能力模块，而 P10 天然要求跨项目、跨阶段与跨角色协同。总装层的长期稳定性既依赖代码契约，也依赖清晰的职责接口。</p>
+<h3 id="181">18.1 总装层涉及的关键职责面<a class="headerlink" href="#181" title="Permanent link">&para;</a></h3>
+<p>从 P10 的组织运行模型看，至少涉及五类角色：</p>
+<ul>
+<li>上游项目负责人：保证各自项目的产物、指标、许可说明与测试状态可供总装层稳定消费；</li>
+<li>数据与训练工程角色：维护输入输出接口契约，确保中间资产可跨项目复用；</li>
+<li>平台运维角色：负责管理看板、版本管理、回滚机制与运行治理；</li>
+<li>隐私与合规治理角色：确保敏感数据隔离、许可审查、审计留痕与边界控制显式写入飞轮；</li>
+<li>评审与项目管理角色：依据里程碑与阶段计划开展跨团队进度复盘。</li>
+</ul>
+<h3 id="182">18.2 协同结构的必要性<a class="headerlink" href="#182" title="Permanent link">&para;</a></h3>
+<p>团队首次搭建跨项目数据飞轮时，主要障碍往往在于协同结构缺失，而非单点实现能力不足：</p>
+<ul>
+<li>缺少明确的总装层责任主体；</li>
+<li>无人统一维护项目注册表；</li>
+<li>跨阶段接口缺乏书面与代码契约；</li>
+<li>治理与隐私要求停留在口头规范，未固化为工程对象；</li>
+<li>变更与故障信息分散在零散沟通记录中。</li>
+</ul>
+<p>因此，数据飞轮首先是一套组织化的工程协作结构，其次才是一组自动化脚本。</p>
+<hr />
+<h2 id="19-executive-dashboard">19. 管理视图：执行看板（executive dashboard）<a class="headerlink" href="#19-executive-dashboard" title="Permanent link">&para;</a></h2>
+<p>如果说 <code>data/processed/</code> 目录和检查脚本主要服务于工程实施侧，那么执行看板则主要服务于组织管理侧。其作用是将复杂的跨项目状态压缩为可快速判读的控制视图。</p>
+<h3 id="191">19.1 看板在飞轮中解决什么问题<a class="headerlink" href="#191" title="Permanent link">&para;</a></h3>
+<p>管理看板重点回答以下五类问题：</p>
+<ul>
+<li>当前飞轮整体运行状态是否健康；</li>
+<li>哪些阶段与里程碑已经完成验收；</li>
+<li>哪些系统瓶颈需要最高优先级处置；</li>
+<li>是否存在跨项目扩散的回归风险；</li>
+<li>共享平台与治理层是否按预期发挥作用。</li>
+</ul>
+<h3 id="192">19.2 看板的系统角色<a class="headerlink" href="#192" title="Permanent link">&para;</a></h3>
+<p>飞轮进入组织级运行视角后，不能只依赖工程师逐个查阅 JSON 文件掌握全局，业务、管理与治理角色同样需要快速了解系统状态。管理看板的价值在于为总装层提供统一、口径一致的可视化入口。</p>
+<hr />
+<h2 id="20">20. 局限与风险<a class="headerlink" href="#20" title="Permanent link">&para;</a></h2>
+<p>尽管 P10 已形成较为完整的系统框架，仍存在三项明确局限。</p>
+<p>首先，总装层高度依赖第十四篇各上游项目报告的准确性与产物完整性。若上游统计失真、字段缺失、许可记录不全或测试覆盖不足，P10 只能在有缺陷的输入上进行结构化汇总。随着 P11-P15 加入，注册表还需扩展记录预训练配方、推理轨迹、多模态样本、视频片段与 DataAgent 服务资产，以及对应的许可与合规状态字段，否则总装层将继续停留在 P01-P09 的早期边界内。</p>
+<p>其次，当前识别出的瓶颈仍集中在基础语料规模、PRM 验证质量与平台回归控制上。这表明飞轮虽已连通主干，但尚未进入高频自增强的成熟状态。</p>
+<p>最后，本项目仍是一张<strong>离线系统总装设计图与参考实现</strong>。距离生产级在线飞轮，在实时监控、在线 A/B 实验、策略灰度切换、用户行为脱敏采集与自动预算熔断等方面仍有明显工程差距。</p>
+<h3 id="201">20.1 局限说明的作用<a class="headerlink" href="#201" title="Permanent link">&para;</a></h3>
+<p>显式记录系统局限有助于准确界定当前完成度与后续投入路径：</p>
+<ul>
+<li>明确哪些链路已经验证通过；</li>
+<li>明确哪些环节仍处于离线过渡态；</li>
+<li>明确下一阶段最值得优先补齐的能力缺口。</li>
+</ul>
+<hr />
+<h2 id="21_1">21. 向在线飞轮扩展：下一阶段的重点<a class="headerlink" href="#21_1" title="Permanent link">&para;</a></h2>
+<p>P10 明确了三条后续演进方向：</p>
+<ul>
+<li>将在线反馈、A/B 实验结果与成本预算控制逐步接入飞轮；</li>
+<li>持续强化跨团队阶段复盘节奏、治理规程与接口契约；</li>
+<li>将管理看板从静态报告快照升级为持续刷新的实时监控面板。</li>
+</ul>
+<h3 id="211">21.1 在线反馈回流<a class="headerlink" href="#211" title="Permanent link">&para;</a></h3>
+<p>应用层反馈回流至数据与训练侧后，飞轮才能从离线静态快照演进为动态迭代回路。这一步有助于提高系统对真实任务分布变化的响应效率，但也会同步引入反馈噪声过滤、隐私脱敏复核与数据版本隔离等额外治理复杂度。</p>
+<h3 id="212-ab">21.2 A/B 实验与预算控制的预留<a class="headerlink" href="#212-ab" title="Permanent link">&para;</a></h3>
+<p>不少团队在系统规模扩张之后才补建 A/B 实验与预算控制机制，届时架构改造成本往往大幅上升。在早期设计阶段即为这两类能力预留接口与数据结构槽位，有助于降低后续演进摩擦。</p>
+<hr />
+<h2 id="22_1">22. 本章在全书中的收束作用<a class="headerlink" href="#22_1" title="Permanent link">&para;</a></h2>
+<p>P10 位于全书后段，承担对前序项目进行系统级收束的角色。</p>
+<p>前序项目分别聚焦：</p>
+<ul>
+<li>特定类型数据的采集与清洗方法；</li>
+<li>特定监督信号的构造路径；</li>
+<li>特定应用任务的系统承接；</li>
+<li>特定平台与隐私治理机制的实现方式。</li>
+</ul>
+<p>P10 处理的则是上述能力之间的系统级组织关系：</p>
+<ul>
+<li>各类单点能力如何串联为可复用的系统链；</li>
+<li>组织级工程能力如何在单点能力之上形成稳定结构；</li>
+<li>各章节如何从并列案例转为前后依赖、相互支撑的整体体系。</li>
+</ul>
+<p>因此，P10 的意义在于把前序项目从并列集合组织为结构完整的方法体系，而非额外叠加某一项局部技术。</p>
+<hr />
+<h2 id="23_1">23. 主要交付物清单与代码索引<a class="headerlink" href="#23_1" title="Permanent link">&para;</a></h2>
+<h3 id="231">23.1 主要文档与报告<a class="headerlink" href="#231" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>data/reports/p10_report.md</code></li>
+<li><code>data/reports/p10_metrics.json</code></li>
+<li><code>data/reports/p10_test_report.md</code></li>
+<li><code>data/reports/p10_test_results.json</code></li>
+</ul>
+<h3 id="232">23.2 主要处理中间产物<a class="headerlink" href="#232" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>data/processed/upstream_project_registry.json</code></li>
+<li><code>data/processed/phase_inventory.json</code></li>
+<li><code>data/processed/flywheel_architecture.json</code></li>
+<li><code>data/processed/system_boundaries.json</code></li>
+<li><code>data/processed/stage_plan.json</code></li>
+<li><code>data/processed/flywheel_runs.jsonl</code></li>
+<li><code>data/processed/bottleneck_analysis.json</code></li>
+<li><code>data/processed/cost_model.json</code></li>
+<li><code>data/processed/org_operating_model.json</code></li>
+</ul>
+<h3 id="233">23.3 主要控制台产物<a class="headerlink" href="#233" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>data/console/milestone_board.json</code></li>
+<li><code>data/console/executive_dashboard.json</code></li>
+</ul>
+<h3 id="234">23.4 主要源码索引<a class="headerlink" href="#234" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>src/collect_upstream_projects.py</code></li>
+<li><code>src/build_flywheel.py</code></li>
+<li><code>src/evaluate_flywheel.py</code></li>
+<li><code>src/run_p10_checks.py</code></li>
+<li><code>src/pipeline_utils.py</code></li>
+</ul>
+<h3 id="235">23.5 交付物与代码索引的用途<a class="headerlink" href="#235" title="Permanent link">&para;</a></h3>
+<p>上述文件均对应配套目录 <code>code/zh/project_10_llm_flywheel/</code>（环境配置见同目录 <code>environment.yml</code> 与 <code>environment.lock.yml</code>，交互式代码 Notebook 见 <code>code/zh/ipynb/p10_project_10_llm_flywheel_full_pipeline.ipynb</code>）。设置交付物与代码索引的目的在于清晰定位以下四类对应关系：</p>
+<ul>
+<li>复现与核查时应优先查阅的核心文件；</li>
+<li>哪些脚本分别对应哪一节的架构与指标逻辑；</li>
+<li>哪些产物可直接用于自动化复核与验收；</li>
+<li>哪些数据结构可直接迁移至自有工程项目。</li>
+</ul>
+<hr />
+<h2 id="24">24. 结语：持续性比速度更重要<a class="headerlink" href="#24" title="Permanent link">&para;</a></h2>
+<p>“数据飞轮”常使人首先联想到规模增长、全自动化与高速迭代；但从工程实践看，飞轮首要的追求在于<strong>持续性</strong>。</p>
+<p>这种持续性具体体现为四项系统能力：</p>
+<ul>
+<li>项目成果能够在后续迭代中被稳定保留与复用；</li>
+<li>数据、模型、应用与治理不再彼此割裂；</li>
+<li>系统在多轮版本演进中保持结构完整、边界清晰与记录可追溯；</li>
+<li>组织逐步从一次性项目堆叠转向长期能力体系建设。</li>
+</ul>
+<p>P10 的工程意义不止于总结前序项目，更在于将第十四篇 P01-P15 重新组织为一条可解释、可检查、可扩展的端到端系统链。</p>
+<hr />
+<h2 id="_11">专题：飞轮中的反馈回流设计<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<p>飞轮之所以区别于普通流水线，关键在于能够形成有效回流。如果仅存在“数据进入模型、模型进入应用、应用输出结果”的单向路径，而未能将运行结果重新组织为下一轮数据与治理输入，系统仍停留在一次性线性流水线阶段。</p>
+<h3 id="_12">一、反馈不只是用户点赞或差评<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h3>
+<p>团队讨论反馈回流时，常首先想到用户满意度评分。但对 LLM 系统而言，具备工程改进价值的反馈信号远不止这一类，完整来源通常至少涵盖：</p>
+<ul>
+<li>应用层的失败问答、误拒答、幻觉与检索误召回；</li>
+<li>Agent 执行过程中的工具调用失败、记忆漂移与恢复轨迹；</li>
+<li>多模态 RAG 中的证据页缺失、图表误读与跨页整合错误；</li>
+<li>人工评测中的偏好对、打分记录与修订意见；</li>
+<li>隐私治理中的阻断事件、脱敏缺口与审计告警；</li>
+<li>平台层的回归实验、回滚（rollback）、事故复盘（incident review）与例外审批记录。</li>
+</ul>
+<p>上述反馈共同构成“系统行为证据”。若仅保留终端用户满意度，团队只能观察到表层症状，却难以定位问题根因所属层级。</p>
+<h3 id="schema_1">二、反馈事件需要统一 schema<a class="headerlink" href="#schema_1" title="Permanent link">&para;</a></h3>
+<p>要形成可复用的回流能力，反馈必须先规范为结构化事件，而不能散落在聊天记录、表格备注或零散问题工单中。一条可用的反馈事件通常至少包含：</p>
+<ul>
+<li>反馈来源：标明来自应用、评测、平台、治理还是人工复核；</li>
+<li>关联项目与阶段：标明问题归属 P02、P05、P07、P08、P09 或其他对应项目阶段；</li>
+<li>失败或改进类型：区分数据缺口、检索缺口、模型缺口还是流程缺口；</li>
+<li>影响范围：标明影响单条样本、某类任务、单个项目还是整条系统链；</li>
+<li>建议处置动作：标明反馈最终应路由至哪一类返工或优化队列。</li>
+</ul>
+<p>只有显式保留上述字段，反馈事件才能被下游流程稳定消费；否则即便积累大量记录，也只能停留在零散经验中，难以进入飞轮迭代。</p>
+<h3 id="_13">三、回流的关键在于“可分流”而非全自动<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h3>
+<p>飞轮设计中常见的误区是过早追求“全自动反馈回流”。在多数团队的实际演进阶段，更紧迫的目标是先做到“可分流”，即能够将反馈准确路由至对应上游项目，避免所有问题都堆积在总装层。</p>
+<p>例如：</p>
+<ul>
+<li>法律问答的风险拒答不足，应优先路由至 P02 类 SFT 与偏好数据补强；</li>
+<li>图表误读或目录页误召回，应回流至 P05 类多模态 RAG 评测与检索优化；</li>
+<li>工具调用轨迹混乱，通常归属 P07 的 Agent 工具调用训练改造；</li>
+<li>回归实验与版本失控问题，应由 P08 的平台治理机制承接；</li>
+<li>隐私边界触发与敏感数据拦截事件，应由 P09 的隐私治理流程优先吸收。</li>
+</ul>
+<p>从系统工程视角看，分流准确性优先于自动化程度。只要分流规则准确，即便后续保留人工审核环节，飞轮仍能沿正确方向演进；反之，若分流规则失准，高度自动化只会更快地将问题送入错误队列。</p>
+<h3 id="_14">四、反馈回流如何进入下一轮版本<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h3>
+<p>反馈事件完成结构化登记后，还需嵌入规范的版本迭代流程。成熟实践通常包含四个步骤：</p>
+<ul>
+<li>聚类归并：将零散事件汇总为若干高频问题主题；</li>
+<li>优先级排序：区分须立即阻断发布的严重问题与可排期优化的一般问题；</li>
+<li>项目与阶段映射：将问题拆解为具体上游项目的下一版本待办事项；</li>
+<li>总装复盘追踪：在下一轮评审中核对“哪些反馈已被吸收、哪些仍在排队、哪些已确认不予处理”。</li>
+</ul>
+<p>这种机制把反馈从偶发输入转化为稳定的版本推进依据。飞轮所需的是“反馈能够精准进入处置队列”，而非单纯追求反馈数量增长。</p>
+<hr />
+<h2 id="_15">专题：预算、优先级与投资回报<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
+<p>P10 这类总装层项目面临一项现实约束：它会同时暴露大量值得投入的改进点。既然第十四篇的各上游项目均提供了扩展方向，团队在资源有限的条件下，必须明确下一阶段优先投入什么以及判断依据。</p>
+<h3 id="_16">一、优先级判断不应只看单点效果<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h3>
+<p>在飞轮体系中，一项看似局部的改动可能带来较大的跨层收益；相反，某个局部效果突出的单点项目若无法被其他层复用，其系统总收益可能有限。因此，优先级排序至少应综合考量四个维度：</p>
+<ul>
+<li>影响范围：改动仅影响单一模块，还是能够改善多个下游环节；</li>
+<li>可复用性：产出是一次性结果，还是可跨周期复用的系统资产；</li>
+<li>风险暴露度：对应缺陷是否已在核心链路上高频触发；</li>
+<li>实施成本：团队在当前阶段是否具备相应的构建与长期维护能力。</li>
+</ul>
+<p>将上述四个维度并列评估后，优先级取舍会更加清晰。例如，补齐统一反馈 schema 看似不如训练新模型直观，但对整条飞轮的可持续运转往往更具基础价值。</p>
+<h3 id="_17">二、系统项目更适合看“杠杆率”<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h3>
+<p>对于总装层，应优先推进杠杆率最高的事项，而非单次表观收益最大的事项。所谓杠杆率，可理解为一项投入能否同时降低多个上游项目的重复建设成本、沟通成本与回归恢复成本。</p>
+<p>结合当前飞轮结构，高杠杆方向通常包括：</p>
+<ul>
+<li>统一注册表与接口契约，降低上游项目接入成本；</li>
+<li>强化评测门禁与质量基线，降低缺陷版本流入下游的概率；</li>
+<li>补齐反馈回流与分流机制，减少问题在总装层堆积；</li>
+<li>完善管理看板与里程碑机制，降低跨团队协作的不确定性；</li>
+<li>强化平台治理与回滚机制，控制飞轮规模扩大后的故障恢复成本。</li>
+</ul>
+<p>这些基础设施动作未必直观显眼，却往往决定飞轮能否长期稳定运转。</p>
+<h3 id="_18">三、预算分配应同时覆盖增长项与防守项<a class="headerlink" href="#_18" title="Permanent link">&para;</a></h3>
+<p>总装层预算规划中常见的偏差，是将资源过度集中于增长项（更多数据、更大模型、更多新功能），而低估防守项的必要性。随着飞轮规模扩大，防守项的重要性会持续上升，因为它们直接决定系统能否在扩张中保持可控。</p>
+<p>较为均衡的预算结构应同时覆盖四类投入：</p>
+<ul>
+<li>增长项：新数据源、新任务形态与新应用链路；</li>
+<li>提效项：接口统一、自动化检查、批量评测与流水线优化；</li>
+<li>防守项：隐私与许可治理、审计留痕、回滚机制、事故复盘与质量门禁；</li>
+<li>组织项：管理看板、里程碑评审、跨团队接口协议与版本评审机制。</li>
+</ul>
+<p>若预算长期仅投向增长项，飞轮表面增速虽快，内部摩擦与隐性风险却会不断累积；若长期仅投向防守项，系统则容易趋于保守而难以形成外部业务增量。因此，总装层预算需要动态平衡，避免向单一维度过度倾斜。</p>
+<h3 id="_19">四、投资回报要看“系统记忆”是否积累<a class="headerlink" href="#_19" title="Permanent link">&para;</a></h3>
+<p>单点项目的回报通常易于即时量化，例如样本量扩充、指标提高或延迟下降；而飞轮型项目还有一项容易被低估的长期回报，即“系统记忆”是否持续积累。</p>
+<p>所谓系统记忆，是指以下工程知识与约束能否被沉淀下来并供下一轮直接复用：</p>
+<ul>
+<li>哪些资产已按统一规范进入注册表；</li>
+<li>哪些高频失败模式可被自动化脚本识别；</li>
+<li>哪些控制点已固化为治理边界；</li>
+<li>哪些风险可通过管理看板与检查脚本及时暴露；</li>
+<li>哪些跨团队协作流程已形成固定评审节奏。</li>
+</ul>
+<p>只要这类系统记忆在持续积累，飞轮的投资回报率（Return on Investment, ROI）就不应只按短期单次产出衡量，而应纳入“后续各轮迭代减少多少重复试错成本”的复利视角。</p>
+<hr />
+<h2 id="_20">专题：总装层年度推进路线<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h2>
+<p>P10 当前展示的是离线、教学型且结构完整的飞轮总装层。若要将其逐步推进至成熟的组织级实践，一条稳妥可行的年度推进路线可按“先统一、再门禁、后在线”的节奏分四阶段展开。</p>
+<h3 id="_21">一、第一阶段：统一资产与契约<a class="headerlink" href="#_21" title="Permanent link">&para;</a></h3>
+<p>年度起点不应盲目扩展新功能，而应优先统一总装层的基础接口契约，重点包括：</p>
+<ul>
+<li>统一上游项目的注册表字段与许可元信息；</li>
+<li>统一指标、测试结果与总报告的最小接口格式；</li>
+<li>统一中间产物的命名、版本号与来源谱系记录；</li>
+<li>统一跨项目阶段划分与交付物清单。</li>
+</ul>
+<p>完成该阶段后，飞轮的首要收益在于“链路清晰”而非“立即更智能”。当所有上游项目按统一口径接入总装层后，自动化检查、里程碑看板与反馈回流才具备共同底座。</p>
+<h3 id="_22">二、第二阶段：补齐质量门禁与治理控制<a class="headerlink" href="#_22" title="Permanent link">&para;</a></h3>
+<p>资产与契约基本统一后，应优先补齐门禁与治理机制，而非急于引入复杂在线调度。缺少质量与合规门禁的飞轮，只会加速放大不稳定内容与风险样本的传播范围。</p>
+<p>该阶段可重点推进：</p>
+<ul>
+<li>关键阶段的质量与评测基线定义；</li>
+<li>发布前自动化检查脚本与分级审批规则；</li>
+<li>回滚触发条件与事故复盘启动机制；</li>
+<li>隐私、脱敏与数据许可控制点的前置化。</li>
+</ul>
+<p>本阶段目标是将飞轮从“已经连通”升级为“连通且可控”。</p>
+<h3 id="_23">三、第三阶段：引入在线反馈与实验机制<a class="headerlink" href="#_23" title="Permanent link">&para;</a></h3>
+<p>在前两个阶段稳定运行后，飞轮适合逐步引入在线化能力，例如：</p>
+<ul>
+<li>应用层运行反馈的脱敏采集与归集；</li>
+<li>在线 A/B 实验结果的结构化沉淀；</li>
+<li>运行时预算、调用量与资源消耗监控；</li>
+<li>高频失败样本的自动聚类与分流回写；</li>
+<li>面向总装层的持续刷新管理看板。</li>
+</ul>
+<p>在线化的难点在于以工程化、可审计的方式将在线信号安全回流至上游项目，而非单纯采集日志数据。因此，在线化更适合作为第三阶段推进，而不宜置于起步阶段。</p>
+<h3 id="_24">四、第四阶段：形成跨团队稳定运营<a class="headerlink" href="#_24" title="Permanent link">&para;</a></h3>
+<p>当系统已具备统一接口、质量门禁与在线反馈能力后，即可迈入跨团队稳定运营阶段。这一阶段的核心在于组织可持续性，而非单纯的技术复杂度，重点包括：</p>
+<ul>
+<li>固定周期的阶段评审与里程碑验收机制；</li>
+<li>明确的总装层责任人与各上游项目对接人；</li>
+<li>分别面向业务、治理与工程三类角色的分层管理看板；</li>
+<li>制度化的预算评审、优先级评审与季度复盘节奏；</li>
+<li>持续维护的架构文档、接口契约与故障知识库。</li>
+</ul>
+<p>走通这一阶段后，飞轮便从书本案例演进为可运行的组织实践形态。它未必一步到位成为重型企业平台，但已具备由项目集合演进为长期系统能力的基本条件。</p>
+<hr />
+<h2 id="_25">专题：飞轮总装的风险台账与季度复盘<a class="headerlink" href="#_25" title="Permanent link">&para;</a></h2>
+<p>P10 作为总装层，还需补齐一项关键工程机制：风险台账。总装层最易产生的假象是“各上游项目均在推进，因此整体系统也在稳步前进”。实际情况往往是局部进展与系统级风险并行累积；缺乏风险台账时，总装层难以持续作出准确的优先级判断。</p>
+<h3 id="_26">一、总装层最需要记录的是跨项目风险<a class="headerlink" href="#_26" title="Permanent link">&para;</a></h3>
+<p>与单点项目不同，P10 应重点记录会跨项目传播的系统性风险，例如：</p>
+<ul>
+<li>上游项目统计口径不一致，导致总装层管理看板失真；</li>
+<li>公共评测集覆盖薄弱，导致多个项目对模型效果产生乐观偏差；</li>
+<li>平台回归拦截不足，导致含缺陷版本流入下游环节；</li>
+<li>隐私与数据许可边界未跨层继承，导致数据层与应用层之间出现治理断点；</li>
+<li>反馈回流缺乏统一 schema，导致问题虽被发现却无法稳定路由回上游。</li>
+</ul>
+<p>这类风险在单项目视角下常表现为“局部小问题”，进入飞轮后却会演化为系统性摩擦。因此，总装层风险台账不能只是简单摘抄上游缺陷，而应重点记录“风险如何跨层传导及由谁拦截”。</p>
+<h3 id="_27">二、季度复盘应聚焦系统问题而非单项目汇报<a class="headerlink" href="#_27" title="Permanent link">&para;</a></h3>
+<p>总装层季度复盘容易滑向另一种惯性：由各项目依次汇报局部进展，再将其机械拼接为总结材料。这种做法能够呈现项目清单，却难以揭示系统整体健康度。</p>
+<p>更有效的季度复盘应围绕五个系统问题展开：</p>
+<ul>
+<li>本季度飞轮最突出的系统瓶颈是什么；</li>
+<li>哪些上游改进切实转化为下游可验证收益；</li>
+<li>哪些风险反复出现，已从偶发转为结构性隐患；</li>
+<li>哪些治理动作有效降低了故障恢复成本；</li>
+<li>下一季度最值得优先投入的高杠杆事项是什么。</li>
+</ul>
+<p>复盘围绕上述问题展开后，P10 便从“总装展示层”升级为系统级决策入口。</p>
+<h3 id="_28">三、风险台账的价值在于形成组织记忆<a class="headerlink" href="#_28" title="Permanent link">&para;</a></h3>
+<p>许多系统反复出现同类故障，根源在于组织记忆未能沉淀，而非团队不够努力。风险台账的重点在于持续回答三类问题，而非形式化罗列清单：</p>
+<ul>
+<li>该问题历史上是否出现过；</li>
+<li>当时采取了何种处置与拦截措施；</li>
+<li>此次复发暴露了哪一层机制仍未彻底修复。</li>
+</ul>
+<p>只要上述记录在季度复盘中持续累积，飞轮便能逐步形成可追溯的系统演进认知能力：既掌握系统当前状态，也清楚系统如何演进至此。对总装层而言，这种可追溯的组织记忆往往比单次局部提效更具长期价值。</p>
+<hr />
+<h2 id="_29">专题：飞轮与业务价值的映射关系<a class="headerlink" href="#_29" title="Permanent link">&para;</a></h2>
+<p>总装层项目面临一项现实挑战：其产出不如单点项目那样直观。新增一个数据集或提高某项模型评测分，通常易于向业务方解释；而注册表、治理门禁、接口契约与总装看板若未主动映射到业务结果，便容易被误解为“仅平台团队关心的内部工作”。</p>
+<h3 id="_30">一、飞轮的第一层业务价值是减少重复建设<a class="headerlink" href="#_30" title="Permanent link">&para;</a></h3>
+<p>当注册表、阶段规划与接口契约趋于稳定后，业务侧最先感知的通常是重复建设减少，而非模型单点指标骤升。以往每个新项目都需要重新整理输入输出、追溯版本来源并重建评测口径；引入总装层后，这些基础资产可直接继承。减少重复建设的收益往往最先兑现，却也最容易在汇报中被低估。</p>
+<h3 id="_31">二、飞轮的第二层业务价值是缩短问题定位时间<a class="headerlink" href="#_31" title="Permanent link">&para;</a></h3>
+<p>业务方未必关心注册表包含多少字段，但高度关注另一项指标：一旦线上表现异常，团队需要多久才能定位根因。飞轮将项目、阶段、控制点、自动化检查与风险台账串联后，直接缩短了跨层归因路径。对组织而言，这意味着更清晰的权责界定、更短的故障恢复时间与更明确的修复优先级。</p>
+<h3 id="_32">三、飞轮的第三层业务价值是让扩展更可预测<a class="headerlink" href="#_32" title="Permanent link">&para;</a></h3>
+<p>在缺少总装层时，每当团队接入新数据源、新任务、新应用或新合规要求，扩展往往演变为重新启动一个独立项目；建立飞轮后，扩展则转化为将新能力按契约接入既有结构。业务侧在关注系统规模增长的同时，同样看重扩张过程的可预测性。P10 的长期价值在于帮助组织将能力扩展从临时突击转化为可规划的工程建设。</p>
+<hr />
+<h2 id="owner">专题：总装层责任人（owner）的职责边界<a class="headerlink" href="#owner" title="Permanent link">&para;</a></h2>
+<p>要使飞轮持续运转，还需明确一个常被忽略的角色——总装层责任人。若缺少该角色，P10 容易退化为多方关注却无明确责任主体的汇总文档；确立责任人后，总装层才能成为持续演进的系统入口。</p>
+<h3 id="_33">一、总装层责任人重在维护系统主链而非替代单项目<a class="headerlink" href="#_33" title="Permanent link">&para;</a></h3>
+<p>总装层责任人的核心职责在于维护四条系统主链，而非代替上游项目负责人处理局部细节：</p>
+<ul>
+<li>注册表、许可元信息与接口契约是否持续统一；</li>
+<li>阶段规划与里程碑定义是否仍然有效；</li>
+<li>检查脚本、风险台账与管理看板是否持续反映真实系统状态；</li>
+<li>跨项目缺陷与反馈是否得到正确分流、跟进与复盘。</li>
+</ul>
+<p>只要这四条主链有专人持续维护，飞轮便能长期维持结构完整；一旦缺位，系统很快会重新碎片化。</p>
+<h3 id="_34">二、总装层责任人需推动组织建立统一的“系统语言”<a class="headerlink" href="#_34" title="Permanent link">&para;</a></h3>
+<p>总装层责任人还承担一项隐性但关键的职责：推动组织建立统一的“系统语言”，使不同团队围绕同一套阶段、接口、控制点、风险与里程碑口径开展协作。对飞轮而言，这种共享语言本身即构成跨项目协作的基础设施，能够直接降低沟通歧义与解释成本。</p>
+<h2 id="_35">本章小结<a class="headerlink" href="#_35" title="Permanent link">&para;</a></h2>
+<p>本章以“端到端 LLM 数据飞轮”为案例，展示了将上游数据项目、反馈回流、自动化评测与发布治理整合为持续演进体系的工程组织方法。本案例将任务定义、数据边界、架构决策、样本 schema、验收指标、失败处理与复现资源串联在同一链路中，使项目成为可复核、可迁移的工程案例研究，而非零散操作步骤的堆砌。</p>
+<p>本案例的适用边界同样需要清楚保留：项目聚焦组织级流程与资产整合，不替代单个模型训练系统或完整 MLOps 平台，配套源码以 P01-P09 为最小离线基线。在更大规模、更高风险或更严格合规约束的场景中，应结合所在法域要求重新评估数据来源、许可协议、权限状态、人工复核比例、运行成本与失败回滚方案。</p>
+<p>作为第十四篇的一部分，本章是对前文方法在项目层面的系统级工程验证。在工程体系中，本案例可与第十三篇的数据配方、前文的平台治理章节以及附录中的检查清单协同应用，完成从方法体系到工程交付的衔接。</p>
+<h2 id="_36">参考文献<a class="headerlink" href="#_36" title="Permanent link">&para;</a></h2>
+<p>Raffel C, Shazeer N, Roberts A, Lee K, Narang S, Matena M, Zhou Y, Li W, Liu P J (2020) Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer. JMLR, 21(140), 1-67.</p>
+<p>Hugging Face (2026) Datasets Documentation. https://huggingface.co/docs/datasets/.</p>
+<p>Ray Project (2026) Ray Data Documentation. https://docs.ray.io/en/latest/data/data.html.</p>
+<p>MLflow Authors (2026) MLflow Documentation. https://mlflow.org/docs/latest/.</p>
+<p>Great Expectations Contributors (2026) Great Expectations Documentation. https://docs.greatexpectations.io/.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  ページトップへ戻る
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.sections", "navigation.expand", "navigation.indexes", "navigation.top", "navigation.footer", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+        <script src="../../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>
